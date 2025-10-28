@@ -1,0 +1,723 @@
+/* Color Variables - matching other pages */
+:root {
+  --primary-red: #e63946;
+  --off-white: #f7f7f7;
+  --med-blue: #1d3557;
+  --dark-gray: #2b2d42;
+  --mint-green: #a8dadc;
+  --tunisia-red: #e70013;
+  --tunisia-green: #008000;
+}
+
+.car-detail-page {
+  min-height: calc(100vh - 300px);
+}
+
+.hero {
+  background: linear-gradient(135deg, #1d3557 0%, #0f1f2e 100%);
+  color: white !important;
+  padding: 8rem 2rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20" viewBox="0 0 100 20"><rect width="100" height="10" fill="%23e70013"/><rect y="10" width="100" height="10" fill="white"/></svg>') repeat-x bottom;
+  opacity: 0.1;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+.return-btn {
+  background: linear-gradient(135deg, rgba(168, 218, 220, 0.3) 0%, rgba(168, 218, 220, 0.1) 100%);
+  color: white;
+  border: 2px solid rgba(168, 218, 220, 0.4);
+  padding: 0.8rem 1.5rem;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: absolute;
+  top: 0;
+  left: 0;
+  backdrop-filter: blur(15px);
+  box-shadow: 0 4px 16px rgba(168, 218, 220, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.return-btn:hover {
+  background: linear-gradient(135deg, rgba(168, 218, 220, 0.5) 0%, rgba(168, 218, 220, 0.2) 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(168, 218, 220, 0.3);
+  border-color: rgba(168, 218, 220, 0.6);
+}
+
+.return-icon {
+  font-size: 1.1rem;
+  transition: transform 0.3s ease;
+}
+
+.return-btn:hover .return-icon {
+  transform: scale(1.1);
+}
+
+.hero-content h1 {
+  font-size: 3.5rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: white !important;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.hero-content p {
+  font-size: 1.3rem;
+  opacity: 0.9;
+  font-weight: 300;
+  color: white !important;
+}
+
+.car-detail {
+  padding: 4rem 2rem;
+  background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+  min-height: 70vh;
+}
+
+.detail-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  background: white;
+  border-radius: 16px;
+  padding: 3rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  margin-bottom: 3rem;
+}
+
+.car-image-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  position: relative;
+}
+
+.photo-gallery {
+  width: 100%;
+  max-width: 500px;
+}
+
+.main-photo {
+  margin-bottom: 1rem;
+}
+
+.main-image {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  transition: transform 0.3s ease;
+}
+
+.main-image:hover {
+  transform: scale(1.02);
+}
+
+.thumbnail-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.thumbnail {
+  cursor: pointer;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.thumbnail:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border-color: var(--primary-red);
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 50px;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.thumbnail:hover img {
+  transform: scale(1.1);
+}
+
+.car-header {
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+  padding: 2rem;
+  border-radius: 12px;
+  border: 1px solid #edf2f7;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  text-align: center;
+}
+
+.seller-info {
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+  padding: 1.5rem;
+  border-radius: 12px;
+  border: 1px solid #edf2f7;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: all 0.3s ease;
+}
+
+.seller-info:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  border-color: var(--med-blue);
+}
+
+.seller-logo {
+  flex-shrink: 0;
+}
+
+.seller-logo-img {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e9ecef;
+  transition: all 0.3s ease;
+}
+
+.seller-info:hover .seller-logo-img {
+  border-color: var(--med-blue);
+  transform: scale(1.05);
+}
+
+.seller-details {
+  flex: 1;
+  text-align: left;
+}
+
+.seller-details h4 {
+  color: var(--med-blue);
+  margin: 0 0 0.5rem 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.seller-type {
+  color: #6c757d;
+  margin: 0 0 0.5rem 0;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.seller-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rating-stars {
+  font-size: 0.9rem;
+}
+
+.rating-text {
+  color: var(--med-blue);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.car-info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+
+.car-title h2 {
+  font-size: 2rem;
+  color: var(--med-blue);
+  margin: 0;
+  font-weight: 700;
+}
+
+.car-year {
+  color: #6c757d;
+  font-size: 1rem;
+  margin: 0.5rem 0 0 0;
+  font-weight: 400;
+}
+
+.car-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.availability-badge {
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.availability-badge.available {
+  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+  color: #155724;
+  border: 1px solid #b8dacc;
+}
+
+.availability-badge.unavailable {
+  background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+  color: #721c24;
+  border: 1px solid #f1b0b7;
+}
+
+.car-badge {
+  padding: 0.75rem 1.5rem;
+  border-radius: 25px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.car-badge.economy {
+  background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
+  color: #2d5a2d;
+  border: 1px solid #a5d6a7;
+}
+
+.car-badge.compact {
+  background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+  color: #1565c0;
+  border: 1px solid #90caf9;
+}
+
+.car-badge.suv {
+  background: linear-gradient(135deg, #fff3e0 0%, #ffcc02 100%);
+  color: #e65100;
+  border: 1px solid #ffb74d;
+}
+
+.car-badge.luxury {
+  background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 100%);
+  color: #c2185b;
+  border: 1px solid #f48fb1;
+}
+
+.car-specs {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.spec-group {
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+  padding: 2rem;
+  border-radius: 14px;
+  border: 1px solid #edf2f7;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+}
+
+.spec-group h3 {
+  color: var(--med-blue);
+  margin-bottom: 1.5rem;
+  font-size: 1.4rem;
+  font-weight: 600;
+  position: relative;
+}
+
+.spec-group h3::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 0;
+  width: 50px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary-red) 0%, var(--med-blue) 100%);
+  border-radius: 2px;
+}
+
+.specs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.spec-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+  transition: all 0.3s ease;
+}
+
+.spec-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: var(--med-blue);
+}
+
+.spec-label {
+  font-weight: 500;
+  color: #6c757d;
+  font-size: 0.95rem;
+}
+
+.spec-value {
+  font-weight: 600;
+  color: var(--med-blue);
+  font-size: 1rem;
+}
+
+.price-section {
+  padding: 3rem 0;
+  margin: 2rem 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.price-section::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+.price-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, var(--primary-red) 0%, #c1303a 100%);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  padding: 2rem 3rem;
+  box-shadow: 0 8px 24px rgba(230, 57, 70, 0.2);
+}
+
+@keyframes shimmer {
+  0%, 100% {
+    transform: translateX(-100%) translateY(-100%) rotate(45deg);
+  }
+  50% {
+    transform: translateX(100%) translateY(100%) rotate(45deg);
+  }
+}
+
+.price-display {
+  text-align: left;
+  position: relative;
+  z-index: 2;
+  color: white;
+}
+
+.price-amount {
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: block;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  margin-bottom: 0.5rem;
+}
+
+.price-period {
+  font-size: 1.2rem;
+  opacity: 0.9;
+  font-weight: 300;
+  margin-bottom: 0.5rem;
+}
+
+.price-note {
+  font-size: 0.9rem;
+  opacity: 0.8;
+  font-weight: 300;
+  margin: 0;
+}
+
+.book-btn {
+  background: white;
+  color: var(--primary-red);
+  border: none;
+  padding: 1.2rem 2.5rem;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.book-btn:hover {
+  background: #f8f9fa;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.book-btn:disabled {
+  background: #e9ecef;
+  color: #6c757d;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.book-btn:disabled:hover {
+  background: #e9ecef;
+  transform: none;
+  box-shadow: none;
+}
+
+.reviews-section {
+  padding: 3rem 0;
+  margin: 2rem 0;
+}
+
+.reviews-content {
+  background: white;
+  border-radius: 16px;
+  padding: 3rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.reviews-content h3 {
+  color: var(--med-blue);
+  margin-bottom: 2rem;
+  font-size: 1.8rem;
+  font-weight: 600;
+  text-align: center;
+  position: relative;
+}
+
+.reviews-content h3::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary-red) 0%, var(--med-blue) 100%);
+  border-radius: 2px;
+}
+
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.review-item {
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+  padding: 2rem;
+  border-radius: 12px;
+  border: 1px solid #edf2f7;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.review-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  border-color: var(--med-blue);
+}
+
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.review-rating {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.star {
+  font-size: 1rem;
+}
+
+.review-date {
+  color: #6c757d;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.review-comment {
+  color: #333;
+  font-size: 1rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+
+.car-not-found {
+  padding: 6rem 2rem;
+  text-align: center;
+  background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+  min-height: 60vh;
+}
+
+.not-found-content {
+  background: white;
+  padding: 4rem 2rem;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  max-width: 500px;
+  margin: 0 auto;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  position: relative;
+}
+
+.return-btn-not-found {
+  background: linear-gradient(135deg, rgba(168, 218, 220, 0.3) 0%, rgba(168, 218, 220, 0.1) 100%);
+  color: var(--med-blue);
+  border: 2px solid rgba(168, 218, 220, 0.4);
+  padding: 0.8rem 1.5rem;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  backdrop-filter: blur(15px);
+  box-shadow: 0 4px 16px rgba(168, 218, 220, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.return-btn-not-found:hover {
+  background: linear-gradient(135deg, rgba(168, 218, 220, 0.5) 0%, rgba(168, 218, 220, 0.2) 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(168, 218, 220, 0.3);
+  border-color: rgba(168, 218, 220, 0.6);
+}
+
+.not-found-content h2 {
+  color: var(--med-blue);
+  margin-bottom: 1rem;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.not-found-content p {
+  color: #6c757d;
+  margin-bottom: 2rem;
+  font-size: 1.1rem;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
+
+@media (max-width: 768px) {
+  .return-btn {
+    padding: 0.6rem 1rem;
+    font-size: 0.9rem;
+    top: -0.5rem;
+    left: -0.5rem;
+  }
+  
+  .hero-content h1 {
+    font-size: 2.5rem;
+    margin-top: 1rem;
+  }
+  
+  .hero-content p {
+    font-size: 1.1rem;
+  }
+  
+  .detail-wrapper {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 2rem;
+  }
+  
+  .specs-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .car-header {
+    padding: 1.5rem;
+  }
+  
+  .car-title h2 {
+    font-size: 1.8rem;
+  }
+  
+  .price-content {
+    flex-direction: column;
+    gap: 2rem;
+    text-align: center;
+  }
+  
+  .price-display {
+    text-align: center;
+  }
+  
+  .price-amount {
+    font-size: 2.5rem;
+  }
+  
+  .thumbnail-gallery {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .main-image {
+    height: 250px;
+  }
+  
+  .thumbnail img {
+    height: 40px;
+  }
+  
+  .reviews-content {
+    padding: 2rem;
+  }
+}
+  

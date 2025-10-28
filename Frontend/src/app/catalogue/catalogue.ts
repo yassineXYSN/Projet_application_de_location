@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
 interface Car {
   id: number;
@@ -13,6 +14,7 @@ interface Car {
   fuelType: string;
   price: number;
   image: string;
+  seller_id: string;
 }
 
 @Component({
@@ -23,19 +25,21 @@ interface Car {
   styleUrl: './catalogue.css',
 })
 export class Catalogue implements OnInit {
+  constructor(private router: Router) {}
+
   allCars: Car[] = [
-    { id: 1, brand: 'Toyota', model: 'Corolla', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 45, image: '/CarFleet.jpg' },
-    { id: 2, brand: 'Honda', model: 'CR-V', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 75, image: '/CarFleet.jpg' },
-    { id: 3, brand: 'Ford', model: 'Focus', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 55, image: '/CarFleet.jpg' },
-    { id: 4, brand: 'BMW', model: '3 Series', category: 'luxury', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 150, image: '/CarFleet.jpg' },
-    { id: 5, brand: 'Mercedes-Benz', model: 'C-Class', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 175, image: '/CarFleet.jpg' },
-    { id: 6, brand: 'Toyota', model: 'RAV4', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Hybrid', price: 70, image: '/CarFleet.jpg' },
-    { id: 7, brand: 'Nissan', model: 'Altima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 50, image: '/CarFleet.jpg' },
-    { id: 8, brand: 'Hyundai', model: 'Elantra', category: 'compact', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 48, image: '/CarFleet.jpg' },
-    { id: 9, brand: 'Audi', model: 'A4', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 165, image: '/CarFleet.jpg' },
-    { id: 10, brand: 'Jeep', model: 'Wrangler', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 85, image: '/CarFleet.jpg' },
-    { id: 11, brand: 'Volkswagen', model: 'Golf', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 52, image: '/CarFleet.jpg' },
-    { id: 12, brand: 'Kia', model: 'Optima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 58, image: '/CarFleet.jpg' },
+    { id: 1, brand: 'Toyota', model: 'Corolla', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 45, image: '/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 2, brand: 'Honda', model: 'CR-V', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 75, image: '/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 3, brand: 'Ford', model: 'Focus', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 55, image: '/CarFleet.jpg', seller_id: 'seller2' },
+    { id: 4, brand: 'BMW', model: '3 Series', category: 'luxury', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 150, image: '/CarFleet.jpg', seller_id: 'seller2' },
+    { id: 5, brand: 'Mercedes-Benz', model: 'C-Class', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 175, image: '/CarFleet.jpg', seller_id: 'seller3' },
+    { id: 6, brand: 'Toyota', model: 'RAV4', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Hybrid', price: 70, image: '/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 7, brand: 'Nissan', model: 'Altima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 50, image: '/CarFleet.jpg', seller_id: 'seller2' },
+    { id: 8, brand: 'Hyundai', model: 'Elantra', category: 'compact', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 48, image: '/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 9, brand: 'Audi', model: 'A4', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 165, image: '/CarFleet.jpg', seller_id: 'seller3' },
+    { id: 10, brand: 'Jeep', model: 'Wrangler', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 85, image: '/CarFleet.jpg', seller_id: 'seller2' },
+    { id: 11, brand: 'Volkswagen', model: 'Golf', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 52, image: '/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 12, brand: 'Kia', model: 'Optima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 58, image: '/CarFleet.jpg', seller_id: 'seller2' },
   ];
 
   filteredCars: Car[] = [];
@@ -47,12 +51,14 @@ export class Catalogue implements OnInit {
   selectedModel = 'all';
   selectedTransmission = 'all';
   selectedFuelType = 'all';
+  selectedSeller = 'all';
   minPrice = 0;
   maxPrice = 200;
   
   availableCategories: string[] = [];
   availableBrands: string[] = [];
   availableModels: string[] = [];
+  availableSellers: string[] = [];
   
   categories = ['all', 'economy', 'compact', 'suv', 'luxury'];
   brands: string[] = [];
@@ -69,6 +75,7 @@ export class Catalogue implements OnInit {
     this.availableCategories = this.categories;
     this.availableBrands = this.brands;
     this.availableModels = ['all', ...new Set(this.allCars.map(car => car.model))];
+    this.availableSellers = ['all', ...new Set(this.allCars.map(car => car.seller_id))];
     
     // Initialize price range to actual car prices
     this.minPrice = this.getMinPrice();
@@ -88,8 +95,9 @@ export class Catalogue implements OnInit {
       const matchesModel = this.selectedModel === 'all' || car.model === this.selectedModel;
       const matchesTransmission = this.selectedTransmission === 'all' || car.transmission === this.selectedTransmission;
       const matchesFuelType = this.selectedFuelType === 'all' || car.fuelType === this.selectedFuelType;
+      const matchesSeller = this.selectedSeller === 'all' || car.seller_id === this.selectedSeller;
       const matchesPrice = car.price >= this.minPrice && car.price <= this.maxPrice;
-      return matchesSearch && matchesCategory && matchesBrand && matchesModel && matchesTransmission && matchesFuelType && matchesPrice;
+      return matchesSearch && matchesCategory && matchesBrand && matchesModel && matchesTransmission && matchesFuelType && matchesSeller && matchesPrice;
     });
     
     // Update available categories based on filtered cars
@@ -133,10 +141,13 @@ export class Catalogue implements OnInit {
       // Fuel type filter
       const matchesFuelType = this.selectedFuelType === 'all' || car.fuelType === this.selectedFuelType;
       
+      // Seller filter
+      const matchesSeller = this.selectedSeller === 'all' || car.seller_id === this.selectedSeller;
+      
       // Price range filter
       const matchesPrice = car.price >= this.minPrice && car.price <= this.maxPrice;
       
-      return matchesSearch && matchesCategory && matchesBrand && matchesModel && matchesTransmission && matchesFuelType && matchesPrice;
+      return matchesSearch && matchesCategory && matchesBrand && matchesModel && matchesTransmission && matchesFuelType && matchesSeller && matchesPrice;
     });
     
     this.updateFilterOptions();
@@ -181,11 +192,13 @@ export class Catalogue implements OnInit {
     this.selectedModel = 'all';
     this.selectedTransmission = 'all';
     this.selectedFuelType = 'all';
+    this.selectedSeller = 'all';
     this.minPrice = this.getMinPrice();
     this.maxPrice = this.getMaxPrice();
     this.availableCategories = this.categories;
     this.availableBrands = this.brands;
     this.availableModels = ['all', ...new Set(this.allCars.map(car => car.model))];
+    this.availableSellers = ['all', ...new Set(this.allCars.map(car => car.seller_id))];
     this.applyFilters();
   }
 
@@ -377,5 +390,27 @@ export class Catalogue implements OnInit {
     const minPrice = this.getMinPrice();
     const maxPrice = this.getMaxPrice();
     return ((this.maxPrice - this.minPrice) / (maxPrice - minPrice)) * 100;
+  }
+
+  viewCarDetails(carId: number): void {
+    this.router.navigate(['/car-detail', carId]);
+  }
+
+  getSellerLogo(sellerId: string): string {
+    const sellerLogos: { [key: string]: string } = {
+      'seller1': '/LogoIkriTN.png',
+      'seller2': '/CarBroker.png',
+      'seller3': '/CarFleet.jpg'
+    };
+    return sellerLogos[sellerId] || '/LogoIkriTN.png';
+  }
+
+  getSellerName(sellerId: string): string {
+    const sellerNames: { [key: string]: string } = {
+      'seller1': 'Tunisia CarRent',
+      'seller2': 'Premium Auto',
+      'seller3': 'Elite Motors'
+    };
+    return sellerNames[sellerId] || 'Tunisia CarRent';
   }
 }

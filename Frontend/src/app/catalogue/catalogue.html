@@ -62,6 +62,14 @@
             </option>
           </select>
         </div>
+        <div class="filter-group">
+          <label>Seller</label>
+          <select [(ngModel)]="selectedSeller" (change)="onFilterChange()">
+            <option *ngFor="let seller of availableSellers" [value]="seller">
+              {{ seller === 'all' ? 'All Sellers' : seller }}
+            </option>
+          </select>
+        </div>
         <div class="filter-group price-slider-group">
           <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
             <label>Price Range (TND)</label>
@@ -98,23 +106,47 @@
           <div class="car-card" *ngFor="let car of displayedCars">
             <div class="car-image">
               <img [src]="car.image" [alt]="car.brand + ' ' + car.model">
+              <div class="car-badge" [ngClass]="getCategoryBadgeClass(car.category)">{{ car.category }}</div>
             </div>
             <div class="car-info">
               <div class="car-header">
                 <h3>{{ car.brand }} {{ car.model }}</h3>
-                <span class="car-badge" [ngClass]="getCategoryBadgeClass(car.category)">{{ car.category }}</span>
-              </div>
-              <p class="car-details">
-                <span>{{ car.transmission }}</span>
-                <span>{{ car.fuelType }}</span>
-                <span>{{ car.seats }} Seats</span>
-                <span>{{ car.bags }} Bags</span>
-              </p>
-              <div class="car-footer">
                 <div class="price">
-                  <span class="price-amount">${{ car.price }}</span>
+                  <span class="price-amount">{{ car.price }} TND</span>
                   <span class="price-period">/day</span>
                 </div>
+              </div>
+              
+              <div class="car-specs">
+                <div class="spec-row">
+                  <div class="spec-item">
+                    <span class="spec-label">Transmission:</span>
+                    <span class="spec-value">{{ car.transmission }}</span>
+                  </div>
+                  <div class="spec-item">
+                    <span class="spec-label">Fuel Type:</span>
+                    <span class="spec-value">{{ car.fuelType }}</span>
+                  </div>
+                </div>
+                <div class="spec-row">
+                  <div class="spec-item">
+                    <span class="spec-label">Seats:</span>
+                    <span class="spec-value">{{ car.seats }}</span>
+                  </div>
+                  <div class="spec-item">
+                    <span class="spec-label">Bags:</span>
+                    <span class="spec-value">{{ car.bags }}</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="seller-info-mini">
+                <img [src]="getSellerLogo(car.seller_id)" [alt]="getSellerName(car.seller_id)" class="seller-logo-mini">
+                <span class="seller-name-mini">{{ getSellerName(car.seller_id) }}</span>
+              </div>
+              
+              <div class="car-actions">
+                <button class="detail-btn" (click)="viewCarDetails(car.id)">View Details</button>
                 <button class="book-btn">Book Now</button>
               </div>
             </div>
