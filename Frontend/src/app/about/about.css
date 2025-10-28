@@ -116,90 +116,89 @@
   color: var(--primary-red);
 }
 
-.image-placeholder {
-  background: linear-gradient(135deg, var(--med-blue) 0%, var(--primary-red) 100%);
+.image-frame {
   border-radius: 15px;
-  padding: 3rem;
   min-height: 350px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 10px 30px rgba(230, 57, 70, 0.2);
-  position: relative;
-  overflow: hidden;
-}
-
-.image-placeholder::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><path d="M30,5 L55,30 L30,55 L5,30 Z" fill="none" stroke="white" stroke-width="2" opacity="0.2"/></svg>') repeat;
-}
-
-.placeholder-content {
-  text-align: center;
-  color: white;
-  position: relative;
-  z-index: 1;
-}
-
-.placeholder-content .icon-svg {
   display: block;
-  margin: 0 auto 1rem;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
 }
 
-.placeholder-content p {
-  font-size: 1.3rem;
-  margin: 0;
-  font-weight: 600;
+.image-full {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Values Section */
 .values {
   padding: 5rem 2rem;
-  background-color: white;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
 }
 
 .values h2 {
   text-align: center;
   font-size: 2.5rem;
-  margin-bottom: 3rem;
+  margin-bottom: 1rem;
   color: var(--dark-gray);
   font-weight: 700;
 }
 
+.values h2::after {
+  content: "";
+  display: block;
+  width: 80px;
+  height: 4px;
+  margin: 0.75rem auto 2rem;
+  background: linear-gradient(90deg, var(--primary-red), var(--med-blue));
+  border-radius: 2px;
+}
+
 .values-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 2rem;
   max-width: 1200px;
   margin: 0 auto;
 }
 
 .value-card {
-  background: var(--off-white);
-  padding: 2.5rem;
-  border-radius: 12px;
+  background: #ffffff;
+  padding: 2.25rem;
+  border-radius: 14px;
   text-align: center;
-  border-left: 4px solid var(--primary-red);
-  transition: all 0.3s ease;
+  border: 1px solid #edf2f7;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+  position: relative;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.value-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--primary-red), var(--med-blue));
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
 }
 
 .value-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  transform: translateY(-6px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
 }
 
 .icon-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 60px;
-  height: 60px;
-  background-color: var(--mint-green);
+  width: 64px;
+  height: 64px;
+  border: 2px solid rgba(29, 53, 87, 0.15);
+  background-color: #f6faff;
   border-radius: 50%;
   margin: 0 auto 1rem;
 }
@@ -211,7 +210,7 @@
 .value-card h3 {
   color: var(--dark-gray);
   margin-bottom: 0.5rem;
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
@@ -251,49 +250,95 @@
 /* Tunisia Focus Section */
 .tunisia-focus {
   padding: 5rem 2rem;
-  background-color: white;
+  background: linear-gradient(180deg, #ffffff 0%, #f7f7f9 100%);
 }
 
 .tunisia-focus h2 {
   text-align: center;
   font-size: 2.5rem;
-  margin-bottom: 3rem;
+  margin-bottom: 1rem;
   color: var(--dark-gray);
   font-weight: 700;
 }
 
+.tunisia-focus h2::after {
+  content: "";
+  display: block;
+  width: 80px;
+  height: 4px;
+  margin: 0.75rem auto 2rem;
+  background: linear-gradient(90deg, var(--med-blue), var(--primary-red));
+  border-radius: 2px;
+}
+
 .focus-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 2rem;
-  max-width: 1200px;
+  max-width: 1000px;
   margin: 0 auto;
 }
 
 .focus-card {
-  background: var(--off-white);
-  padding: 2rem;
-  border-radius: 12px;
-  text-align: center;
-  transition: all 0.3s ease;
-  border-top: 4px solid var(--tunisia-red);
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid #edf2f7;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+}
+
+.focus-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: linear-gradient(90deg, var(--tunisia-red), var(--med-blue));
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
 }
 
 .focus-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  transform: translateY(-6px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
 }
 
-.focus-icon {
-  display: inline-flex;
-  align-items: center;
+.focus-image {
+  display: block;
+  width: 45%;
+  min-height: 220px;
+  object-fit: cover;
+}
+
+.focus-content {
+  flex: 1;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
   justify-content: center;
-  width: 60px;
-  height: 60px;
-  background-color: var(--tunisia-red);
-  color: white;
-  border-radius: 50%;
-  margin-bottom: 1rem;
+}
+
+.focus-card:nth-child(even) .focus-image {
+  order: 2;
+}
+
+.focus-card:nth-child(even) .focus-content {
+  order: 1;
+}
+
+@media (max-width: 768px) {
+  .focus-card {
+    flex-direction: column;
+  }
+  .focus-image {
+    width: 100%;
+    min-height: 180px;
+  }
 }
 
 .focus-icon .icon-svg {
