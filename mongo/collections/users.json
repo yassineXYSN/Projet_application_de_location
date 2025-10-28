@@ -1,0 +1,16 @@
+{
+    "_id": ObjectId,
+    "first_name": String,
+    "last_name": String,
+    "birth_date": Date,
+    "national_id": String,
+    "address": String,
+    "phone_number": String,
+    "email": String,
+    "password_hash": String,
+    "role": { "type": String, "enum": ["customer", "admin"], "default": "customer" },
+    "rental_history": [ ObjectId ],
+    "created_at": Date,
+    "updated_at": Date
+  }
+  

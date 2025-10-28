@@ -1,0 +1,56 @@
+<header class="header">
+  <div class="container">
+    <div class="logo">
+      <a routerLink="/">
+        <img src="/LogoIkriTN.png" alt="IkriTN Logo" class="logo-image">
+        <span class="logo-text">IkriTN</span>
+      </a>
+    </div>
+    <nav class="nav">
+      <ul>
+        <li><a routerLink="/home">Home</a></li>
+        <li><a routerLink="/catalogue">Cars</a></li>
+        <li><a routerLink="/about">About</a></li>
+        <li><a routerLink="/ai-helper">Ai Helper</a></li>
+        <li *ngIf="!isAuthenticated" class="auth-buttons">
+          <a routerLink="/" class="btn-login">Login</a>
+          <a routerLink="/" class="btn-signup">Sign Up</a>
+        </li>
+        <li *ngIf="isAuthenticated && user" class="user-menu">
+          <div class="user-button" (click)="toggleDropdown()">
+            <div class="user-avatar">
+              <span>{{ user.name.charAt(0).toUpperCase() }}</span>
+            </div>
+            <span class="user-name">{{ user.name }}</span>
+            <span class="dropdown-arrow">{{ showDropdown ? '▲' : '▼' }}</span>
+          </div>
+          <div class="dropdown-menu" [class.show]="showDropdown">
+            <div class="dropdown-header">
+              <div class="user-avatar large">
+                <span>{{ user.name.charAt(0).toUpperCase() }}</span>
+              </div>
+              <div class="user-info">
+                <div class="user-name">{{ user.name }}</div>
+                <div class="user-email">{{ user.email }}</div>
+              </div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <a routerLink="/" class="dropdown-item">
+              <span>👤</span> My Profile
+            </a>
+            <a routerLink="/" class="dropdown-item">
+              <span>🔖</span> My Reservations
+            </a>
+            <a routerLink="/" class="dropdown-item">
+              <span>⚙️</span> Settings
+            </a>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item logout" (click)="logout()">
+              <span>🚪</span> Logout
+            </a>
+          </div>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>

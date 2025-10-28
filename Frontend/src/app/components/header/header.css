@@ -1,0 +1,301 @@
+/* Updated header styling with custom car rental brand colors */
+.header {
+  background-color: #1d3557; /* Mediterranean Blue */
+  color: #f7f7f7; /* Off White */
+  padding: 1rem 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header .container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo a {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  text-decoration: none;
+  transition: opacity 0.3s ease;
+}
+
+.logo a:hover {
+  opacity: 0.8;
+}
+
+.logo-image {
+  height: 45px;
+  width: auto;
+  object-fit: contain;
+}
+
+.logo-text {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #f7f7f7; /* Off White */
+}
+
+.nav ul {
+  list-style: none;
+  display: flex;
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+}
+
+.nav li {
+  display: inline;
+}
+
+.nav a {
+  color: #f7f7f7; /* Off White */
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.3s ease;
+  position: relative;
+}
+
+.nav a:hover {
+  color: #a8dadc; /* Mint Green */
+}
+
+.nav a::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background-color: #e63946; /* Primary Red */
+  transition: width 0.3s ease;
+}
+
+.nav a:hover::after {
+  width: 100%;
+}
+
+/* Auth buttons with primary red and off-white styling */
+.auth-buttons {
+  display: flex;
+  gap: 2rem !important; /* Increased gap significantly */
+  align-items: center;
+  margin-left: 2rem !important; /* More space from navigation */
+}
+
+.btn-login,
+.btn-signup {
+  padding: 0.75rem 2rem !important; /* Increased padding */
+  border-radius: 6px;
+  transition: all 0.3s ease;
+  font-weight: 600 !important;
+  text-decoration: none;
+  display: inline-block;
+  font-size: 1rem;
+  white-space: nowrap;
+  min-width: 100px; /* Ensure minimum width */
+  text-align: center;
+}
+
+.btn-login {
+  background-color: #e63946; /* Primary Red */
+  color: #f7f7f7; /* Off White */
+}
+
+.btn-login:hover {
+  background-color: #d62828;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(230, 57, 70, 0.3);
+}
+
+.btn-signup {
+  background-color: transparent;
+  border: 2px solid #a8dadc; /* Mint Green */
+  color: #a8dadc;
+}
+
+.btn-signup:hover {
+  background-color: #a8dadc;
+  color: #1d3557; /* Mediterranean Blue */
+  transform: translateY(-2px);
+}
+
+/* User menu with Mediterranean Blue background and proper contrast */
+.user-menu {
+  position: relative;
+}
+
+.user-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  transition: background-color 0.3s ease;
+}
+
+.user-button:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.user-avatar {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e63946 0%, #a8dadc 100%); /* Red to Mint gradient */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #f7f7f7;
+}
+
+.user-avatar.large {
+  width: 50px;
+  height: 50px;
+  font-size: 1.3rem;
+}
+
+.user-name {
+  font-weight: 500;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f7f7f7;
+}
+
+.dropdown-menu .user-name {
+  color: #000 !important; /* Black for maximum visibility */
+  max-width: none;
+  font-weight: 600;
+}
+
+.dropdown-arrow {
+  font-size: 0.8rem;
+  opacity: 0.7;
+  transition: transform 0.3s ease;
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  background: #f7f7f7; /* Off White */
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  min-width: 250px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: all 0.3s ease;
+  z-index: 1000;
+}
+
+.dropdown-menu.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.dropdown-header {
+  padding: 1.5rem;
+  display: flex;
+  gap: 1rem;
+  border-bottom: 2px solid #e63946; /* Primary Red */
+}
+
+.user-info .user-name {
+  color: #000 !important; /* Black for maximum visibility */
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+
+.user-info .user-email {
+  color: #444 !important;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.dropdown-divider {
+  height: 1px;
+  background-color: #e0e0e0;
+  margin: 0.5rem 0;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.8rem 1.5rem;
+  color: #000 !important; /* Black for maximum visibility */
+  text-decoration: none;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  font-weight: 600;
+  background-color: transparent;
+}
+
+.dropdown-item:hover {
+  background-color: #f0f0f0;
+  color: #e63946; /* Primary Red */
+  padding-left: 1.8rem;
+}
+
+.dropdown-item span {
+  font-size: 1.1rem;
+}
+
+.dropdown-item.logout {
+  color: #e63946; /* Primary Red */
+}
+
+.dropdown-item.logout:hover {
+  background-color: rgba(230, 57, 70, 0.1);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .header .container {
+    padding: 0 1rem;
+  }
+
+  .logo-image {
+    height: 35px;
+  }
+
+  .logo-text {
+    font-size: 1.4rem;
+  }
+
+  .nav ul {
+    gap: 1rem;
+  }
+
+  .nav a {
+    font-size: 0.9rem;
+  }
+
+  .btn-login,
+  .btn-signup {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+  }
+
+  .user-name {
+    display: none;
+  }
+
+  .dropdown-menu {
+    right: -50px;
+  }
+}

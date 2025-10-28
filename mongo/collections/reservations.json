@@ -1,0 +1,14 @@
+{
+    "_id": ObjectId,
+    "user_id": ObjectId,
+    "car_id": ObjectId,
+    "start_date": Date,
+    "end_date": Date,
+    "pickup_location_id": ObjectId,
+    "dropoff_location_id": ObjectId,
+    "status": { "type": String, "enum": ["pending", "confirmed", "canceled", "completed"], "default": "pending" },
+    "total_price": Number,
+    "created_at": Date,
+    "updated_at": Date
+  }
+  

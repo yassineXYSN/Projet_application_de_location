@@ -1,0 +1,45 @@
+/* You can add global styles to this file, and also import other style files */
+
+/* Global color variables */
+:root {
+  --primary-red: #e63946;
+  --off-white: #f7f7f7;
+  --med-blue: #1d3557;
+  --dark-gray: #2b2d42;
+  --mint-green: #a8dadc;
+  --tunisia-red: #e70013;
+  --tunisia-green: #008000;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: #333;
+  background-color: #fff;
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 2rem;
+}
