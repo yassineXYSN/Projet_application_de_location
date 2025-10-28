@@ -5,6 +5,7 @@
   "category_id": ObjectId, // references car_categories
   "year": Number,
   "color": String,
+  "seller_id": ObjectId,
   "fuel_type": { "type": String, "enum": ["petrol", "diesel", "electric", "hybrid"] },
   "transmission": { "type": String, "enum": ["manual", "automatic"] },
   "torque": Number,
