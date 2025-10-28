@@ -3,15 +3,18 @@
 }
 
 .hero {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #1d3557 0%, #0f1f2e 100%);
   color: white;
-  padding: 3rem 0;
+  padding: 5rem 2rem;
   text-align: center;
+  position: relative;
+  overflow: hidden;
 }
 
 .hero-content h1 {
-  font-size: 2.8rem;
-  margin-bottom: 1rem;
+  font-size: 3rem;
+  margin-bottom: 0.75rem;
+  font-weight: 700;
 }
 
 .hero-content p {
@@ -20,7 +23,7 @@
 }
 
 .chat-section {
-  padding: 3rem 0;
+  padding: 4rem 0;
   background-color: #f8f9fa;
 }
 
@@ -59,20 +62,26 @@
 }
 
 .message-avatar {
-  font-size: 2rem;
+  font-size: 1rem;
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #e0e0e0;
   border-radius: 50%;
   flex-shrink: 0;
+  font-weight: 700;
 }
 
-.bot-message .message-avatar {
-  background-color: #667eea;
-  color: white;
+.avatar-bot {
+  background: transparent;
+}
+
+.message-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .message-content {
@@ -154,7 +163,7 @@
 
 .send-btn {
   padding: 1rem 2rem;
-  background-color: #667eea;
+  background-color: #e63946;
   color: white;
   border: none;
   border-radius: 8px;
@@ -168,7 +177,7 @@
 }
 
 .send-btn:hover {
-  background-color: #5568d3;
+  background-color: #d62828;
 }
 
 .input-hint {
@@ -199,8 +208,9 @@
 }
 
 .info-card .icon {
-  font-size: 3rem;
+  font-size: 0;
   margin-bottom: 1rem;
+  color: #1d3557;
 }
 
 .info-card h3 {

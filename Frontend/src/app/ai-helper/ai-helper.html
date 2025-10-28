@@ -1,8 +1,8 @@
 <main class="ai-helper">
   <section class="hero">
     <div class="hero-content">
-      <h1>🤖 AI Car Recommendation Assistant</h1>
-      <p>Ask me anything about finding the perfect car for your needs</p>
+      <h1>Samsar — AI Car Rental Assistant</h1>
+      <p>Ask anything about cars, pricing, availability, and booking in Tunisia</p>
     </div>
   </section>
 
@@ -11,9 +11,9 @@
       <div class="chat-container">
         <div class="chat-window" id="chatWindow">
           <div class="message bot-message">
-            <div class="message-avatar">🤖</div>
+            <div class="message-avatar avatar-bot"><img src="/CarBroker.png" alt="Samsar AI avatar"></div>
             <div class="message-content">
-              <p>Hello! I'm your AI assistant. How can I help you find the perfect car today? You can ask me about:</p>
+              <p>Hello! I'm <strong>Samsar</strong>. How can I help you find the perfect car today? You can ask me about:</p>
               <ul>
                 <li>Car recommendations based on your needs</li>
                 <li>Pricing and availability</li>
@@ -39,26 +39,32 @@
             <input type="text" placeholder="Type your question here..." id="messageInput">
             <button class="send-btn" id="sendBtn">
               <span>Send</span>
-              <span>➤</span>
+              <svg class="send-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg>
             </button>
           </div>
-          <p class="input-hint">💡 Try: "I need a car for 3 people with good mileage"</p>
+          <p class="input-hint">Try: "I need a car for 3 people with good mileage"</p>
         </div>
       </div>
 
       <div class="helper-info">
         <div class="info-card">
-          <div class="icon">⚡</div>
+          <div class="icon" aria-hidden="true">
+            <svg class="icon-svg" width="28" height="28" viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" fill="currentColor"/></svg>
+          </div>
           <h3>Instant Answers</h3>
           <p>Get immediate responses to your car rental questions</p>
         </div>
         <div class="info-card">
-          <div class="icon">🎯</div>
+          <div class="icon" aria-hidden="true">
+            <svg class="icon-svg" width="28" height="28" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+          </div>
           <h3>Smart Matching</h3>
           <p>AI-powered recommendations tailored to your needs</p>
         </div>
         <div class="info-card">
-          <div class="icon">💬</div>
+          <div class="icon" aria-hidden="true">
+            <svg class="icon-svg" width="28" height="28" viewBox="0 0 24 24"><path d="M4 5h16v10H7l-3 4V5z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </div>
           <h3>24/7 Support</h3>
           <p>Always available to help you find the right car</p>
         </div>
