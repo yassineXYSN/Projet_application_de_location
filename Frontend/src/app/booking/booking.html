@@ -1,0 +1,111 @@
+<main class="booking">
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>Book Your {{ car?.brand }} {{ car?.model }}</h1>
+                <p>Choose your dates and times to confirm your reservation</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="booking-section" *ngIf="car; else notFound">
+        <div class="container">
+		<div class="booking-wrapper">
+			<div class="car-summary">
+				<img [src]="car.image" [alt]="car.brand + ' ' + car.model">
+				<h2>{{ car.brand }} {{ car.model }}</h2>
+				<p class="price">{{ car.pricePerDay }} TND/day</p>
+			</div>
+			<div class="booking-form">
+				<h3>Complete your booking</h3>
+				<div class="form-grid">
+					<label>
+						<span>Full Name</span>
+						<input type="text" [(ngModel)]="booking.fullName" placeholder="Your full name">
+					</label>
+					<label>
+						<span>Email</span>
+						<input type="email" [(ngModel)]="booking.email" placeholder="you@example.com">
+					</label>
+					<label>
+						<span>Phone</span>
+						<input type="tel" [(ngModel)]="booking.phone" placeholder="(+216) 12 345 678">
+					</label>
+				</div>
+
+				<div class="calendar-grid single">
+					<div class="calendar-panel">
+						<div class="cal-header">
+							<button (click)="prevMonth()">‹</button>
+							<div class="cal-title">Select dates: {{ getMonthLabel(calendarYear, calendarMonth) }}</div>
+							<button (click)="nextMonth()">›</button>
+						</div>
+						<div class="cal-weekdays">
+							<div class="wd" *ngFor="let w of weekdays">{{ w }}</div>
+						</div>
+						<div class="cal-days">
+							<button class="day"
+								*ngFor="let d of getCalendarDays(calendarYear, calendarMonth)"
+								[disabled]="!d.day"
+								[class.selected-start]="isSelectedStart(d.day)"
+								[class.selected-end]="isSelectedEnd(d.day)"
+								[class.in-range]="isInRange(d.day)"
+								(click)="selectDay(d.day)">{{ d.day || '' }}</button>
+						</div>
+						<div class="time-row">
+							<div class="time-col">
+								<label>
+									<span>Pickup Time</span>
+									<input type="time" step="900" [(ngModel)]="pickupTimeStr" (change)="onPickupTimeChange()">
+								</label>
+								<div class="presets">
+									<button type="button" (click)="setPickupNow()">Now</button>
+									<button type="button" (click)="setPickupPreset(9,0)">09:00</button>
+									<button type="button" (click)="setPickupPreset(12,0)">12:00</button>
+									<button type="button" (click)="setPickupPreset(15,0)">15:00</button>
+									<button type="button" (click)="setPickupPreset(18,0)">18:00</button>
+								</div>
+							</div>
+							<div class="time-col">
+								<label>
+									<span>Drop-off Time</span>
+									<input type="time" step="900" [(ngModel)]="returnTimeStr" (change)="onReturnTimeChange()">
+								</label>
+								<div class="presets">
+									<button type="button" (click)="setReturnNow()">Now</button>
+									<button type="button" (click)="setReturnPreset(9,0)">09:00</button>
+									<button type="button" (click)="setReturnPreset(12,0)">12:00</button>
+									<button type="button" (click)="setReturnPreset(15,0)">15:00</button>
+									<button type="button" (click)="setReturnPreset(18,0)">18:00</button>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+                <div class="summary" *ngIf="totalDays > 0">
+					<p>Duration: <strong>{{ totalDays }}</strong> day(s)</p>
+					<p>Total Price: <strong>{{ totalPrice }} TND</strong></p>
+				</div>
+
+				<div class="actions">
+                    <button class="back" (click)="goBack()">Back to Catalogue</button>
+                    <button class="submit" (click)="submit()">Confirm Booking</button>
+				</div>
+
+				<div class="confirmation" *ngIf="confirmationMessage">
+					<p>{{ confirmationMessage }}</p>
+				</div>
+			</div>
+		</div>
+        </div>
+    </section>
+	<ng-template #notFound>
+		<section class="container">
+			<p>Car not found.</p>
+			<button class="back" (click)="goBack()">Back</button>
+		</section>
+	</ng-template>
+</main>
+
+

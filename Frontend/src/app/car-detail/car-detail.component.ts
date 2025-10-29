@@ -242,8 +242,7 @@ export class CarDetailComponent implements OnInit {
       alert('This car is currently unavailable for booking.');
       return;
     }
-    // TODO: Implement booking functionality
-    alert(`Booking ${this.car.brand} ${this.car.model} for $${this.car.price_per_day}/day`);
+    this.router.navigate(['/booking', this.car.id]);
   }
 
   goBack(): void {

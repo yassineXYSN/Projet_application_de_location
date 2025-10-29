@@ -396,6 +396,10 @@ export class Catalogue implements OnInit {
     this.router.navigate(['/car-detail', carId]);
   }
 
+  bookCar(carId: number): void {
+    this.router.navigate(['/booking', carId]);
+  }
+
   getSellerLogo(sellerId: string): string {
     const sellerLogos: { [key: string]: string } = {
       'seller1': '/LogoIkriTN.png',
