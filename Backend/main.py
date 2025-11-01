@@ -2,8 +2,8 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
-from database.connection import connect_to_db
-from routers import auth as auth_router
+from database.connection import connect_to_db,test_connection
+from routers import auth as auth_router, dashboard as dashboard_router
 import traceback
 import logging
 
@@ -12,6 +12,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = FastAPI()
+test_connection()
 client = connect_to_db()
 
 app.add_middleware(
@@ -61,6 +62,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 app.include_router(auth_router.router)
+app.include_router(dashboard_router.router)
 
 @app.get("/")
 def read_root():

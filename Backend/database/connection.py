@@ -12,8 +12,11 @@ MONGODB_URI = f"mongodb+srv://{DB_USER}:{DB_PASS}@{DB_CLUSTER}.mongodb.net/"
 
 def connect_to_db():
     client = MongoClient(MONGODB_URI)
+    return client   
+
+def test_connection():
+    test_client = MongoClient(MONGODB_URI)
     try:
         print("✅ Connected to MongoDB")
     except Exception as e:
-        print(f"❌ Error connecting to MongoDB: {e}")
-    return client   
+        raise Exception(f"❌ Error connecting to MongoDB: {e}")

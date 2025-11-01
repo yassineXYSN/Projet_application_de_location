@@ -1,63 +1,145 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
 <div class="dashboard-container">
-  <header class="dashboard-header">
-    <div class="header-content">
-      <h1>Seller Dashboard</h1>
-      <div class="header-actions">
-        <span class="user-info">{{ user?.name || 'Seller' }}</span>
-        <button class="btn-logout" (click)="logout()">Logout</button>
+  <!-- Sidebar Navigation -->
+  <nav class="sidebar">
+      <div class="logo-container">
+          <div class="logo">
+              <i class="fas fa-car"></i>
+              <span>RentalPro</span>
+          </div>
       </div>
-    </div>
-  </header>
+      <ul class="nav-menu">
+          <li class="nav-item active">
+              <i class="fas fa-tachometer-alt"></i>
+              <span>Dashboard</span>
+          </li>
+          <li class="nav-item">
+              <i class="fas fa-car"></i>
+              <span>Fleet Management</span>
+          </li>
+          <li class="nav-item">
+              <i class="fas fa-calendar-alt"></i>
+              <span>Reservations</span>
+          </li>
+          <li class="nav-item">
+              <i class="fas fa-chart-line"></i>
+              <span>Analytics</span>
+          </li>
+          <li class="nav-item">
+              <i class="fas fa-users"></i>
+              <span>Customers</span>
+          </li>
+          <li class="nav-item">
+              <i class="fas fa-cog"></i>
+              <span>Settings</span>
+          </li>
+      </ul>
+  </nav>
 
-  <main class="dashboard-main">
-    <div class="welcome-section">
-      <h2>Welcome, {{ user?.name || 'Seller' }}!</h2>
-      <p class="subtitle">This is your seller dashboard. Manage your cars and reservations here.</p>
-    </div>
+  <!-- Main Content Area -->
+  <div class="main-content">
+      <header class="dashboard-header">
+          <div class="header-content">
+              <div class="header-title">
+                  <h1>Dashboard Overview</h1>
+              </div>
+              <div class="header-actions">
+                  <div class="user-info">
+                      <div class="user-avatar">{{ getUserInitials() }}</div>
+                      <span>{{ getUserName() }}</span>
+                  </div>
+                  <button class="btn-logout" (click)="logout()">
+                      <i class="fas fa-sign-out-alt"></i>
+                      Logout
+                  </button>
+              </div>
+          </div>
+      </header>
 
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-icon">🚗</div>
-        <div class="stat-content">
-          <h3>0</h3>
-          <p>Total Cars</p>
-        </div>
+      <div class="dashboard-content">
+          <!-- Loading State -->
+          <div *ngIf="loading()" class="loading-container">
+              <p>Loading dashboard data...</p>
+          </div>
+
+          <!-- Error State -->
+          <div *ngIf="error() && !loading()" class="error-container">
+              <p>{{ error() }}</p>
+              <button class="btn-retry" (click)="loadDashboardData()">Retry</button>
+          </div>
+
+          <!-- Dashboard Content -->
+          <div *ngIf="!loading() && !error()">
+              <div class="welcome-section">
+                  <h2>Welcome back, {{ getFirstName() }}!</h2>
+                  <p class="subtitle">Manage your fleet, reservations, and business metrics all in one place.</p>
+              </div>
+
+              <div class="stats-grid">
+                  <div class="stat-card">
+                      <div class="stat-icon">
+                          <i class="fas fa-car"></i>
+                      </div>
+                      <div class="stat-content">
+                          <h3>{{ stats.total_cars }}</h3>
+                          <p>Total Cars</p>
+                      </div>
+                  </div>
+
+                  <div class="stat-card">
+                      <div class="stat-icon">
+                          <i class="fas fa-clipboard-list"></i>
+                      </div>
+                      <div class="stat-content">
+                          <h3>{{ stats.active_reservations }}</h3>
+                          <p>Active Reservations</p>
+                      </div>
+                  </div>
+
+                  <div class="stat-card">
+                      <div class="stat-icon">
+                          <i class="fas fa-money-bill-wave"></i>
+                      </div>
+                      <div class="stat-content">
+                          <h3>{{ formatCurrency(stats.total_income) }}</h3>
+                          <p>Total Income</p>
+                      </div>
+                  </div>
+
+                  <div class="stat-card">
+                      <div class="stat-icon">
+                          <i class="fas fa-check-circle"></i>
+                      </div>
+                      <div class="stat-content">
+                          <h3>{{ stats.available_cars }}</h3>
+                          <p>Available Cars</p>
+                      </div>
+                  </div>
+              </div>
+          </div>
+
+          <div class="content-section" *ngIf="!loading() && !error()">
+              <h3>Quick Actions</h3>
+              <div class="actions-grid">
+                  <button class="action-btn">
+                      <i class="fas fa-plus-circle"></i>
+                      Add New Car
+                  </button>
+                  <button class="action-btn">
+                      <i class="fas fa-list"></i>
+                      View All Reservations
+                  </button>
+                  <button class="action-btn">
+                      <i class="fas fa-user-cog"></i>
+                      Manage Profile
+                  </button>
+                  <button class="action-btn">
+                      <i class="fas fa-chart-bar"></i>
+                      View Reports
+                  </button>
+              </div>
+          </div>
       </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">📋</div>
-        <div class="stat-content">
-          <h3>0</h3>
-          <p>Active Reservations</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">💰</div>
-        <div class="stat-content">
-          <h3>0.00 TND</h3>
-          <p>Total Income</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-icon">✅</div>
-        <div class="stat-content">
-          <h3>0</h3>
-          <p>Available Cars</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="content-section">
-      <h3>Quick Actions</h3>
-      <div class="actions-grid">
-        <button class="action-btn">Add New Car</button>
-        <button class="action-btn">View All Reservations</button>
-        <button class="action-btn">Manage Profile</button>
-        <button class="action-btn">View Reports</button>
-      </div>
-    </div>
-  </main>
+  </div>
 </div>
-
