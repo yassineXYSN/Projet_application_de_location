@@ -1,0 +1,34 @@
+<main class="auth">
+    <section class="container">
+        <div class="card">
+            <div class="header">
+                <div class="badge" [class.success]="status==='success'" [class.error]="status==='error'">
+                    <span *ngIf="status==='success'">✅</span>
+                    <span *ngIf="status==='error'">❌</span>
+                    <span *ngIf="status!=='success' && status!=='error'">📧</span>
+                </div>
+                <h1>Verify your email</h1>
+                <p class="sub">
+                    <span *ngIf="status==='success'">{{ message }}</span>
+                    <span *ngIf="status==='error'">{{ message }}</span>
+                    <span *ngIf="status!=='success' && status!=='error'">We're confirming your address and securing your account.</span>
+                </p>
+            </div>
+
+            <div class="content">
+                <ul class="tips">
+                    <li>Check your inbox and spam folder for our message.</li>
+                    <li>The link is valid for 24 hours.</li>
+                    <li>If it expired, return to login and request a new link.</li>
+                </ul>
+
+                <div class="actions">
+                    <a class="btn primary" routerLink="/login">Go to login</a>
+                    <a class="btn ghost" routerLink="/signup">Create another account</a>
+                </div>
+            </div>
+        </div>
+    </section>
+  </main>
+
+

@@ -1,0 +1,105 @@
+<main class="auth">
+    <section class="container">
+        <div class="card">
+            <h1>Sign Up</h1>
+
+            <div class="grid">
+                <div class="field">
+                    <label>First name</label>
+                    <input type="text" [(ngModel)]="firstName" placeholder="First name">
+                </div>
+                <div class="field">
+                    <label>Last name</label>
+                    <input type="text" [(ngModel)]="lastName" placeholder="Last name">
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <label>Birth date</label>
+                    <input type="date" [(ngModel)]="birthDate">
+                </div>
+                <div class="field">
+                    <label>Phone number</label>
+                    <input type="tel" [(ngModel)]="phoneNumber" placeholder="(+216) 12 345 678">
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <label>ID Type</label>
+                    <select [(ngModel)]="nationalIdType">
+                        <option [ngValue]="'national_id'">National ID</option>
+                        <option [ngValue]="'passport'">Passport</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>{{ nationalIdType === 'passport' ? 'Passport Number' : 'National ID' }}</label>
+                    <input
+                        type="text"
+                        [attr.inputmode]="nationalIdType === 'passport' ? 'text' : 'numeric'"
+                        [attr.pattern]="nationalIdType === 'passport' ? '[A-Za-z0-9]{6,12}' : '\\d{8}'"
+                        [attr.maxlength]="nationalIdType === 'passport' ? 12 : 8"
+                        (input)="onNationalIdInput($event)"
+                        [(ngModel)]="nationalId"
+                        [placeholder]="nationalIdType === 'passport' ? '6-12 letters/numbers' : '8-digit ID'"
+                    >
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <label>Address</label>
+                    <input type="text" [(ngModel)]="address" placeholder="Street, city...">
+                </div>
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" [(ngModel)]="email" placeholder="you@example.com">
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" [(ngModel)]="password" placeholder="••••••••">
+                </div>
+                <div class="field">
+                    <label>Confirm Password</label>
+                    <input type="password" [(ngModel)]="confirmPassword" placeholder="Repeat password">
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <label>Front ID Image</label>
+                    <input type="file" accept="image/*" (change)="onFrontIdImageChange($event)">
+                    <small class="hint" *ngIf="frontIdImageName">Selected: {{ frontIdImageName }}</small>
+                </div>
+                <div class="field">
+                    <label>Back ID Image</label>
+                    <input type="file" accept="image/*" (change)="onBackIdImageChange($event)">
+                    <small class="hint" *ngIf="backIdImageName">Selected: {{ backIdImageName }}</small>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <label><input type="checkbox" [(ngModel)]="rememberMe"> Remember me</label>
+                </div>
+                <div class="field">
+                    <label><input type="checkbox" [(ngModel)]="agreeToTerms"> I agree to the license agreement</label>
+                </div>
+            </div>
+
+            <div class="error" *ngIf="error" aria-live="assertive">{{ error }}</div>
+            <button class="submit" [disabled]="isLoading" [attr.aria-busy]="isLoading" (click)="submit()">
+                <span class="spinner" *ngIf="isLoading" aria-hidden="true"></span>
+                <span *ngIf="!isLoading">Create account</span>
+                <span *ngIf="isLoading">Creating...</span>
+            </button>
+            <p class="hint">Already have an account? <a routerLink="/login">Login</a></p>
+        </div>
+    </section>
+  </main>
+
+

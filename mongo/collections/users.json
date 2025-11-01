@@ -9,6 +9,9 @@
     "email": String,
     "password_hash": String,
     "role": { "type": String, "enum": ["customer", "admin", "seller"], "default": "customer" },
+    "national_id_type": { "type": String, "enum": ["passport", "national_id"], "default": "national_id" },
+    "national_id_front_image": String,
+    "national_id_back_image": String,
     "rental_history": [ ObjectId ],
     "created_at": Date,
     "updated_at": Date

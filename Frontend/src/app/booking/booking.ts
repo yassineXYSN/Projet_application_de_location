@@ -10,6 +10,8 @@ interface BookingForm {
 	phone: string;
 	pickupDateTime: Date | null;
 	returnDateTime: Date | null;
+	pickupLocation: string;
+	dropoffLocation: string;
 }
 
 @Component({
@@ -26,7 +28,9 @@ export class BookingComponent implements OnInit {
 		email: '',
 		phone: '',
 		pickupDateTime: null,
-		returnDateTime: null
+		returnDateTime: null,
+		pickupLocation: '',
+		dropoffLocation: ''
 	};
 	totalDays = 0;
 	totalPrice = 0;
@@ -42,6 +46,15 @@ export class BookingComponent implements OnInit {
 	pickupTimeStr = '10:00';
 	returnTimeStr = '10:00';
 	weekdays = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+	locations: Array<string> = [
+		'Tunis-Carthage Airport',
+		'Sfax City Center',
+		'Sousse Station',
+		'Hammamet',
+		'Djerba Airport',
+		'Bizerte',
+		'Gabès'
+	];
 
 	constructor(
 		private route: ActivatedRoute,
@@ -221,7 +234,7 @@ export class BookingComponent implements OnInit {
 
 	submit(): void {
 		if (!this.car) return;
-		if (!this.booking.fullName || !this.booking.email || !this.booking.phone || !this.booking.pickupDateTime || !this.booking.returnDateTime) {
+		if (!this.booking.fullName || !this.booking.email || !this.booking.phone || !this.booking.pickupDateTime || !this.booking.returnDateTime || !this.booking.pickupLocation || !this.booking.dropoffLocation) {
 			alert('Please fill in all fields.');
 			return;
 		}
@@ -229,7 +242,7 @@ export class BookingComponent implements OnInit {
 			alert('Return date must be after pickup date.');
 			return;
 		}
-		this.confirmationMessage = `Booking confirmed for ${this.car.brand} ${this.car.model} from ${this.booking.pickupDateTime?.toLocaleString()} to ${this.booking.returnDateTime?.toLocaleString()}. Total: ${this.totalPrice} TND.`;
+		this.confirmationMessage = `Booking confirmed for ${this.car.brand} ${this.car.model} from ${this.booking.pickupDateTime?.toLocaleString()} (Pickup: ${this.booking.pickupLocation}) to ${this.booking.returnDateTime?.toLocaleString()} (Drop-off: ${this.booking.dropoffLocation}). Total: ${this.totalPrice} TND.`;
 	}
 
 	goBack(): void {

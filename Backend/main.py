@@ -1,47 +1,68 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from database.connection import connect_to_db
+from routers import auth as auth_router
+import traceback
+import logging
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = FastAPI()
+client = connect_to_db()
 
-# Add CORS middleware to allow frontend communication
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:4200"],  # Angular dev server default port
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+# Global exception handlers
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Handle Pydantic validation errors"""
+    errors = exc.errors()
+    error_messages = []
+    for error in errors:
+        field = " -> ".join(str(loc) for loc in error["loc"])
+        message = error["msg"]
+        error_messages.append(f"{field}: {message}")
+    
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "detail": "; ".join(error_messages),
+            "errors": errors
+        }
+    )
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    """Handle all unhandled exceptions"""
+    # Log the full traceback for debugging
+    logger.error(f"Unhandled exception: {exc}", exc_info=True)
+    traceback_str = traceback.format_exc()
+    
+    # Return a user-friendly error message
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "detail": str(exc) if str(exc) else "An internal server error occurred. Please try again later.",
+            "type": type(exc).__name__
+        }
+    )
+
+
+app.include_router(auth_router.router)
+
 @app.get("/")
 def read_root():
     return {"Hello": "World"}
 
-@app.get("/api/cars")
-def get_cars():
-    """Simple API endpoint that returns a list of cars"""
-    return {
-        "cars": [
-            {"id": 1, "brand": "Toyota", "model": "Camry", "year": 2023, "price": 25000},
-            {"id": 2, "brand": "Honda", "model": "Civic", "year": 2023, "price": 22000},
-            {"id": 3, "brand": "Ford", "model": "Mustang", "year": 2023, "price": 35000},
-            {"id": 4, "brand": "BMW", "model": "X5", "year": 2023, "price": 55000},
-            {"id": 5, "brand": "Mercedes", "model": "C-Class", "year": 2023, "price": 45000}
-        ]
-    }
-
-@app.get("/api/cars/{car_id}")
-def get_car(car_id: int):
-    """Get a specific car by ID"""
-    cars = [
-        {"id": 1, "brand": "Toyota", "model": "Camry", "year": 2023, "price": 25000},
-        {"id": 2, "brand": "Honda", "model": "Civic", "year": 2023, "price": 22000},
-        {"id": 3, "brand": "Ford", "model": "Mustang", "year": 2023, "price": 35000},
-        {"id": 4, "brand": "BMW", "model": "X5", "year": 2023, "price": 55000},
-        {"id": 5, "brand": "Mercedes", "model": "C-Class", "year": 2023, "price": 45000}
-    ]
-    
-    for car in cars:
-        if car["id"] == car_id:
-            return car
-    
-    return {"error": "Car not found"}

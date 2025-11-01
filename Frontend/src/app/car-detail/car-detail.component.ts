@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
+import { CarDataService } from '../services/car-data.service';
 
 interface Car {
   id: number;
@@ -57,7 +59,9 @@ export class CarDetailComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private carData: CarDataService,
+    private auth: AuthService
   ) {}
 
   ngOnInit() {
@@ -76,11 +80,11 @@ export class CarDetailComponent implements OnInit {
     // Generate multiple photo URLs for the gallery
     const photos = [
       this.car.image,
-      '/CarFleet.jpg',
-      '/CostalExplo.jpg',
-      '/DesertAd.jpg',
-      '/CultHerit.jpg',
-      '/NationwideCoverage.webp'
+      '/aboutus/CarFleet.jpg',
+      '/aboutus/CostalExplo.jpg',
+      '/aboutus/DesertAd.jpg',
+      '/aboutus/CultHerit.jpg',
+      '/aboutus/NationwideCoverage.webp'
     ];
     
     return photos;
@@ -93,9 +97,9 @@ export class CarDetailComponent implements OnInit {
   getSellerLogo(sellerId: string): string {
     // Return seller logo based on seller ID
     const sellerLogos: { [key: string]: string } = {
-      'seller1': '/LogoIkriTN.png',
-      'seller2': '/CarBroker.png',
-      'seller3': '/CarFleet.jpg'
+      'seller1': '/logo/LogoIkriTN.png',
+      'seller2': '/aihelper/CarBroker.png',
+      'seller3': '/aboutus/CarFleet.jpg'
     };
     return sellerLogos[sellerId] || '/LogoIkriTN.png';
   }
@@ -152,7 +156,7 @@ export class CarDetailComponent implements OnInit {
         updated_at: new Date('2023-03-01'),
         seats: 5,
         bags: 2,
-        image: '/CarFleet.jpg'
+        image: '/aboutus/CarFleet.jpg'
       },
       { 
         id: 2, 
@@ -183,7 +187,7 @@ export class CarDetailComponent implements OnInit {
         updated_at: new Date('2023-03-15'),
         seats: 5,
         bags: 4,
-        image: '/CarFleet.jpg'
+        image: '/aboutus/CarFleet.jpg'
       },
       { 
         id: 3, 
@@ -215,10 +219,42 @@ export class CarDetailComponent implements OnInit {
         updated_at: new Date('2023-03-10'),
         seats: 5,
         bags: 2,
-        image: '/CarFleet.jpg'
+        image: '/aboutus/CarFleet.jpg'
       }
     ];
-    return cars.find(car => car.id === id);
+    const found = cars.find(car => car.id === id);
+    if (found) return found;
+
+    // Fallback to catalogue-normalized cars so all catalogue IDs work here
+    const normalized = this.carData.getCarById(id);
+    if (!normalized) return undefined;
+    return {
+      id: normalized.id,
+      brand: normalized.brand,
+      model: normalized.model,
+      category: 'economy',
+      year: new Date().getFullYear(),
+      color: 'Silver',
+      seller_id: 'seller1',
+      fuel_type: 'petrol',
+      transmission: 'automatic',
+      torque: 180,
+      horsepower: 140,
+      fuel_consumption: 6.5,
+      price_per_day: normalized.pricePerDay,
+      purchase_price: 20000,
+      likes: 0,
+      reviews: [],
+      reservations_count: 0,
+      total_income: 0,
+      expenses: [],
+      is_available: normalized.isAvailable,
+      created_at: new Date(),
+      updated_at: new Date(),
+      seats: 5,
+      bags: 2,
+      image: normalized.image
+    };
   }
 
   getCategoryBadgeClass(category: string): string {
@@ -240,6 +276,11 @@ export class CarDetailComponent implements OnInit {
   bookCar(): void {
     if (!this.car?.is_available) {
       alert('This car is currently unavailable for booking.');
+      return;
+    }
+    if (!this.auth.isAuthenticated()) {
+      const returnUrl = '/booking/' + this.car.id;
+      this.router.navigate(['/login'], { queryParams: { returnUrl } });
       return;
     }
     this.router.navigate(['/booking', this.car.id]);

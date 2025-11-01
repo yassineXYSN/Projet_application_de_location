@@ -31,6 +31,20 @@
 						<span>Phone</span>
 						<input type="tel" [(ngModel)]="booking.phone" placeholder="(+216) 12 345 678">
 					</label>
+					<label>
+						<span>Pickup Location</span>
+						<select [(ngModel)]="booking.pickupLocation">
+							<option value="" disabled>Select pickup location</option>
+							<option *ngFor="let loc of locations" [value]="loc">{{ loc }}</option>
+						</select>
+					</label>
+					<label>
+						<span>Drop-off Location</span>
+						<select [(ngModel)]="booking.dropoffLocation">
+							<option value="" disabled>Select drop-off location</option>
+							<option *ngFor="let loc of locations" [value]="loc">{{ loc }}</option>
+						</select>
+					</label>
 				</div>
 
 				<div class="calendar-grid single">

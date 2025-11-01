@@ -14,6 +14,7 @@
   "price_per_day": Number,
   "purchase_price": Number, // how much the company bought it for
   "likes": Number,
+  "pictures": [String],
   "reviews": [
     {
       "user_id": ObjectId,

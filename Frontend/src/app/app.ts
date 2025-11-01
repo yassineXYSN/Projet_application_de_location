@@ -1,15 +1,44 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, signal, computed, OnInit } from '@angular/core';
+import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { Header } from './components/header/header';
 import { Footer } from './components/footer/footer';
+import { CommonModule } from '@angular/common';
+import { filter } from 'rxjs/operators';
+import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, Header, Footer],
+  imports: [RouterOutlet, Header, Footer, CommonModule],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App {
+export class App implements OnInit {
   protected readonly title = signal('Frontend');
+  protected readonly currentUrl = signal<string>('');
+  protected readonly showHeaderFooter = computed(() => {
+    const url = this.currentUrl();
+    // Hide header/footer for dashboard routes
+    return !url.startsWith('/dashboard');
+  });
+
+  constructor(
+    private router: Router,
+    private auth: AuthService
+  ) {
+    // Track current route
+    this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe((event: any) => {
+        this.currentUrl.set(event.url);
+      });
+    
+    // Set initial URL
+    this.currentUrl.set(this.router.url);
+  }
+
+  ngOnInit() {
+    // Don't restore session here - let guards handle it
+    // This prevents race conditions and duplicate API calls
+  }
 }

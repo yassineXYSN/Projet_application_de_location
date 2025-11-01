@@ -1,0 +1,63 @@
+<div class="dashboard-container">
+  <header class="dashboard-header">
+    <div class="header-content">
+      <h1>Seller Dashboard</h1>
+      <div class="header-actions">
+        <span class="user-info">{{ user?.name || 'Seller' }}</span>
+        <button class="btn-logout" (click)="logout()">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-main">
+    <div class="welcome-section">
+      <h2>Welcome, {{ user?.name || 'Seller' }}!</h2>
+      <p class="subtitle">This is your seller dashboard. Manage your cars and reservations here.</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">🚗</div>
+        <div class="stat-content">
+          <h3>0</h3>
+          <p>Total Cars</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-content">
+          <h3>0</h3>
+          <p>Active Reservations</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-content">
+          <h3>0.00 TND</h3>
+          <p>Total Income</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-content">
+          <h3>0</h3>
+          <p>Available Cars</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-section">
+      <h3>Quick Actions</h3>
+      <div class="actions-grid">
+        <button class="action-btn">Add New Car</button>
+        <button class="action-btn">View All Reservations</button>
+        <button class="action-btn">Manage Profile</button>
+        <button class="action-btn">View Reports</button>
+      </div>
+    </div>
+  </main>
+</div>
+

@@ -55,6 +55,12 @@
   display: inline;
 }
 
+/* Ensure auth buttons container uses flex despite .nav li inline rule */
+.nav li.auth-buttons {
+  display: flex !important;
+  align-items: center;
+}
+
 .nav a {
   color: #f7f7f7; /* Off White */
   text-decoration: none;
@@ -85,22 +91,22 @@
 /* Auth buttons with primary red and off-white styling */
 .auth-buttons {
   display: flex;
-  gap: 2rem !important; /* Increased gap significantly */
+  gap: 3rem !important; /* farther apart */
   align-items: center;
-  margin-left: 2rem !important; /* More space from navigation */
+  margin-left: 2.5rem !important; /* more space from navigation */
 }
 
 .btn-login,
 .btn-signup {
-  padding: 0.75rem 2rem !important; /* Increased padding */
+  padding: 0.45rem 0.9rem !important; /* smaller buttons */
   border-radius: 6px;
   transition: all 0.3s ease;
   font-weight: 600 !important;
   text-decoration: none;
   display: inline-block;
-  font-size: 1rem;
+  font-size: 0.9rem; /* smaller text */
   white-space: nowrap;
-  min-width: 100px; /* Ensure minimum width */
+  min-width: 84px; /* smaller min width */
   text-align: center;
 }
 

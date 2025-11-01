@@ -1,0 +1,27 @@
+<main class="auth">
+    <section class="container">
+        <div class="card">
+            <h1>Login</h1>
+            <div class="field">
+                <label>Email</label>
+                <input type="email" [(ngModel)]="email" placeholder="you@example.com">
+            </div>
+            <div class="field">
+                <label>Password</label>
+                <input type="password" [(ngModel)]="password" placeholder="••••••••">
+            </div>
+            <div class="error" *ngIf="error" aria-live="assertive">{{ error }}</div>
+            <button class="submit" [disabled]="isLoading" [attr.aria-busy]="isLoading" (click)="submit()">
+                <span class="spinner" *ngIf="isLoading" aria-hidden="true"></span>
+                <span *ngIf="!isLoading">Login</span>
+                <span *ngIf="isLoading">Logging in...</span>
+            </button>
+            <div class="field">
+                <label><input type="checkbox" [(ngModel)]="rememberMe"> Remember me</label>
+            </div>
+            <p class="hint">Don't have an account? <a routerLink="/signup">Sign up</a></p>
+        </div>
+    </section>
+  </main>
+
+

@@ -2,7 +2,7 @@
   <div class="container">
     <div class="logo">
       <a routerLink="/">
-        <img src="/LogoIkriTN.png" alt="IkriTN Logo" class="logo-image">
+        <img src="/logo/LogoIkriTN.png" alt="IkriTN Logo" class="logo-image">
         <span class="logo-text">IkriTN</span>
       </a>
     </div>
@@ -12,26 +12,26 @@
         <li><a routerLink="/catalogue">Cars</a></li>
         <li><a routerLink="/about">About</a></li>
         <li><a routerLink="/ai-helper">Ai Helper</a></li>
-        <li *ngIf="!isAuthenticated" class="auth-buttons">
-          <a routerLink="/" class="btn-login">Login</a>
-          <a routerLink="/" class="btn-signup">Sign Up</a>
+        <li *ngIf="!auth.isAuthenticated()" class="auth-buttons">
+          <a routerLink="/login" class="btn-login">Login</a>
+          <a routerLink="/signup" class="btn-signup">Sign Up</a>
         </li>
-        <li *ngIf="isAuthenticated && user" class="user-menu">
+        <li *ngIf="auth.isAuthenticated() && auth.user()" class="user-menu">
           <div class="user-button" (click)="toggleDropdown()">
             <div class="user-avatar">
-              <span>{{ user.name.charAt(0).toUpperCase() }}</span>
+              <span>{{ (auth.user()?.name || '').charAt(0).toUpperCase() }}</span>
             </div>
-            <span class="user-name">{{ user.name }}</span>
+            <span class="user-name">{{ auth.user()?.name }}</span>
             <span class="dropdown-arrow">{{ showDropdown ? '▲' : '▼' }}</span>
           </div>
           <div class="dropdown-menu" [class.show]="showDropdown">
             <div class="dropdown-header">
               <div class="user-avatar large">
-                <span>{{ user.name.charAt(0).toUpperCase() }}</span>
+                <span>{{ (auth.user()?.name || '').charAt(0).toUpperCase() }}</span>
               </div>
               <div class="user-info">
-                <div class="user-name">{{ user.name }}</div>
-                <div class="user-email">{{ user.email }}</div>
+                <div class="user-name">{{ auth.user()?.name }}</div>
+                <div class="user-email">{{ auth.user()?.email }}</div>
               </div>
             </div>
             <div class="dropdown-divider"></div>

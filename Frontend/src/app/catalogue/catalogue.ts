@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 
 interface Car {
   id: number;
@@ -25,21 +26,21 @@ interface Car {
   styleUrl: './catalogue.css',
 })
 export class Catalogue implements OnInit {
-  constructor(private router: Router) {}
+  constructor(private router: Router, private auth: AuthService) {}
 
   allCars: Car[] = [
-    { id: 1, brand: 'Toyota', model: 'Corolla', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 45, image: '/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 2, brand: 'Honda', model: 'CR-V', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 75, image: '/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 3, brand: 'Ford', model: 'Focus', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 55, image: '/CarFleet.jpg', seller_id: 'seller2' },
-    { id: 4, brand: 'BMW', model: '3 Series', category: 'luxury', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 150, image: '/CarFleet.jpg', seller_id: 'seller2' },
-    { id: 5, brand: 'Mercedes-Benz', model: 'C-Class', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 175, image: '/CarFleet.jpg', seller_id: 'seller3' },
-    { id: 6, brand: 'Toyota', model: 'RAV4', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Hybrid', price: 70, image: '/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 7, brand: 'Nissan', model: 'Altima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 50, image: '/CarFleet.jpg', seller_id: 'seller2' },
-    { id: 8, brand: 'Hyundai', model: 'Elantra', category: 'compact', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 48, image: '/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 9, brand: 'Audi', model: 'A4', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 165, image: '/CarFleet.jpg', seller_id: 'seller3' },
-    { id: 10, brand: 'Jeep', model: 'Wrangler', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 85, image: '/CarFleet.jpg', seller_id: 'seller2' },
-    { id: 11, brand: 'Volkswagen', model: 'Golf', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 52, image: '/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 12, brand: 'Kia', model: 'Optima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 58, image: '/CarFleet.jpg', seller_id: 'seller2' },
+    { id: 1, brand: 'Toyota', model: 'Corolla', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 45, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 2, brand: 'Honda', model: 'CR-V', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 75, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 3, brand: 'Ford', model: 'Focus', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 55, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
+    { id: 4, brand: 'BMW', model: '3 Series', category: 'luxury', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 150, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
+    { id: 5, brand: 'Mercedes-Benz', model: 'C-Class', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 175, image: '/aboutus/CarFleet.jpg', seller_id: 'seller3' },
+    { id: 6, brand: 'Toyota', model: 'RAV4', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Hybrid', price: 70, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 7, brand: 'Nissan', model: 'Altima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 50, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
+    { id: 8, brand: 'Hyundai', model: 'Elantra', category: 'compact', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 48, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 9, brand: 'Audi', model: 'A4', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 165, image: '/aboutus/CarFleet.jpg', seller_id: 'seller3' },
+    { id: 10, brand: 'Jeep', model: 'Wrangler', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 85, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
+    { id: 11, brand: 'Volkswagen', model: 'Golf', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 52, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
+    { id: 12, brand: 'Kia', model: 'Optima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 58, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
   ];
 
   filteredCars: Car[] = [];
@@ -397,14 +398,20 @@ export class Catalogue implements OnInit {
   }
 
   bookCar(carId: number): void {
-    this.router.navigate(['/booking', carId]);
+    const target = ['/booking', carId];
+    if (!this.auth.isAuthenticated()) {
+      const returnUrl = '/booking/' + carId;
+      this.router.navigate(['/login'], { queryParams: { returnUrl } });
+      return;
+    }
+    this.router.navigate(target);
   }
 
   getSellerLogo(sellerId: string): string {
     const sellerLogos: { [key: string]: string } = {
-      'seller1': '/LogoIkriTN.png',
-      'seller2': '/CarBroker.png',
-      'seller3': '/CarFleet.jpg'
+      'seller1': '/logo/LogoIkriTN.png',
+      'seller2': '/aihelper/CarBroker.png',
+      'seller3': '/aboutus/CarFleet.jpg'
     };
     return sellerLogos[sellerId] || '/LogoIkriTN.png';
   }
