@@ -47,7 +47,20 @@ class ReservationStatus(str, Enum):
 
 
 # ===== Users =====
+# Base User class with common fields for all user types
 class User(BaseDocument):
+    address: str
+    phone_number: str
+    email: str
+    password_hash: str
+    role: UserRole = UserRole.customer
+    profile_picture: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+
+# Customer class - inherits from User and adds customer-specific fields
+class Customer(User):
     first_name: str
     last_name: str
     birth_date: date
@@ -55,14 +68,17 @@ class User(BaseDocument):
     national_id_type: NationalIdType = NationalIdType.national_id
     national_id_front_image: Optional[str] = None
     national_id_back_image: Optional[str] = None
-    address: str
-    phone_number: str
-    email: str
-    password_hash: str
-    role: UserRole = UserRole.customer
     rental_history: List[str] = Field(default_factory=list)
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+
+
+# Seller class - inherits from User and adds seller-specific fields
+class Seller(User):
+    company_name: str
+
+
+# Admin class - inherits from User (can add admin-specific fields later)
+class Admin(User):
+    pass
 
 
 # ===== Locations =====
@@ -124,6 +140,7 @@ class Car(BaseDocument):
     is_available: bool
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    
 
 
 # ===== Reservations =====

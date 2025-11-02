@@ -5,8 +5,8 @@
   <nav class="sidebar">
       <div class="logo-container">
           <div class="logo">
-              <i class="fas fa-car"></i>
-              <span>RentalPro</span>
+              <img src="/logo/LogoIkriTN.png" alt="IkriTN Logo" class="logo-image">
+              <span class="logo-text">IkriTN</span>
           </div>
       </div>
       <ul class="nav-menu">
@@ -39,12 +39,22 @@
 
   <!-- Main Content Area -->
   <div class="main-content">
-      <header class="dashboard-header">
-          <div class="header-content">
+  <header class="dashboard-header">
+    <div class="header-content">
               <div class="header-title">
                   <h1>Dashboard Overview</h1>
               </div>
-              <div class="header-actions">
+      <div class="header-actions">
+                  <div class="quick-actions-header">
+                      <button class="action-btn-header" (click)="openAddCarModal()">
+                          <i class="fas fa-plus-circle"></i>
+                          Add Car
+                      </button>
+                      <button class="action-btn-header">
+                          <i class="fas fa-list"></i>
+                          All Reservations
+                      </button>
+                  </div>
                   <div class="user-info">
                       <div class="user-avatar">{{ getUserInitials() }}</div>
                       <span>{{ getUserName() }}</span>
@@ -53,93 +63,158 @@
                       <i class="fas fa-sign-out-alt"></i>
                       Logout
                   </button>
-              </div>
-          </div>
-      </header>
+      </div>
+    </div>
+  </header>
 
       <div class="dashboard-content">
           <!-- Loading State -->
           <div *ngIf="loading()" class="loading-container">
-              <p>Loading dashboard data...</p>
+              <p><i class="fas fa-spinner fa-spin"></i>Loading dashboard data...</p>
           </div>
 
           <!-- Error State -->
           <div *ngIf="error() && !loading()" class="error-container">
-              <p>{{ error() }}</p>
+              <p><i class="fas fa-exclamation-circle"></i>{{ error() }}</p>
               <button class="btn-retry" (click)="loadDashboardData()">Retry</button>
           </div>
 
           <!-- Dashboard Content -->
           <div *ngIf="!loading() && !error()">
-              <div class="welcome-section">
+    <div class="welcome-section">
                   <h2>Welcome back, {{ getFirstName() }}!</h2>
                   <p class="subtitle">Manage your fleet, reservations, and business metrics all in one place.</p>
-              </div>
+    </div>
 
-              <div class="stats-grid">
-                  <div class="stat-card">
+    <div class="stats-grid">
+      <div class="stat-card">
                       <div class="stat-icon">
                           <i class="fas fa-car"></i>
                       </div>
-                      <div class="stat-content">
+        <div class="stat-content">
                           <h3>{{ stats.total_cars }}</h3>
-                          <p>Total Cars</p>
-                      </div>
-                  </div>
+          <p>Total Cars</p>
+        </div>
+      </div>
 
-                  <div class="stat-card">
+      <div class="stat-card">
                       <div class="stat-icon">
                           <i class="fas fa-clipboard-list"></i>
                       </div>
-                      <div class="stat-content">
+        <div class="stat-content">
                           <h3>{{ stats.active_reservations }}</h3>
-                          <p>Active Reservations</p>
-                      </div>
-                  </div>
+          <p>Active Reservations</p>
+        </div>
+      </div>
 
-                  <div class="stat-card">
+      <div class="stat-card">
                       <div class="stat-icon">
                           <i class="fas fa-money-bill-wave"></i>
                       </div>
-                      <div class="stat-content">
+        <div class="stat-content">
                           <h3>{{ formatCurrency(stats.total_income) }}</h3>
-                          <p>Total Income</p>
-                      </div>
-                  </div>
+          <p>Total Income</p>
+        </div>
+      </div>
 
-                  <div class="stat-card">
+      <div class="stat-card">
                       <div class="stat-icon">
                           <i class="fas fa-check-circle"></i>
                       </div>
-                      <div class="stat-content">
+        <div class="stat-content">
                           <h3>{{ stats.available_cars }}</h3>
-                          <p>Available Cars</p>
-                      </div>
+          <p>Available Cars</p>
+        </div>
                   </div>
               </div>
           </div>
 
-          <div class="content-section" *ngIf="!loading() && !error()">
-              <h3>Quick Actions</h3>
-              <div class="actions-grid">
-                  <button class="action-btn">
-                      <i class="fas fa-plus-circle"></i>
-                      Add New Car
-                  </button>
-                  <button class="action-btn">
-                      <i class="fas fa-list"></i>
-                      View All Reservations
-                  </button>
-                  <button class="action-btn">
-                      <i class="fas fa-user-cog"></i>
-                      Manage Profile
-                  </button>
-                  <button class="action-btn">
-                      <i class="fas fa-chart-bar"></i>
-                      View Reports
-                  </button>
+          <!-- Current Reserved Cars Section -->
+          <div class="content-section reservations-section" *ngIf="!loading() && !error()">
+              <div class="section-header">
+                  <h3><i class="fas fa-calendar-check"></i>Current Reserved Cars</h3>
+                  <button class="btn-view-all">View All</button>
+              </div>
+              
+              <!-- Loading reservations -->
+              <div *ngIf="reservationsLoading()" class="reservations-loading">
+                  <i class="fas fa-spinner fa-spin"></i>
+                  <p>Loading reservations...</p>
+              </div>
+              
+              <!-- Reservations list -->
+              <div *ngIf="!reservationsLoading() && reservations.length > 0" class="reservations-list">
+                  <div class="reservation-card" *ngFor="let reservation of reservations">
+                      <div class="reservation-card-header">
+                          <div class="car-info-mini">
+                              <div class="car-image-mini">
+                                  <img *ngIf="hasCarPictures(reservation)" 
+                                       [src]="getCarPicture(reservation)" 
+                                       [alt]="getCarBrand(reservation) + ' ' + getCarModel(reservation)"
+                                       onerror="this.src='/aboutus/CarFleet.jpg'">
+                                  <i *ngIf="!hasCarPictures(reservation)" 
+                                     class="fas fa-car"></i>
+                              </div>
+                              <div class="car-details-mini">
+                                  <h4>{{ getCarBrand(reservation) }} {{ getCarModel(reservation) }}</h4>
+                                  <p class="car-year-color">{{ reservation.car?.year || 'N/A' }} • {{ reservation.car?.color || 'N/A' }}</p>
+                              </div>
+                          </div>
+                          <span class="status-badge" [ngClass]="getStatusClass(reservation.status)">
+                              {{ getStatusLabel(reservation.status) }}
+                          </span>
+                      </div>
+                      
+                      <div class="reservation-card-body">
+                          <div class="reservation-info-row">
+                              <div class="info-item">
+                                  <i class="fas fa-user"></i>
+                                  <span>{{ reservation.customer?.name || 'N/A' }}</span>
+                              </div>
+                              <div class="info-item">
+                                  <i class="fas fa-calendar-alt"></i>
+                                  <span>{{ formatDate(reservation.start_date) }} - {{ formatDate(reservation.end_date) }}</span>
+      </div>
+    </div>
+
+                          <div class="reservation-info-row">
+                              <div class="info-item">
+                                  <i class="fas fa-map-marker-alt"></i>
+                                  <span>{{ reservation.pickup_location || 'TBA' }}</span>
+                              </div>
+                              <div class="info-item">
+                                  <i class="fas fa-money-bill-wave"></i>
+                                  <span class="price">{{ formatCurrency(reservation.total_price) }}</span>
+      </div>
+    </div>
+</div>
+
+                      <div class="reservation-card-footer">
+                          <button class="btn-view-details">
+                              <i class="fas fa-eye"></i>
+                              View Details
+                          </button>
+                          <button class="btn-action" *ngIf="reservation.status === 'pending'">
+                              <i class="fas fa-check"></i>
+                              Confirm
+                          </button>
+                      </div>
+                  </div>
+              </div>
+              
+              <!-- Empty state -->
+              <div *ngIf="!reservationsLoading() && reservations.length === 0" class="empty-reservations">
+                  <i class="fas fa-calendar-times"></i>
+                  <p>No active reservations at the moment</p>
               </div>
           </div>
       </div>
   </div>
+
+  <!-- Add Car Modal -->
+  <app-add-car-modal 
+      [isOpen]="showAddCarModal" 
+      (close)="closeAddCarModal()"
+      (submit)="onCarSubmit($event)">
+  </app-add-car-modal>
 </div>

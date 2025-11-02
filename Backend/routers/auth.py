@@ -96,10 +96,11 @@ class SignupRequest(BaseModel):
 
 class PublicUser(BaseModel):
     id: str = Field(alias="_id")
-    first_name: str
-    last_name: str
     email: EmailStr
     role: str
+    first_name: Optional[str] = None  # For customers
+    last_name: Optional[str] = None  # For customers
+    company_name: Optional[str] = None  # For sellers
 
 
 class AuthResponse(BaseModel):
@@ -269,14 +270,32 @@ def me(credentials: HTTPAuthorizationCredentials | None = Depends(auth_scheme)):
             )
 
         user["_id"] = str(user["_id"])  # serialize
-        # limit fields
-        return {
+        # Return fields based on user role
+        role = user.get("role", "customer")
+        
+        response = {
             "_id": user["_id"],
-            "first_name": user.get("first_name", ""),
-            "last_name": user.get("last_name", ""),
             "email": user.get("email", ""),
-            "role": user.get("role", "customer"),
+            "role": role,
         }
+        
+        # Add role-specific fields
+        if role == "customer":
+            response["first_name"] = user.get("first_name", "")
+            response["last_name"] = user.get("last_name", "")
+        elif role == "seller":
+            response["company_name"] = user.get("company_name", "")
+            # For sellers, also include company_name as name for compatibility
+            response["first_name"] = user.get("company_name", "")
+            response["last_name"] = ""
+        elif role == "admin":
+            # For admins, use email username or "Admin" as display name
+            email = user.get("email", "")
+            email_username = email.split("@")[0] if email else "Admin"
+            response["first_name"] = email_username
+            response["last_name"] = ""
+        
+        return response
     except HTTPException:
         # Re-raise HTTP exceptions as-is
         raise

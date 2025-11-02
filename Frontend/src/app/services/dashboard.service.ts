@@ -84,5 +84,78 @@ export class DashboardService {
     const headers = this.getAuthHeaders();
     return this.http.get<{ total_income: number }>(`${this.API_BASE}/dashboard/income/total`, { headers });
   }
+
+  /**
+   * Fetch current active reservations with car details
+   * Expected endpoint: GET /dashboard/reservations/current
+   */
+  getCurrentReservations(): Observable<Reservation[]> {
+    const headers = this.getAuthHeaders();
+    return this.http.get<Reservation[]>(`${this.API_BASE}/dashboard/reservations/current`, { headers });
+  }
+
+  /**
+   * Add a new car
+   * Expected endpoint: POST /cars or POST /dashboard/cars
+   */
+  addCar(carData: any): Observable<any> {
+    const headers = this.getAuthHeaders();
+    return this.http.post<any>(`${this.API_BASE}/cars`, carData, { headers });
+  }
+
+  /**
+   * Get all categories
+   * Expected endpoint: GET /categories
+   */
+  getCategories(): Observable<any[]> {
+    // Categories endpoint doesn't need auth
+    return this.http.get<any[]>(`${this.API_BASE}/categories`);
+  }
+
+  /**
+   * Get all brands
+   * Expected endpoint: GET /brands
+   */
+  getBrands(): Observable<any[]> {
+    // Brands endpoint doesn't need auth
+    return this.http.get<any[]>(`${this.API_BASE}/brands`);
+  }
+
+  /**
+   * Get models (optionally filtered by brand_id)
+   * Expected endpoint: GET /models?brand_id=xxx
+   */
+  getModels(brandId?: string): Observable<any[]> {
+    // Models endpoint doesn't need auth
+    const url = brandId 
+      ? `${this.API_BASE}/models?brand_id=${brandId}`
+      : `${this.API_BASE}/models`;
+    return this.http.get<any[]>(url);
+  }
+}
+
+export interface Reservation {
+  _id: string;
+  user_id: string;
+  car_id: string;
+  car?: {
+    brand: string;
+    model: string;
+    year: number;
+    color: string;
+    pictures: string[];
+  };
+  customer?: {
+    name: string;
+    email: string;
+    phone_number: string;
+  };
+  start_date: string;
+  end_date: string;
+  pickup_location?: string;
+  dropoff_location?: string;
+  status: 'pending' | 'confirmed' | 'canceled' | 'completed';
+  total_price: number;
+  created_at?: string;
 }
 

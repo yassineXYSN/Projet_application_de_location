@@ -10,6 +10,7 @@ import { SignupComponent } from './auth/signup';
 import { VerifyEmailComponent } from './auth/verify-email';
 import { DashboardComponent } from './dashboard/dashboard';
 import { authGuard } from './services/auth.guard';
+import { guestGuard } from './services/guest.guard';
 
 export const routes: Routes = [
   { path: '', component: Home, pathMatch: 'full' },
@@ -20,8 +21,8 @@ export const routes: Routes = [
   { path: 'car-detail/:id', component: CarDetailComponent },
   { path: 'booking/:id', component: BookingComponent, canActivate: [authGuard] },
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
-  { path: 'login', component: LoginComponent },
-  { path: 'signup', component: SignupComponent },
+  { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
+  { path: 'signup', component: SignupComponent, canActivate: [guestGuard] },
   { path: 'verify-email', component: VerifyEmailComponent },
   { path: '**', redirectTo: '' }
 ];

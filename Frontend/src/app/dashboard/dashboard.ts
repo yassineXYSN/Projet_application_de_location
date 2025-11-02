@@ -1,18 +1,20 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { DashboardService, DashboardStats } from '../services/dashboard.service';
+import { DashboardService, DashboardStats, Reservation } from '../services/dashboard.service';
+import { ToastService } from '../services/toast.service';
+import { AddCarModalComponent } from '../components/add-car-modal/add-car-modal';
 import { catchError, of, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, AddCarModalComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   user: any = null;
   
   // Dashboard statistics
@@ -23,17 +25,32 @@ export class DashboardComponent implements OnInit {
     total_income: 0
   };
   
+  // Current reservations
+  reservations: Reservation[] = [];
+  reservationsLoading = signal(false);
+  
   // Use signals for reactive properties with zoneless change detection
   loading = signal(true);
   error = signal<string | null>(null);
+  
+  // Add Car Modal
+  showAddCarModal = signal(false);
+  @ViewChild(AddCarModalComponent) addCarModal?: AddCarModalComponent;
 
   constructor(
     private auth: AuthService,
     private router: Router,
-    private dashboardService: DashboardService
+    private dashboardService: DashboardService,
+    private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
+    // Set dark theme on body (matching dashboard theme)
+    if (typeof document !== 'undefined') {
+      document.body.style.backgroundColor = '#1a1f2e';
+      document.body.style.color = '#f7f7f7';
+    }
+    
     // Auth guard handles authentication check - get user data
     this.user = this.auth.user();
     
@@ -53,6 +70,14 @@ export class DashboardComponent implements OnInit {
         this.loadDashboardData();
       }
     }
+  }
+  
+  ngOnDestroy(): void {
+    // Reset body styles when leaving dashboard (optional - if you want to restore original)
+    // if (typeof document !== 'undefined') {
+    //   document.body.style.backgroundColor = '';
+    //   document.body.style.color = '';
+    // }
   }
 
   private checkRoleAndRedirect(): void {
@@ -106,6 +131,9 @@ export class DashboardComponent implements OnInit {
       }
     });
 
+    // Load current reservations
+    this.loadCurrentReservations();
+
     // Option 2: Fetch each stat separately (uncomment if you prefer separate endpoints)
     /*
     this.loadTotalCars();
@@ -113,6 +141,91 @@ export class DashboardComponent implements OnInit {
     this.loadActiveReservations();
     this.loadTotalIncome();
     */
+  }
+
+  /**
+   * Load current active reservations
+   */
+  loadCurrentReservations(): void {
+    this.reservationsLoading.set(true);
+    
+    this.dashboardService.getCurrentReservations().pipe(
+      catchError((error) => {
+        console.error('[Dashboard] Error loading reservations:', error);
+        return of<Reservation[]>([]);
+      }),
+      finalize(() => {
+        this.reservationsLoading.set(false);
+      })
+    ).subscribe({
+      next: (reservations) => {
+        this.reservations = reservations;
+      }
+    });
+  }
+
+  /**
+   * Format date for display
+   */
+  formatDate(dateString: string): string {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'short', 
+      day: 'numeric' 
+    });
+  }
+
+  /**
+   * Get status badge class
+   */
+  getStatusClass(status: string): string {
+    const statusMap: { [key: string]: string } = {
+      'pending': 'status-pending',
+      'confirmed': 'status-confirmed',
+      'completed': 'status-completed',
+      'canceled': 'status-canceled'
+    };
+    return statusMap[status] || 'status-pending';
+  }
+
+  /**
+   * Get status label
+   */
+  getStatusLabel(status: string): string {
+    return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+
+  /**
+   * Check if reservation has car pictures
+   */
+  hasCarPictures(reservation: Reservation): boolean {
+    return !!(reservation.car?.pictures && reservation.car.pictures.length > 0);
+  }
+
+  /**
+   * Get first car picture or empty string
+   */
+  getCarPicture(reservation: Reservation): string {
+    if (reservation.car?.pictures && reservation.car.pictures.length > 0) {
+      return reservation.car.pictures[0];
+    }
+    return '';
+  }
+
+  /**
+   * Get car brand or default
+   */
+  getCarBrand(reservation: Reservation): string {
+    return reservation.car?.brand || 'Unknown';
+  }
+
+  /**
+   * Get car model or default
+   */
+  getCarModel(reservation: Reservation): string {
+    return reservation.car?.model || '';
   }
 
   // Alternative methods if using separate endpoints
@@ -194,6 +307,82 @@ export class DashboardComponent implements OnInit {
         // Even if logout fails on server, clear local state
         this.auth.clearUser();
         this.router.navigate(['/']);
+      }
+    });
+  }
+
+  /**
+   * Open Add Car Modal
+   */
+  openAddCarModal(): void {
+    this.showAddCarModal.set(true);
+  }
+
+  /**
+   * Close Add Car Modal
+   */
+  closeAddCarModal(): void {
+    this.showAddCarModal.set(false);
+  }
+
+  /**
+   * Handle car form submission from modal
+   */
+  onCarSubmit(carData: any): void {
+    if (!this.user) {
+      this.toastService.error('User not authenticated');
+      if (this.addCarModal) {
+        this.addCarModal.resetSubmitting();
+      }
+      return;
+    }
+
+    // Add seller_id to car data
+    carData.seller_id = this.user.id || this.user._id;
+
+    console.log('[Dashboard] Submitting car data:', carData);
+
+    // Call service to create car
+    this.dashboardService.addCar(carData).pipe(
+      catchError((error) => {
+        console.error('[Dashboard] Error adding car:', error);
+        console.error('[Dashboard] Error details:', JSON.stringify(error, null, 2));
+        const errorMessage = error?.error?.detail || error?.message || error?.error?.message || 'Failed to add car. Please check all fields and try again.';
+        this.toastService.error(errorMessage);
+        // Reset submitting state in modal
+        if (this.addCarModal) {
+          this.addCarModal.resetSubmitting();
+        }
+        // Return empty observable that completes immediately - won't trigger next callback
+        return of(null);
+      })
+    ).subscribe({
+      next: (response) => {
+        // Only handle success if we actually got a valid response
+        if (response && response._id) {
+          console.log('[Dashboard] Car added successfully:', response);
+          this.closeAddCarModal();
+          this.loadDashboardData();
+          this.toastService.success('Car added successfully!');
+        } else if (response === null) {
+          // Error was caught and handled - don't show success
+          console.log('[Dashboard] Error was handled, not showing success message');
+          // Modal submitting state was already reset in catchError
+        } else {
+          // Unexpected response format
+          console.warn('[Dashboard] Unexpected response format:', response);
+          if (this.addCarModal) {
+            this.addCarModal.resetSubmitting();
+          }
+        }
+      },
+      error: (error) => {
+        // This should be caught by catchError, but just in case
+        console.error('[Dashboard] Unhandled error in subscribe:', error);
+        this.toastService.error('An unexpected error occurred');
+        if (this.addCarModal) {
+          this.addCarModal.resetSubmitting();
+        }
       }
     });
   }

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from database.connection import connect_to_db,test_connection
-from routers import auth as auth_router, dashboard as dashboard_router
+from routers import auth as auth_router, dashboard as dashboard_router, categories as categories_router, brands as brands_router, car_models as models_router, car_routes as cars_router
 import traceback
 import logging
 
@@ -30,10 +30,16 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     """Handle Pydantic validation errors"""
     errors = exc.errors()
     error_messages = []
+    
+    # Log validation errors for debugging
+    print(f"[FastAPI] Validation error on {request.method} {request.url}")
+    print(f"[FastAPI] Request body: {await request.body()}")
     for error in errors:
         field = " -> ".join(str(loc) for loc in error["loc"])
         message = error["msg"]
+        error_type = error.get("type", "unknown")
         error_messages.append(f"{field}: {message}")
+        print(f"[FastAPI] Validation error - {field}: {message} (type: {error_type})")
     
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -63,6 +69,10 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 app.include_router(auth_router.router)
 app.include_router(dashboard_router.router)
+app.include_router(categories_router.router)
+app.include_router(brands_router.router)
+app.include_router(models_router.router)
+app.include_router(cars_router.router)
 
 @app.get("/")
 def read_root():

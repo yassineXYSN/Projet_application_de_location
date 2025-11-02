@@ -1,0 +1,16 @@
+<div class="toast-container">
+  @for (toast of toasts(); track toast.id) {
+    <div 
+      class="toast toast-{{ toast.type }}"
+      [attr.data-id]="toast.id"
+      (click)="toastService.remove(toast.id)">
+      <div class="toast-content">
+        <i class="fas {{ getIcon(toast.type) }}"></i>
+        <span class="toast-message">{{ toast.message }}</span>
+      </div>
+      <button class="toast-close" (click)="toastService.remove(toast.id); $event.stopPropagation()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  }
+</div>

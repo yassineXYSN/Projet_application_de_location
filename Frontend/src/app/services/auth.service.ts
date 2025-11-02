@@ -17,8 +17,9 @@ export interface TokenResponse {
 
 export interface PublicUser {
 	_id: string;
-	first_name: string;
-	last_name: string;
+	first_name?: string | null;
+	last_name?: string | null;
+	company_name?: string | null;
 	email: string;
 	role: string;
 }
@@ -171,8 +172,18 @@ export class AuthService {
         this.restoreSessionPromise = this.getMe().pipe(
             tap((u) => {
                 console.log('[AuthService] restoreSession: User profile fetched successfully:', u.email);
-                const fullName = `${u.first_name} ${u.last_name}`.trim();
-                this.setUser({ id: u._id, name: fullName, email: u.email, role: u.role });
+                // Build display name based on user role
+                let displayName = '';
+                if (u.role === 'seller' && u.company_name) {
+                    displayName = u.company_name;
+                } else if (u.first_name || u.last_name) {
+                    displayName = `${u.first_name || ''} ${u.last_name || ''}`.trim();
+                }
+                // Fallback to email username if no name available
+                if (!displayName) {
+                    displayName = u.email.split('@')[0] || 'User';
+                }
+                this.setUser({ id: u._id, name: displayName, email: u.email, role: u.role });
                 console.log('[AuthService] restoreSession: User set in signal');
                 console.log('[AuthService] restoreSession: isAuthenticated() after setUser:', this.isAuthenticated());
                 this.restoreSessionInProgress = false;
@@ -230,7 +241,8 @@ export class AuthService {
 		return this.http.post<SignupResponse>(`${this.API_BASE}/auth/signup`, payload).pipe(
 			tap((res) => {
 				this.storeToken(res.token.access_token, remember);
-				const fullName = `${res.user.first_name} ${res.user.last_name}`.trim();
+				// Build display name based on user role (signup only creates customers)
+				const fullName = `${res.user.first_name || ''} ${res.user.last_name || ''}`.trim() || res.user.email.split('@')[0];
 				this.setUser({ id: res.user._id, name: fullName, email: res.user.email, role: res.user.role });
 			})
 		);
@@ -255,8 +267,18 @@ export class AuthService {
 				const authHeaders = new HttpHeaders({ Authorization: `Bearer ${res.access_token}` });
 				return this.http.get<PublicUser>(`${this.API_BASE}/auth/me`, { headers: authHeaders }).pipe(
 					tap((user) => {
-						const fullName = `${user.first_name} ${user.last_name}`.trim();
-						this.setUser({ id: user._id, name: fullName, email: user.email, role: user.role });
+						// Build display name based on user role
+						let displayName = '';
+						if (user.role === 'seller' && user.company_name) {
+							displayName = user.company_name;
+						} else if (user.first_name || user.last_name) {
+							displayName = `${user.first_name || ''} ${user.last_name || ''}`.trim();
+						}
+						// Fallback to email username if no name available
+						if (!displayName) {
+							displayName = user.email.split('@')[0] || 'User';
+						}
+						this.setUser({ id: user._id, name: displayName, email: user.email, role: user.role });
 					}),
 					catchError((err) => {
 						// Silently fail - user is already set with minimal info

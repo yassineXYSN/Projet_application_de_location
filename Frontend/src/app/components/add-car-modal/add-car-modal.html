@@ -1,0 +1,303 @@
+<div class="modal-overlay" *ngIf="isOpen()" (click)="onOverlayClick()">
+    <div class="modal-content add-car-modal" (click)="onModalClick($event)">
+        <div class="modal-header">
+            <h2><i class="fas fa-car"></i>Add New Car</h2>
+            <button class="modal-close" (click)="closeModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <form class="add-car-form" (ngSubmit)="onSubmit($event)" (submit)="$event.preventDefault()">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="brand">
+                        <i class="fas fa-tag"></i>
+                        Brand *
+                    </label>
+                    <select 
+                        id="brand" 
+                        [(ngModel)]="carForm.brand" 
+                        name="brand"
+                        (ngModelChange)="onBrandChange()"
+                        [disabled]="loadingData()"
+                        required>
+                        <option value="">Select Brand</option>
+                        <option *ngFor="let brand of brands()" [value]="brand._id">
+                            {{ brand.name }}
+                        </option>
+                    </select>
+                    <span *ngIf="loadingData()" class="loading-text">
+                        <i class="fas fa-spinner fa-spin"></i> Loading brands...
+                    </span>
+                </div>
+
+                <div class="form-group">
+                    <label for="model">
+                        <i class="fas fa-cog"></i>
+                        Model *
+                    </label>
+                    <select 
+                        id="model" 
+                        [(ngModel)]="carForm.model" 
+                        name="model"
+                        [disabled]="!carForm.brand || filteredModels().length === 0 || loadingData()"
+                        required>
+                        <option value="">Select Model</option>
+                        <option *ngFor="let model of filteredModels()" [value]="model._id">
+                            {{ model.name }}
+                        </option>
+                    </select>
+                    <span *ngIf="!carForm.brand && !loadingData()" class="hint-text">
+                        Please select a brand first
+                    </span>
+                    <span *ngIf="carForm.brand && filteredModels().length === 0 && !loadingData()" class="hint-text">
+                        <i class="fas fa-info-circle"></i> No models available for this brand
+                    </span>
+                </div>
+
+                <div class="form-group">
+                    <label for="year">
+                        <i class="fas fa-calendar"></i>
+                        Year *
+                    </label>
+                    <input 
+                        type="number" 
+                        id="year" 
+                        [(ngModel)]="carForm.year" 
+                        name="year"
+                        required
+                        min="1900"
+                        [max]="getMaxYear()"
+                        placeholder="2024">
+                </div>
+
+                <div class="form-group">
+                    <label for="color">
+                        <i class="fas fa-palette"></i>
+                        Color *
+                    </label>
+                    <input 
+                        type="text" 
+                        id="color" 
+                        [(ngModel)]="carForm.color" 
+                        name="color"
+                        required
+                        placeholder="e.g., Red, Black, White">
+                </div>
+
+                <div class="form-group">
+                    <label for="fuelType">
+                        <i class="fas fa-gas-pump"></i>
+                        Fuel Type *
+                    </label>
+                    <select 
+                        id="fuelType" 
+                        [(ngModel)]="carForm.fuel_type" 
+                        name="fuelType"
+                        required>
+                        <option value="">Select fuel type</option>
+                        <option value="petrol">Petrol</option>
+                        <option value="diesel">Diesel</option>
+                        <option value="electric">Electric</option>
+                        <option value="hybrid">Hybrid</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="transmission">
+                        <i class="fas fa-cogs"></i>
+                        Transmission *
+                    </label>
+                    <select 
+                        id="transmission" 
+                        [(ngModel)]="carForm.transmission" 
+                        name="transmission"
+                        required>
+                        <option value="">Select transmission</option>
+                        <option value="manual">Manual</option>
+                        <option value="automatic">Automatic</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="pricePerDay">
+                        <i class="fas fa-money-bill-wave"></i>
+                        Price Per Day (TND) *
+                    </label>
+                    <input 
+                        type="number" 
+                        id="pricePerDay" 
+                        [(ngModel)]="carForm.price_per_day" 
+                        name="pricePerDay"
+                        required
+                        min="0"
+                        step="0.01"
+                        placeholder="150.00">
+                </div>
+
+                <div class="form-group">
+                    <label for="horsepower">
+                        <i class="fas fa-tachometer-alt"></i>
+                        Horsepower (HP)
+                    </label>
+                    <input 
+                        type="number" 
+                        id="horsepower" 
+                        [(ngModel)]="carForm.horsepower" 
+                        name="horsepower"
+                        min="0"
+                        placeholder="200">
+                </div>
+
+                <div class="form-group">
+                    <label for="torque">
+                        <i class="fas fa-bolt"></i>
+                        Torque (Nm)
+                    </label>
+                    <input 
+                        type="number" 
+                        id="torque" 
+                        [(ngModel)]="carForm.torque" 
+                        name="torque"
+                        min="0"
+                        step="0.1"
+                        placeholder="300.0">
+                </div>
+
+                <div class="form-group">
+                    <label for="fuelConsumption">
+                        <i class="fas fa-gas-pump"></i>
+                        Fuel Consumption (L/100km)
+                    </label>
+                    <input 
+                        type="number" 
+                        id="fuelConsumption" 
+                        [(ngModel)]="carForm.fuel_consumption" 
+                        name="fuelConsumption"
+                        min="0"
+                        step="0.1"
+                        placeholder="7.5">
+                </div>
+
+                <div class="form-group">
+                    <label for="purchasePrice">
+                        <i class="fas fa-dollar-sign"></i>
+                        Purchase Price (TND)
+                    </label>
+                    <input 
+                        type="number" 
+                        id="purchasePrice" 
+                        [(ngModel)]="carForm.purchase_price" 
+                        name="purchasePrice"
+                        min="0"
+                        step="0.01"
+                        placeholder="50000.00">
+                    <span class="hint-text">
+                        Original purchase cost for profit tracking
+                    </span>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">
+                        <i class="fas fa-layer-group"></i>
+                        Category *
+                    </label>
+                    <select 
+                        id="category" 
+                        [(ngModel)]="carForm.category_id" 
+                        name="category"
+                        [disabled]="loadingData()"
+                        required>
+                        <option value="">Select Category</option>
+                        <option *ngFor="let category of categories()" [value]="category._id">
+                            {{ category.name }}
+                        </option>
+                    </select>
+                    <span *ngIf="loadingData()" class="loading-text">
+                        <i class="fas fa-spinner fa-spin"></i> Loading categories...
+                    </span>
+                </div>
+            </div>
+
+            <div class="form-group full-width">
+                <label>
+                    <i class="fas fa-images"></i>
+                    Car Pictures *
+                    <span class="image-count-badge" *ngIf="selectedImages().length > 0">
+                        {{ selectedImages().length }} {{ selectedImages().length === 1 ? 'image' : 'images' }}
+                    </span>
+                </label>
+                <div class="file-upload-container">
+                    <input 
+                        type="file" 
+                        id="car-images-input"
+                        accept="image/*"
+                        multiple
+                        (change)="onFileSelected($event)"
+                        class="file-input-hidden">
+                    
+                    <!-- Upload Area - shown when no images or when clicking "Add More" -->
+                    <div class="file-upload-area" 
+                         *ngIf="showUploadArea()"
+                         (click)="triggerFileInput()"
+                         (dragover)="onDragOver($event)"
+                         (dragleave)="onDragLeave($event)"
+                         (drop)="onDrop($event)"
+                         [class.drag-over]="isDragOver">
+                        <div class="file-upload-content">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p class="upload-text">
+                                <span class="upload-link">Click to upload</span> or drag and drop
+                            </p>
+                            <p class="upload-hint">PNG, JPG, GIF up to 10MB each</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Uploaded Images List -->
+                    <div class="uploaded-images-section" *ngIf="selectedImages().length > 0">
+                        <div class="section-header-list">
+                            <h4><i class="fas fa-list"></i>Uploaded Images</h4>
+                            <button type="button" class="btn-add-more" (click)="triggerFileInput()">
+                                <i class="fas fa-plus"></i>Add More
+                            </button>
+                        </div>
+                        <div class="image-preview-grid">
+                            <div class="image-preview-item" *ngFor="let preview of imagePreviews(); let i = index">
+                                <div class="image-wrapper">
+                                    <img [src]="preview" [alt]="'Car image ' + (i + 1)">
+                                    <div class="image-overlay">
+                                        <button type="button" class="remove-image-btn" (click)="removeImage(i)" title="Remove image">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        <button type="button" class="view-image-btn" (click)="viewFullImage(preview)" title="View full size">
+                                            <i class="fas fa-expand"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="image-info">
+                                    <div class="image-name">
+                                        <i class="fas fa-file-image"></i>
+                                        {{ getFileName(selectedImages()[i]) }}
+                                    </div>
+                                    <div class="image-size">{{ formatFileSize(selectedImages()[i]) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-cancel" (click)="closeModal()">
+                    Cancel
+                </button>
+                <button type="submit" class="btn-submit" [disabled]="submittingCar()">
+                    <i class="fas fa-spinner fa-spin" *ngIf="submittingCar()"></i>
+                    <i class="fas fa-plus-circle" *ngIf="!submittingCar()"></i>
+                    {{ submittingCar() ? 'Adding...' : 'Add Car' }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
