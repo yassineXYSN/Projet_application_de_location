@@ -33,17 +33,17 @@
 					</label>
 					<label>
 						<span>Pickup Location</span>
-						<select [(ngModel)]="booking.pickupLocation">
-							<option value="" disabled>Select pickup location</option>
-							<option *ngFor="let loc of locations" [value]="loc">{{ loc }}</option>
-						</select>
+						<input type="text" list="pickupLocations" [(ngModel)]="booking.pickupLocation" placeholder="Select or type pickup location">
+						<datalist id="pickupLocations">
+							<option *ngFor="let loc of locations" [value]="loc"></option>
+						</datalist>
 					</label>
 					<label>
 						<span>Drop-off Location</span>
-						<select [(ngModel)]="booking.dropoffLocation">
-							<option value="" disabled>Select drop-off location</option>
-							<option *ngFor="let loc of locations" [value]="loc">{{ loc }}</option>
-						</select>
+						<input type="text" list="dropoffLocations" [(ngModel)]="booking.dropoffLocation" placeholder="Select or type drop-off location">
+						<datalist id="dropoffLocations">
+							<option *ngFor="let loc of locations" [value]="loc"></option>
+						</datalist>
 					</label>
 				</div>
 

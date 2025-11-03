@@ -1,37 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { CarDataService } from '../services/car-data.service';
-
-interface Car {
-  id: number;
-  brand: string;
-  model: string;
-  category: string;
-  year: number;
-  color: string;
-  seller_id: string;
-  fuel_type: string;
-  transmission: string;
-  torque: number;
-  horsepower: number;
-  fuel_consumption: number;
-  price_per_day: number;
-  purchase_price: number;
-  likes: number;
-  reviews: Review[];
-  reservations_count: number;
-  total_income: number;
-  expenses: Expense[];
-  is_available: boolean;
-  created_at: Date;
-  updated_at: Date;
-  // Additional fields for display
-  seats: number;
-  bags: number;
-  image: string;
-}
+import { CarsService, Car } from '../services/cars.service';
+import { catchError, of } from 'rxjs';
 
 interface Review {
   user_id: string;
@@ -55,39 +27,61 @@ interface Expense {
 })
 export class CarDetailComponent implements OnInit {
   car: Car | undefined;
+  loading = signal(true);
+  error = signal<string | null>(null);
   currentMainPhoto: string = '';
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private carData: CarDataService,
+    private carsService: CarsService,
     private auth: AuthService
   ) {}
 
   ngOnInit() {
     const carId = this.route.snapshot.paramMap.get('id');
     if (carId) {
-      this.car = this.getCarById(parseInt(carId));
-      if (this.car) {
-        this.currentMainPhoto = this.car.image;
-      }
+      this.loadCar(carId);
+    } else {
+      this.error.set('Invalid car ID');
+      this.loading.set(false);
     }
+  }
+  
+  loadCar(carId: string) {
+    this.loading.set(true);
+    this.error.set(null);
+    
+    this.carsService.getCarById(carId).pipe(
+      catchError((error) => {
+        console.error('[CarDetail] Error loading car:', error);
+        this.error.set('Car not found');
+        return of(null);
+      })
+    ).subscribe({
+      next: (car: Car | null) => {
+        if (car) {
+          this.car = car;
+          // Set first picture as main photo or use placeholder
+          if (car.pictures && car.pictures.length > 0) {
+            this.currentMainPhoto = car.pictures[0];
+          } else {
+            this.currentMainPhoto = '/aboutus/CarFleet.jpg';
+          }
+          console.log('[CarDetail] Loaded car:', car);
+        } else {
+          this.error.set('Car not found');
+        }
+        this.loading.set(false);
+      }
+    });
   }
 
   getCarPhotos(): string[] {
-    if (!this.car) return [];
+    if (!this.car || !this.car.pictures) return [];
     
-    // Generate multiple photo URLs for the gallery
-    const photos = [
-      this.car.image,
-      '/aboutus/CarFleet.jpg',
-      '/aboutus/CostalExplo.jpg',
-      '/aboutus/DesertAd.jpg',
-      '/aboutus/CultHerit.jpg',
-      '/aboutus/NationwideCoverage.webp'
-    ];
-    
-    return photos;
+    // Return actual pictures from the car
+    return this.car.pictures;
   }
 
   setMainPhoto(photo: string): void {
@@ -122,143 +116,48 @@ export class CarDetailComponent implements OnInit {
     return sellerTypes[sellerId] || 'Official Partner';
   }
 
-  getCarById(id: number): Car | undefined {
-    // This should ideally come from a service, but for now we'll use static data
-    const cars: Car[] = [
-      { 
-        id: 1, 
-        brand: 'Toyota', 
-        model: 'Corolla', 
-        category: 'economy',
-        year: 2022,
-        color: 'Silver',
-        seller_id: 'seller1',
-        fuel_type: 'petrol',
-        transmission: 'automatic',
-        torque: 185,
-        horsepower: 139,
-        fuel_consumption: 6.2,
-        price_per_day: 45,
-        purchase_price: 25000,
-        likes: 127,
-        reviews: [
-          { user_id: 'user1', rating: 5, comment: 'Great car, very reliable!', created_at: new Date('2023-01-15') },
-          { user_id: 'user2', rating: 4, comment: 'Good fuel economy', created_at: new Date('2023-02-20') }
-        ],
-        reservations_count: 45,
-        total_income: 2025,
-        expenses: [
-          { description: 'Oil change', amount: 50, date: new Date('2023-03-01') },
-          { description: 'Tire replacement', amount: 200, date: new Date('2023-02-15') }
-        ],
-        is_available: true,
-        created_at: new Date('2022-01-01'),
-        updated_at: new Date('2023-03-01'),
-        seats: 5,
-        bags: 2,
-        image: '/aboutus/CarFleet.jpg'
-      },
-      { 
-        id: 2, 
-        brand: 'Honda', 
-        model: 'CR-V', 
-        category: 'suv',
-        year: 2023,
-        color: 'White',
-        seller_id: 'seller1',
-        fuel_type: 'petrol',
-        transmission: 'automatic',
-        torque: 243,
-        horsepower: 190,
-        fuel_consumption: 7.8,
-        price_per_day: 75,
-        purchase_price: 35000,
-        likes: 89,
-        reviews: [
-          { user_id: 'user3', rating: 5, comment: 'Spacious and comfortable', created_at: new Date('2023-03-10') }
-        ],
-        reservations_count: 32,
-        total_income: 2400,
-        expenses: [
-          { description: 'Maintenance', amount: 150, date: new Date('2023-03-15') }
-        ],
-        is_available: true,
-        created_at: new Date('2022-06-01'),
-        updated_at: new Date('2023-03-15'),
-        seats: 5,
-        bags: 4,
-        image: '/aboutus/CarFleet.jpg'
-      },
-      { 
-        id: 3, 
-        brand: 'BMW', 
-        model: '3 Series', 
-        category: 'luxury',
-        year: 2023,
-        color: 'Black',
-        seller_id: 'seller2',
-        fuel_type: 'petrol',
-        transmission: 'automatic',
-        torque: 400,
-        horsepower: 255,
-        fuel_consumption: 8.5,
-        price_per_day: 150,
-        purchase_price: 45000,
-        likes: 156,
-        reviews: [
-          { user_id: 'user4', rating: 5, comment: 'Luxury at its finest', created_at: new Date('2023-02-28') },
-          { user_id: 'user5', rating: 4, comment: 'Great performance', created_at: new Date('2023-03-05') }
-        ],
-        reservations_count: 28,
-        total_income: 4200,
-        expenses: [
-          { description: 'Premium service', amount: 300, date: new Date('2023-03-10') }
-        ],
-        is_available: true,
-        created_at: new Date('2022-08-01'),
-        updated_at: new Date('2023-03-10'),
-        seats: 5,
-        bags: 2,
-        image: '/aboutus/CarFleet.jpg'
-      }
-    ];
-    const found = cars.find(car => car.id === id);
-    if (found) return found;
-
-    // Fallback to catalogue-normalized cars so all catalogue IDs work here
-    const normalized = this.carData.getCarById(id);
-    if (!normalized) return undefined;
-    return {
-      id: normalized.id,
-      brand: normalized.brand,
-      model: normalized.model,
-      category: 'economy',
-      year: new Date().getFullYear(),
-      color: 'Silver',
-      seller_id: 'seller1',
-      fuel_type: 'petrol',
-      transmission: 'automatic',
-      torque: 180,
-      horsepower: 140,
-      fuel_consumption: 6.5,
-      price_per_day: normalized.pricePerDay,
-      purchase_price: 20000,
-      likes: 0,
-      reviews: [],
-      reservations_count: 0,
-      total_income: 0,
-      expenses: [],
-      is_available: normalized.isAvailable,
-      created_at: new Date(),
-      updated_at: new Date(),
-      seats: 5,
-      bags: 2,
-      image: normalized.image
-    };
-  }
-
   getCategoryBadgeClass(category: string): string {
-    return category;
+    return category.toLowerCase();
+  }
+  
+  /**
+   * Get seating capacity based on car category
+   */
+  getSeatingCapacity(category: string): number {
+    const categoryLower = category.toLowerCase();
+    const seatingMap: { [key: string]: number } = {
+      'economy': 5,
+      'compact': 5,
+      'mid-size': 5,
+      'full-size': 5,
+      'luxury': 4,  // Luxury cars often have fewer seats but more space per seat
+      'suv': 7,     // SUVs typically seat 7 passengers
+      'van/minivan': 8,  // Vans seat 8+ passengers
+      'sports': 2,  // Sports cars are typically 2-seaters
+      'convertible': 4,  // Convertibles are typically 4-seaters
+      'pickup': 5   // Pickup trucks typically seat 5
+    };
+    return seatingMap[categoryLower] || 5; // Default to 5
+  }
+  
+  /**
+   * Get luggage capacity based on car category
+   */
+  getLuggageCapacity(category: string): number {
+    const categoryLower = category.toLowerCase();
+    const luggageMap: { [key: string]: number } = {
+      'economy': 2,
+      'compact': 2,
+      'mid-size': 3,
+      'full-size': 4,
+      'luxury': 3,
+      'suv': 4,     // SUVs have more luggage space
+      'van/minivan': 5,  // Vans have the most luggage space
+      'sports': 1,  // Sports cars have minimal luggage space
+      'convertible': 2,
+      'pickup': 6   // Pickup trucks have the most cargo capacity
+    };
+    return luggageMap[categoryLower] || 3; // Default to 3
   }
 
   getAverageRating(): number {
@@ -279,11 +178,23 @@ export class CarDetailComponent implements OnInit {
       return;
     }
     if (!this.auth.isAuthenticated()) {
-      const returnUrl = '/booking/' + this.car.id;
-      this.router.navigate(['/login'], { queryParams: { returnUrl } });
+      const returnUrl = '/booking/' + this.car._id;
+      this.router.navigate(['/login'], { queryParams: { returnUrl }, state: { carSummary: {
+        _id: this.car._id,
+        brand: this.car.brand,
+        model: this.car.model,
+        price: this.car.price_per_day,
+        image: this.car.pictures && this.car.pictures.length > 0 ? this.car.pictures[0] : '/aboutus/CarFleet.jpg'
+      } } });
       return;
     }
-    this.router.navigate(['/booking', this.car.id]);
+    this.router.navigate(['/booking', this.car._id], { state: { carSummary: {
+      _id: this.car._id,
+      brand: this.car.brand,
+      model: this.car.model,
+      price: this.car.price_per_day,
+      image: this.car.pictures && this.car.pictures.length > 0 ? this.car.pictures[0] : '/aboutus/CarFleet.jpg'
+    } } });
   }
 
   goBack(): void {

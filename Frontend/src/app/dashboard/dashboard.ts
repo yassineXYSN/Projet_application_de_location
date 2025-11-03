@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { DashboardService, DashboardStats, Reservation } from '../services/dashboard.service';
 import { ToastService } from '../services/toast.service';
+import { CarsService, Car } from '../services/cars.service';
 import { AddCarModalComponent } from '../components/add-car-modal/add-car-modal';
 import { catchError, of, finalize } from 'rxjs';
 
@@ -36,12 +37,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Add Car Modal
   showAddCarModal = signal(false);
   @ViewChild(AddCarModalComponent) addCarModal?: AddCarModalComponent;
+  
+  // Fleet Management
+  fleetCars: Car[] = [];
+  fleetLoading = signal(false);
+  showFleetManagement = signal(false);
+  availabilityUpdatingIds = new Set<string>();
 
   constructor(
     private auth: AuthService,
     private router: Router,
     private dashboardService: DashboardService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private carsService: CarsService
   ) {}
 
   ngOnInit(): void {
@@ -133,6 +141,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     // Load current reservations
     this.loadCurrentReservations();
+    
+    // Load fleet cars
+    this.loadFleetCars();
 
     // Option 2: Fetch each stat separately (uncomment if you prefer separate endpoints)
     /*
@@ -141,6 +152,28 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.loadActiveReservations();
     this.loadTotalIncome();
     */
+  }
+
+  /**
+   * Load fleet cars for the seller
+   */
+  loadFleetCars(): void {
+    this.fleetLoading.set(true);
+    
+    this.carsService.getSellerCars().pipe(
+      catchError((error) => {
+        console.error('[Dashboard] Error loading fleet cars:', error);
+        return of<Car[]>([]);
+      }),
+      finalize(() => {
+        this.fleetLoading.set(false);
+      })
+    ).subscribe({
+      next: (cars) => {
+        this.fleetCars = cars;
+        console.log('[Dashboard] Loaded fleet cars:', cars.length);
+      }
+    });
   }
 
   /**
@@ -324,6 +357,51 @@ export class DashboardComponent implements OnInit, OnDestroy {
   closeAddCarModal(): void {
     this.showAddCarModal.set(false);
   }
+  
+  /**
+   * View car details
+   */
+  viewCarDetails(carId: string): void {
+    this.router.navigate(['/car-detail', carId]);
+  }
+
+  /**
+   * Toggle car availability with optimistic UI update
+   */
+  toggleCarAvailability(car: Car): void {
+    if (!car || this.availabilityUpdatingIds.has(car._id)) return;
+
+    const previous = car.is_available;
+    // Optimistic UI
+    car.is_available = !previous;
+    this.availabilityUpdatingIds.add(car._id);
+
+    this.carsService.setCarAvailability(car._id, car.is_available).pipe(
+      catchError((error) => {
+        console.error('[Dashboard] Failed to update availability:', error);
+        // Revert on error
+        car.is_available = previous;
+        const msg = error?.error?.detail || 'Failed to update availability';
+        this.toastService.error(msg);
+        return of(null);
+      }),
+      finalize(() => {
+        this.availabilityUpdatingIds.delete(car._id);
+      })
+    ).subscribe((updated) => {
+      if (updated) {
+        this.toastService.success(`Car marked as ${car.is_available ? 'Available' : 'Unavailable'}`);
+        // Update stats locally without reload
+        try {
+          if (car.is_available) {
+            this.stats.available_cars = Math.max(0, (this.stats.available_cars || 0) + 1);
+          } else {
+            this.stats.available_cars = Math.max(0, (this.stats.available_cars || 0) - 1);
+          }
+        } catch {}
+      }
+    });
+  }
 
   /**
    * Handle car form submission from modal
@@ -363,6 +441,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           console.log('[Dashboard] Car added successfully:', response);
           this.closeAddCarModal();
           this.loadDashboardData();
+          this.loadFleetCars(); // Reload fleet cars
           this.toastService.success('Car added successfully!');
         } else if (response === null) {
           // Error was caught and handled - don't show success

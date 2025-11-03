@@ -1,21 +1,18 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { CarsService, Car } from '../services/cars.service';
+import { catchError, of } from 'rxjs';
 
-interface Car {
+interface CarDisplay extends Car {
   id: number;
-  brand: string;
-  model: string;
-  category: string;
   seats: number;
   bags: number;
-  transmission: string;
   fuelType: string;
   price: number;
   image: string;
-  seller_id: string;
 }
 
 @Component({
@@ -26,25 +23,17 @@ interface Car {
   styleUrl: './catalogue.css',
 })
 export class Catalogue implements OnInit {
-  constructor(private router: Router, private auth: AuthService) {}
+  constructor(
+    private router: Router, 
+    private auth: AuthService,
+    private carsService: CarsService
+  ) {}
 
-  allCars: Car[] = [
-    { id: 1, brand: 'Toyota', model: 'Corolla', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 45, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 2, brand: 'Honda', model: 'CR-V', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 75, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 3, brand: 'Ford', model: 'Focus', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 55, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
-    { id: 4, brand: 'BMW', model: '3 Series', category: 'luxury', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 150, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
-    { id: 5, brand: 'Mercedes-Benz', model: 'C-Class', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 175, image: '/aboutus/CarFleet.jpg', seller_id: 'seller3' },
-    { id: 6, brand: 'Toyota', model: 'RAV4', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Hybrid', price: 70, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 7, brand: 'Nissan', model: 'Altima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 50, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
-    { id: 8, brand: 'Hyundai', model: 'Elantra', category: 'compact', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 48, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 9, brand: 'Audi', model: 'A4', category: 'luxury', seats: 5, bags: 3, transmission: 'Automatic', fuelType: 'Gasoline', price: 165, image: '/aboutus/CarFleet.jpg', seller_id: 'seller3' },
-    { id: 10, brand: 'Jeep', model: 'Wrangler', category: 'suv', seats: 5, bags: 4, transmission: 'Automatic', fuelType: 'Gasoline', price: 85, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
-    { id: 11, brand: 'Volkswagen', model: 'Golf', category: 'compact', seats: 5, bags: 2, transmission: 'Manual', fuelType: 'Gasoline', price: 52, image: '/aboutus/CarFleet.jpg', seller_id: 'seller1' },
-    { id: 12, brand: 'Kia', model: 'Optima', category: 'economy', seats: 5, bags: 2, transmission: 'Automatic', fuelType: 'Gasoline', price: 58, image: '/aboutus/CarFleet.jpg', seller_id: 'seller2' },
-  ];
+  allCars: CarDisplay[] = [];
+  loading = signal(true);
 
-  filteredCars: Car[] = [];
-  displayedCars: Car[] = [];
+  filteredCars: CarDisplay[] = [];
+  displayedCars: CarDisplay[] = [];
   
   searchQuery = '';
   selectedCategory = 'all';
@@ -72,18 +61,99 @@ export class Catalogue implements OnInit {
   totalPages = 1;
 
   ngOnInit() {
-    this.brands = ['all', ...new Set(this.allCars.map(car => car.brand))];
-    this.availableCategories = this.categories;
-    this.availableBrands = this.brands;
-    this.availableModels = ['all', ...new Set(this.allCars.map(car => car.model))];
-    this.availableSellers = ['all', ...new Set(this.allCars.map(car => car.seller_id))];
-    
-    // Initialize price range to actual car prices
-    this.minPrice = this.getMinPrice();
-    this.maxPrice = this.getMaxPrice();
-    
-    this.updateFilterOptions();
-    this.applyFilters();
+    this.loadCars();
+  }
+  
+  loadCars() {
+    this.loading.set(true);
+    this.carsService.getAllCars().pipe(
+      catchError((error) => {
+        console.error('[Catalogue] Error loading cars:', error);
+        return of([]);
+      })
+    ).subscribe({
+      next: (cars: Car[]) => {
+        // Map API car data to display format with defaults
+        this.allCars = cars.map((car, index) => {
+          const categoryLower = car.category ? car.category.toLowerCase() : 'economy';
+          const displayCar: CarDisplay = {
+            ...car,
+            id: index + 1,  // Create sequential ID for compatibility
+            price: car.price_per_day,
+            image: car.pictures && car.pictures.length > 0 ? car.pictures[0] : '/aboutus/CarFleet.jpg',
+            fuelType: this.capitalizeFirst(car.fuel_type),
+            seats: this.getSeatingCapacity(categoryLower),
+            bags: this.getLuggageCapacity(categoryLower),
+            transmission: this.capitalizeFirst(car.transmission),
+            category: categoryLower
+          };
+          return displayCar;
+        });
+        
+        console.log('[Catalogue] Loaded cars:', this.allCars);
+        
+        // Initialize brands and other filters
+        this.brands = ['all', ...new Set(this.allCars.map(car => car.brand))];
+        this.categories = ['all', ...new Set(this.allCars.map(car => car.category))];
+        this.availableCategories = this.categories;
+        this.availableBrands = this.brands;
+        this.availableModels = ['all', ...new Set(this.allCars.map(car => car.model))];
+        this.availableSellers = ['all', ...new Set(this.allCars.map(car => car.seller_name || 'Unknown seller'))];
+        
+        // Initialize price range to actual car prices
+        this.minPrice = this.getMinPrice();
+        this.maxPrice = this.getMaxPrice();
+        
+        this.updateFilterOptions();
+        this.applyFilters();
+        this.loading.set(false);
+      }
+    });
+  }
+  
+  capitalizeFirst(str: string): string {
+    if (!str) return '';
+    return str.charAt(0).toUpperCase() + str.slice(1);
+  }
+  
+  /**
+   * Get seating capacity based on car category
+   */
+  getSeatingCapacity(category: string): number {
+    const categoryLower = category.toLowerCase();
+    const seatingMap: { [key: string]: number } = {
+      'economy': 5,
+      'compact': 5,
+      'mid-size': 5,
+      'full-size': 5,
+      'luxury': 4,  // Luxury cars often have fewer seats but more space per seat
+      'suv': 7,     // SUVs typically seat 7 passengers
+      'van/minivan': 8,  // Vans seat 8+ passengers
+      'sports': 2,  // Sports cars are typically 2-seaters
+      'convertible': 4,  // Convertibles are typically 4-seaters
+      'pickup': 5   // Pickup trucks typically seat 5
+    };
+    return seatingMap[categoryLower] || 5; // Default to 5
+  }
+  
+  /**
+   * Get luggage capacity based on car category
+   */
+  getLuggageCapacity(category: string): number {
+    const categoryLower = category.toLowerCase();
+    const luggageMap: { [key: string]: number } = {
+      'economy': 2,
+      'compact': 2,
+      'mid-size': 3,
+      'full-size': 4,
+      'luxury': 3,
+      'suv': 4,     // SUVs have more luggage space
+      'van/minivan': 5,  // Vans have the most luggage space
+      'sports': 1,  // Sports cars have minimal luggage space
+      'convertible': 2,
+      'pickup': 6   // Pickup trucks have the most cargo capacity
+    };
+    return luggageMap[categoryLower] || 3; // Default to 3
   }
 
   updateFilterOptions() {
@@ -96,7 +166,7 @@ export class Catalogue implements OnInit {
       const matchesModel = this.selectedModel === 'all' || car.model === this.selectedModel;
       const matchesTransmission = this.selectedTransmission === 'all' || car.transmission === this.selectedTransmission;
       const matchesFuelType = this.selectedFuelType === 'all' || car.fuelType === this.selectedFuelType;
-      const matchesSeller = this.selectedSeller === 'all' || car.seller_id === this.selectedSeller;
+      const matchesSeller = this.selectedSeller === 'all' || (car.seller_name || 'Unknown seller') === this.selectedSeller;
       const matchesPrice = car.price >= this.minPrice && car.price <= this.maxPrice;
       return matchesSearch && matchesCategory && matchesBrand && matchesModel && matchesTransmission && matchesFuelType && matchesSeller && matchesPrice;
     });
@@ -393,18 +463,24 @@ export class Catalogue implements OnInit {
     return ((this.maxPrice - this.minPrice) / (maxPrice - minPrice)) * 100;
   }
 
-  viewCarDetails(carId: number): void {
-    this.router.navigate(['/car-detail', carId]);
+  viewCarDetails(carIndex: number): void {
+    // Find the car by index in allCars array
+    const car = this.allCars[carIndex - 1];
+    if (car) {
+      // Use the _id from backend instead of the sequential index
+      this.router.navigate(['/car-detail', car._id]);
+    }
   }
 
-  bookCar(carId: number): void {
-    const target = ['/booking', carId];
+  bookCar(carBackendId: string): void {
+    const car = this.allCars.find(c => c._id === carBackendId);
+    const target = ['/booking', carBackendId];
     if (!this.auth.isAuthenticated()) {
-      const returnUrl = '/booking/' + carId;
-      this.router.navigate(['/login'], { queryParams: { returnUrl } });
+      const returnUrl = '/booking/' + carBackendId;
+      this.router.navigate(['/login'], { queryParams: { returnUrl }, state: car ? { carSummary: car } : undefined });
       return;
     }
-    this.router.navigate(target);
+    this.router.navigate(target, { state: car ? { carSummary: car } : undefined });
   }
 
   getSellerLogo(sellerId: string): string {

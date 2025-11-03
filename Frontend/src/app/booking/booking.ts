@@ -3,6 +3,9 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CarDataService, NormalizedCar } from '../services/car-data.service';
+import { CarsService, Car } from '../services/cars.service';
+import { AuthService, PublicUser } from '../services/auth.service';
+import { ReservationsService } from '../services/reservations.service';
 
 interface BookingForm {
 	fullName: string;
@@ -59,17 +62,80 @@ export class BookingComponent implements OnInit {
 	constructor(
 		private route: ActivatedRoute,
 		private router: Router,
-		private carData: CarDataService
+		private carData: CarDataService,
+		private carsApi: CarsService,
+		private auth: AuthService,
+		private reservationsService: ReservationsService
 	) {}
 
 	ngOnInit(): void {
-		const id = Number(this.route.snapshot.paramMap.get('id'));
-		if (id) {
-			this.car = this.carData.getCarById(id);
+		// Prefer navigation state for immediate display
+		const stateCar: any = (history && history.state && history.state.carSummary) ? history.state.carSummary : null;
+		if (stateCar) {
+			this.car = {
+				id: 0,
+				brand: stateCar.brand,
+				model: stateCar.model,
+				image: stateCar.image || '/aboutus/CarFleet.jpg',
+				pricePerDay: stateCar.price || 0,
+				isAvailable: true
+			};
+		}
+
+		const rawId = this.route.snapshot.paramMap.get('id');
+		if (rawId) {
+			// Always treat as backend ObjectId
+			this.carsApi.getCarById(rawId).subscribe({
+				next: (car: Car) => {
+					this.car = this.normalizeApiCar(car);
+				},
+				error: () => {
+					this.car = undefined;
+				}
+			});
 		}
 		const now = new Date();
 		this.calendarMonth = now.getMonth();
 		this.calendarYear = now.getFullYear();
+
+		// Prefill user data if available
+		const userSignal = this.auth.user();
+		if (userSignal) {
+			this.prefillFromSignal(userSignal);
+		} else if (this.auth.hasTokenInStorage()) {
+			this.auth.restoreSession().subscribe((u: PublicUser | null) => {
+				if (u) {
+					this.prefillFromPublicUser(u);
+				}
+			});
+		}
+	}
+
+	private prefillFromSignal(u: { id: string; name: string; email: string; role?: string | undefined; avatar?: string | undefined; }): void {
+		this.booking.fullName = u.name || this.booking.fullName;
+		this.booking.email = u.email || this.booking.email;
+	}
+
+	private prefillFromPublicUser(u: PublicUser): void {
+		const fullName = (u.company_name && u.role === 'seller')
+			? u.company_name
+			: `${u.first_name || ''} ${u.last_name || ''}`.trim();
+		this.booking.fullName = fullName || this.booking.fullName;
+		this.booking.email = u.email || this.booking.email;
+		if (u.phone_number) {
+			this.booking.phone = u.phone_number;
+		}
+	}
+
+	private normalizeApiCar(apiCar: Car): NormalizedCar {
+		return {
+			id: 0, // not used in booking for API path
+			brand: apiCar.brand,
+			model: apiCar.model,
+			image: apiCar.pictures && apiCar.pictures.length > 0 ? apiCar.pictures[0] : '/aboutus/CarFleet.jpg',
+			pricePerDay: apiCar.price_per_day,
+			isAvailable: apiCar.is_available
+		};
 	}
 
 	onDatesChange(): void {
@@ -242,7 +308,38 @@ export class BookingComponent implements OnInit {
 			alert('Return date must be after pickup date.');
 			return;
 		}
-		this.confirmationMessage = `Booking confirmed for ${this.car.brand} ${this.car.model} from ${this.booking.pickupDateTime?.toLocaleString()} (Pickup: ${this.booking.pickupLocation}) to ${this.booking.returnDateTime?.toLocaleString()} (Drop-off: ${this.booking.dropoffLocation}). Total: ${this.totalPrice} TND.`;
+		// Build payload for API
+		const payload = {
+			car_id: this.route.snapshot.paramMap.get('id') || '',
+			start_date: this.formatDateISO(this.booking.pickupDateTime),
+			end_date: this.formatDateISO(this.booking.returnDateTime),
+			pickup_location: this.booking.pickupLocation,
+			dropoff_location: this.booking.dropoffLocation
+		};
+
+		if (!payload.car_id) {
+			alert('Unable to determine car ID for reservation.');
+			return;
+		}
+
+		// Call API
+		this.reservationsService.createReservation(payload).subscribe({
+			next: () => {
+				this.confirmationMessage = `Booking confirmed for ${this.car?.brand} ${this.car?.model} from ${this.booking.pickupDateTime?.toLocaleString()} (Pickup: ${this.booking.pickupLocation}) to ${this.booking.returnDateTime?.toLocaleString()} (Drop-off: ${this.booking.dropoffLocation}). Total: ${this.totalPrice} TND.`;
+			},
+			error: (err: any) => {
+				console.error('[Booking] Create reservation failed:', err);
+				alert(err?.error?.detail || 'Failed to create reservation.');
+			}
+		});
+	}
+
+	private formatDateISO(d: Date | null): string {
+		if (!d) return '';
+		const y = d.getFullYear();
+		const m = `${d.getMonth() + 1}`.padStart(2, '0');
+		const day = `${d.getDate()}`.padStart(2, '0');
+		return `${y}-${m}-${day}`;
 	}
 
 	goBack(): void {

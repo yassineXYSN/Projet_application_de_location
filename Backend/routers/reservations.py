@@ -1,7 +1,9 @@
 import os
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
-from fastapi import HTTPException
+from fastapi import HTTPException, APIRouter, Depends, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from jose import jwt, JWTError
 from database.connection import connect_to_db
 from database.models import ReservationStatus
 from bson import ObjectId
@@ -10,6 +12,102 @@ client = connect_to_db()
 db = client[os.getenv("MONGO_DB", "carrent")]
 reservations_col = db["reservations"]
 cars_col = db["cars"]
+users_col = db["users"]
+
+# Router setup
+router = APIRouter(prefix="/reservations", tags=["reservations"])
+auth_scheme = HTTPBearer(auto_error=False)
+
+SECRET_KEY = os.getenv("JWT_SECRET")
+ALGORITHM = os.getenv("JWT_ALGORITHM")
+
+
+def _decode_token(token: str) -> dict:
+    try:
+        return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    except JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
+
+def get_current_user_id(credentials: HTTPAuthorizationCredentials | None = Depends(auth_scheme)) -> str:
+    if not credentials or credentials.scheme.lower() != "bearer":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated. Please provide a valid bearer token.")
+    claims = _decode_token(credentials.credentials)
+    user_id = claims.get("sub")
+    if not user_id:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token. User ID not found in token.")
+    return user_id
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_reservation(payload: dict, user_id: str = Depends(get_current_user_id)):
+    """
+    Create a reservation for a car. Status defaults to pending.
+    Expected payload: { car_id, start_date, end_date, pickup_location, dropoff_location }
+    Dates as ISO strings YYYY-MM-DD.
+    """
+    try:
+        car_id = payload.get("car_id")
+        start_date_str = payload.get("start_date")
+        end_date_str = payload.get("end_date")
+        pickup_location = payload.get("pickup_location")
+        dropoff_location = payload.get("dropoff_location")
+
+        if not car_id or not start_date_str or not end_date_str or not pickup_location or not dropoff_location:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Missing required fields")
+
+        # Validate dates
+        try:
+            start_dt = date.fromisoformat(start_date_str)
+            end_dt = date.fromisoformat(end_date_str)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid date format. Use YYYY-MM-DD")
+
+        if end_dt <= start_dt:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="End date must be after start date")
+
+        # Validate car
+        try:
+            from bson import ObjectId
+            car_obj_id = ObjectId(car_id)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid car ID")
+
+        car_doc = cars_col.find_one({"_id": car_obj_id})
+        if not car_doc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Car not found")
+
+        # Compute total price
+        days = (end_dt - start_dt).days
+        price_per_day = float(car_doc.get("price_per_day", 0.0))
+        total_price = round(days * price_per_day, 2)
+
+        now = datetime.utcnow()
+        res_doc = {
+            "user_id": user_id,
+            "car_id": str(car_doc["_id"]),
+            "start_date": start_dt,
+            "end_date": end_dt,
+            "pickup_location": pickup_location,
+            "dropoff_location": dropoff_location,
+            "status": ReservationStatus.pending.value,
+            "total_price": total_price,
+            "created_at": now,
+            "updated_at": now
+        }
+
+        result = reservations_col.insert_one(res_doc)
+        if not result.inserted_id:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create reservation")
+
+        return {
+            "_id": str(result.inserted_id),
+            **{k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in res_doc.items() if k not in ["_id"]}
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Error creating reservation: {str(e)}")
 
 
 def get_active_reservations_count(seller_id: Optional[str] = None) -> int:

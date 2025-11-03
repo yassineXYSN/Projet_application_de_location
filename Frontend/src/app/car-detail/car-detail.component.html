@@ -1,4 +1,23 @@
-<section class="hero">
+<div *ngIf="loading()" class="loading-container">
+  <div class="loading-spinner">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Loading car details...</p>
+  </div>
+</div>
+
+<div *ngIf="!loading() && error()" class="error-container">
+  <div class="error-content">
+    <i class="fas fa-exclamation-circle"></i>
+    <h2>Error</h2>
+    <p>{{ error() }}</p>
+    <button class="return-btn" (click)="goBack()">
+      <span class="return-icon">🏠</span>
+      Return to Catalogue
+    </button>
+  </div>
+</div>
+
+<section class="hero" *ngIf="!loading() && !error()">
   <div class="container">
     <div class="hero-content">
       <button class="return-btn" (click)="goBack()">
@@ -11,7 +30,7 @@
   </div>
 </section>
 
-<section class="car-detail" *ngIf="car; else carNotFound">
+<section class="car-detail" *ngIf="!loading() && !error() && car">
   <div class="container">
     <div class="detail-wrapper">
       <div class="car-image-section">
@@ -43,11 +62,11 @@
         <!-- Seller Information -->
         <div class="seller-info">
           <div class="seller-logo">
-            <img [src]="getSellerLogo(car.seller_id)" [alt]="getSellerName(car.seller_id)" class="seller-logo-img">
+            <img [src]="getSellerLogo(car.seller_id)" [alt]="car.seller_name || 'Seller'" class="seller-logo-img">
           </div>
           <div class="seller-details">
-            <h4>{{ getSellerName(car.seller_id) }}</h4>
-            <p class="seller-type">{{ getSellerType(car.seller_id) }}</p>
+            <h4>{{ car.seller_name || 'Seller' }}</h4>
+            <p class="seller-type">Official Partner</p>
             <div class="seller-rating">
               <span class="rating-stars">⭐⭐⭐⭐⭐</span>
               <span class="rating-text">4.8/5</span>
@@ -91,11 +110,11 @@
               </div>
               <div class="spec-item">
                 <span class="spec-label">Seating Capacity:</span>
-                <span class="spec-value">{{ car.seats || 5 }} passengers</span>
+                <span class="spec-value">{{ car.seats || getSeatingCapacity(car.category) }} passengers</span>
               </div>
               <div class="spec-item">
                 <span class="spec-label">Luggage Capacity:</span>
-                <span class="spec-value">{{ car.bags || 2 }} bags</span>
+                <span class="spec-value">{{ car.bags || getLuggageCapacity(car.category) }} bags</span>
               </div>
             </div>
           </div>
@@ -160,18 +179,3 @@
     </div>
   </div>
 </section>
-
-<ng-template #carNotFound>
-  <section class="car-not-found">
-    <div class="container">
-      <div class="not-found-content">
-        <button class="return-btn-not-found" (click)="goBack()">
-          <span class="return-icon">🏠</span>
-          Return
-        </button>
-        <h2>Car Not Found</h2>
-        <p>The car you're looking for doesn't exist.</p>
-      </div>
-    </div>
-  </section>
-</ng-template>

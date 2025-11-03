@@ -101,6 +101,7 @@ class PublicUser(BaseModel):
     first_name: Optional[str] = None  # For customers
     last_name: Optional[str] = None  # For customers
     company_name: Optional[str] = None  # For sellers
+    phone_number: Optional[str] = None
 
 
 class AuthResponse(BaseModel):
@@ -277,6 +278,7 @@ def me(credentials: HTTPAuthorizationCredentials | None = Depends(auth_scheme)):
             "_id": user["_id"],
             "email": user.get("email", ""),
             "role": role,
+            "phone_number": user.get("phone_number", "")
         }
         
         # Add role-specific fields

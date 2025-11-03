@@ -19,7 +19,16 @@
     </div>
   </section>
 
-  <section class="filters">
+  <section class="loading-section" *ngIf="loading()">
+    <div class="container">
+      <div class="loading-content">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Loading cars...</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="filters" *ngIf="!loading()">
     <div class="container">
       <div class="filters-wrapper">
         <div class="filter-group">
@@ -141,13 +150,13 @@
               </div>
               
               <div class="seller-info-mini">
-                <img [src]="getSellerLogo(car.seller_id)" [alt]="getSellerName(car.seller_id)" class="seller-logo-mini">
-                <span class="seller-name-mini">{{ getSellerName(car.seller_id) }}</span>
+                <img [src]="getSellerLogo(car.seller_id)" [alt]="car.seller_name || 'Seller'" class="seller-logo-mini">
+                <span class="seller-name-mini">{{ car.seller_name || 'Seller' }}</span>
               </div>
               
               <div class="car-actions">
                 <button class="detail-btn" (click)="viewCarDetails(car.id)">View Details</button>
-                <button class="book-btn" (click)="bookCar(car.id)">Book Now</button>
+                <button class="book-btn" (click)="bookCar(car._id)">Book Now</button>
               </div>
             </div>
           </div>
@@ -189,3 +198,25 @@
     </div>
   </section>
 </main>
+
+<style>
+.loading-section {
+  padding: 2rem;
+}
+
+.loading-content {
+  text-align: center;
+  padding: 3rem;
+}
+
+.loading-content i {
+  font-size: 2rem;
+  color: var(--primary-red, #e74c3c);
+  margin-bottom: 1rem;
+}
+
+.loading-content p {
+  font-size: 1.1rem;
+  color: #666;
+}
+</style>

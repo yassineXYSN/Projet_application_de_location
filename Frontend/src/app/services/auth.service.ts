@@ -22,6 +22,7 @@ export interface PublicUser {
 	company_name?: string | null;
 	email: string;
 	role: string;
+	phone_number?: string | null;
 }
 
 export interface SignupResponse {

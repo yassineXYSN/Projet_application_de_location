@@ -1,0 +1,50 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+export interface CreateReservationPayload {
+  car_id: string;
+  start_date: string; // YYYY-MM-DD
+  end_date: string;   // YYYY-MM-DD
+  pickup_location: string;
+  dropoff_location: string;
+}
+
+export interface ReservationResponse {
+  _id: string;
+  user_id: string;
+  car_id: string;
+  start_date: string;
+  end_date: string;
+  pickup_location: string;
+  dropoff_location: string;
+  status: string;
+  total_price: number;
+  created_at?: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReservationsService {
+  private readonly API_BASE = 'http://localhost:8000';
+
+  constructor(private http: HttpClient) {}
+
+  createReservation(payload: CreateReservationPayload): Observable<ReservationResponse> {
+    let token: string | null = null;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        token = localStorage.getItem('auth_token');
+      }
+    } catch {
+      token = null;
+    }
+
+    const headers: HttpHeaders | undefined = token
+      ? new HttpHeaders({ Authorization: `Bearer ${token}` })
+      : undefined;
+
+    return this.http.post<ReservationResponse>(`${this.API_BASE}/reservations`, payload, { headers });
+  }
+}
+
+
