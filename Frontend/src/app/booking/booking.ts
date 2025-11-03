@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { CarDataService, NormalizedCar } from '../services/car-data.service';
 import { CarsService, Car } from '../services/cars.service';
 import { AuthService, PublicUser } from '../services/auth.service';
-import { ReservationsService } from '../services/reservations.service';
+import { ReservationsService, ReservationResponse } from '../services/reservations.service';
 import { ToastService } from '../services/toast.service';
 
 interface BookingForm {
@@ -41,6 +41,7 @@ export class BookingComponent implements OnInit {
 	totalPrice = 0;
 	confirmationMessage = '';
 	isSubmitting = signal(false);
+	reservedDates = signal<ReservationResponse[]>([]);
 
 	// Calendar state and time selection
 	calendarMonth = 0;
@@ -94,6 +95,7 @@ export class BookingComponent implements OnInit {
 			this.carsApi.getCarById(rawId).subscribe({
 				next: (car: Car) => {
 					this.car = this.normalizeApiCar(car);
+					this.loadReservedDates(rawId);
 				},
 				error: () => {
 					this.car = undefined;
@@ -115,6 +117,36 @@ export class BookingComponent implements OnInit {
 				}
 			});
 		}
+	}
+
+	loadReservedDates(carId: string) {
+		this.reservationsService.getReservationsByCar(carId).subscribe(reservations => {
+			this.reservedDates.set(reservations);
+		});
+	}
+
+	isReserved(day: number | null): boolean {
+		if (!day) return false;
+		const date = this.buildDate(this.calendarYear, this.calendarMonth, day, 0, 0);
+		for (const reservation of this.reservedDates()) {
+			const start = new Date(reservation.start_date);
+			const end = new Date(reservation.end_date);
+			if (date >= start && date <= end) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	isRangeValid(startDate: Date, endDate: Date): boolean {
+		for (const reservation of this.reservedDates()) {
+			const start = new Date(reservation.start_date);
+			const end = new Date(reservation.end_date);
+			if (startDate < end && endDate > start) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private prefillFromSignal(u: { id: string; name: string; email: string; role?: string | undefined; avatar?: string | undefined; }): void {
@@ -204,7 +236,7 @@ export class BookingComponent implements OnInit {
 	}
 
 	selectDay(day: number | null): void {
-		if (!day) return;
+		if (!day || this.isReserved(day)) return;
 		const clickedDate = this.buildDate(this.calendarYear, this.calendarMonth, day, 0, 0);
 		if (!this.booking.pickupDateTime || (this.booking.pickupDateTime && this.booking.returnDateTime)) {
 			// start a new selection or reset if both set
@@ -224,7 +256,13 @@ export class BookingComponent implements OnInit {
 				this.booking.pickupDateTime = this.buildDate(this.calendarYear, this.calendarMonth, day, this.pickupHour, this.pickupMinute);
 				this.booking.returnDateTime = null;
 			} else {
-				this.booking.returnDateTime = this.buildDate(this.calendarYear, this.calendarMonth, day, this.returnHour, this.returnMinute);
+				const returnDate = this.buildDate(this.calendarYear, this.calendarMonth, day, this.returnHour, this.returnMinute);
+				if (!this.isRangeValid(this.booking.pickupDateTime, returnDate)) {
+					this.toastService.error('Selected range includes a reserved day.');
+					this.booking.returnDateTime = null;
+				} else {
+					this.booking.returnDateTime = returnDate;
+				}
 			}
 		}
 		this.onDatesChange();
@@ -312,6 +350,10 @@ export class BookingComponent implements OnInit {
 		}
 		if (this.totalDays <= 0) {
 			this.toastService.error('Return date must be after pickup date.');
+			return;
+		}
+		if (!this.isRangeValid(this.booking.pickupDateTime, this.booking.returnDateTime)) {
+			this.toastService.error('Selected range includes a reserved day.');
 			return;
 		}
 		this.isSubmitting.set(true);

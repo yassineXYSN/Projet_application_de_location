@@ -29,6 +29,10 @@ export class ReservationsService {
 
   constructor(private http: HttpClient) {}
 
+  getReservationsByCar(carId: string): Observable<ReservationResponse[]> {
+    return this.http.get<ReservationResponse[]>(`${this.API_BASE}/reservations/car/${carId}`);
+  }
+
   createReservation(payload: CreateReservationPayload): Observable<ReservationResponse> {
     let token: string | null = null;
     try {

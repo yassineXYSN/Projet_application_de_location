@@ -60,10 +60,11 @@
 						<div class="cal-days">
 							<button class="day"
 								*ngFor="let d of getCalendarDays(calendarYear, calendarMonth)"
-								[disabled]="!d.day"
+								[disabled]="!d.day || isReserved(d.day)"
 								[class.selected-start]="isSelectedStart(d.day)"
 								[class.selected-end]="isSelectedEnd(d.day)"
 								[class.in-range]="isInRange(d.day)"
+								[class.reserved]="isReserved(d.day)"
 								(click)="selectDay(d.day)">{{ d.day || '' }}</button>
 						</div>
 						<div class="time-row">

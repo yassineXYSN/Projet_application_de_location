@@ -39,6 +39,16 @@ def get_current_user_id(credentials: HTTPAuthorizationCredentials | None = Depen
     return user_id
 
 
+@router.get("/car/{car_id}")
+def get_reservations_by_car(car_id: str):
+    """Get all reservations for a specific car."""
+    try:
+        reservations = reservations_col.find({"car_id": car_id})
+        return [{**res, "_id": str(res["_id"])} for res in reservations]
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_reservation(payload: dict, user_id: str = Depends(get_current_user_id)):
     """

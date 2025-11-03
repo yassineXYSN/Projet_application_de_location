@@ -184,6 +184,13 @@
 	border-color: #F1F7FD;
 }
 
+.day.reserved {
+	background: #f3f4f6;
+	color: #9ca3af;
+	cursor: not-allowed;
+	text-decoration: line-through;
+}
+
 .time-row {
 	display: flex;
 	gap: 0.75rem;
