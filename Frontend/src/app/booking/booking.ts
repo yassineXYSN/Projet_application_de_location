@@ -1,11 +1,12 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, Inject, PLATFORM_ID, signal } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CarDataService, NormalizedCar } from '../services/car-data.service';
 import { CarsService, Car } from '../services/cars.service';
 import { AuthService, PublicUser } from '../services/auth.service';
 import { ReservationsService } from '../services/reservations.service';
+import { ToastService } from '../services/toast.service';
 
 interface BookingForm {
 	fullName: string;
@@ -22,7 +23,8 @@ interface BookingForm {
 	standalone: true,
 	imports: [CommonModule, FormsModule],
 	templateUrl: './booking.html',
-	styleUrl: './booking.css'
+	styleUrl: './booking.css',
+	providers: [ReservationsService]
 })
 export class BookingComponent implements OnInit {
 	car: NormalizedCar | undefined;
@@ -38,6 +40,7 @@ export class BookingComponent implements OnInit {
 	totalDays = 0;
 	totalPrice = 0;
 	confirmationMessage = '';
+	isSubmitting = signal(false);
 
 	// Calendar state and time selection
 	calendarMonth = 0;
@@ -65,21 +68,24 @@ export class BookingComponent implements OnInit {
 		private carData: CarDataService,
 		private carsApi: CarsService,
 		private auth: AuthService,
-		private reservationsService: ReservationsService
+		private reservationsService: ReservationsService,
+		private toastService: ToastService,
+		@Inject(PLATFORM_ID) private platformId: Object
 	) {}
 
 	ngOnInit(): void {
-		// Prefer navigation state for immediate display
-		const stateCar: any = (history && history.state && history.state.carSummary) ? history.state.carSummary : null;
-		if (stateCar) {
-			this.car = {
-				id: 0,
-				brand: stateCar.brand,
-				model: stateCar.model,
-				image: stateCar.image || '/aboutus/CarFleet.jpg',
-				pricePerDay: stateCar.price || 0,
-				isAvailable: true
-			};
+		if (isPlatformBrowser(this.platformId)) {
+			const stateCar: any = (history && history.state && history.state.carSummary) ? history.state.carSummary : null;
+			if (stateCar) {
+				this.car = {
+					id: 0,
+					brand: stateCar.brand,
+					model: stateCar.model,
+					image: stateCar.image || '/aboutus/CarFleet.jpg',
+					pricePerDay: stateCar.price || 0,
+					isAvailable: true
+				};
+			}
 		}
 
 		const rawId = this.route.snapshot.paramMap.get('id');
@@ -301,14 +307,14 @@ export class BookingComponent implements OnInit {
 	submit(): void {
 		if (!this.car) return;
 		if (!this.booking.fullName || !this.booking.email || !this.booking.phone || !this.booking.pickupDateTime || !this.booking.returnDateTime || !this.booking.pickupLocation || !this.booking.dropoffLocation) {
-			alert('Please fill in all fields.');
+			this.toastService.error('Please fill in all fields.');
 			return;
 		}
 		if (this.totalDays <= 0) {
-			alert('Return date must be after pickup date.');
+			this.toastService.error('Return date must be after pickup date.');
 			return;
 		}
-		// Build payload for API
+		this.isSubmitting.set(true);
 		const payload = {
 			car_id: this.route.snapshot.paramMap.get('id') || '',
 			start_date: this.formatDateISO(this.booking.pickupDateTime),
@@ -318,18 +324,22 @@ export class BookingComponent implements OnInit {
 		};
 
 		if (!payload.car_id) {
-			alert('Unable to determine car ID for reservation.');
+			this.toastService.error('Unable to determine car ID for reservation.');
+			this.isSubmitting.set(false);
 			return;
 		}
 
-		// Call API
 		this.reservationsService.createReservation(payload).subscribe({
 			next: () => {
-				this.confirmationMessage = `Booking confirmed for ${this.car?.brand} ${this.car?.model} from ${this.booking.pickupDateTime?.toLocaleString()} (Pickup: ${this.booking.pickupLocation}) to ${this.booking.returnDateTime?.toLocaleString()} (Drop-off: ${this.booking.dropoffLocation}). Total: ${this.totalPrice} TND.`;
+				this.toastService.success('Booking confirmed successfully!');
+				this.router.navigate(['/home']);
 			},
 			error: (err: any) => {
 				console.error('[Booking] Create reservation failed:', err);
-				alert(err?.error?.detail || 'Failed to create reservation.');
+				this.toastService.error(err?.error?.detail || 'Failed to create reservation.');
+			},
+			complete: () => {
+				this.isSubmitting.set(false);
 			}
 		});
 	}

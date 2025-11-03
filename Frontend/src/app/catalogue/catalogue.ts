@@ -1,503 +1,531 @@
-import { Component, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { AuthService } from '../services/auth.service';
-import { CarsService, Car } from '../services/cars.service';
-import { catchError, of } from 'rxjs';
+import { Component, type OnInit, signal } from "@angular/core"
+import { CommonModule } from "@angular/common"
+import { FormsModule } from "@angular/forms"
+import { Router } from "@angular/router"
+import { AuthService } from "../services/auth.service"
+import { CarsService, type Car } from "../services/cars.service"
+import { catchError, of } from "rxjs"
 
 interface CarDisplay extends Car {
-  id: number;
-  seats: number;
-  bags: number;
-  fuelType: string;
-  price: number;
-  image: string;
+  id: number
+  seats: number
+  bags: number
+  fuelType: string
+  price: number
+  image: string
 }
 
 @Component({
-  selector: 'app-catalogue',
+  selector: "app-catalogue",
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './catalogue.html',
-  styleUrl: './catalogue.css',
+  templateUrl: "./catalogue.html",
+  styleUrl: "./catalogue.css",
 })
 export class Catalogue implements OnInit {
   constructor(
-    private router: Router, 
+    private router: Router,
     private auth: AuthService,
-    private carsService: CarsService
+    private carsService: CarsService,
   ) {}
 
-  allCars: CarDisplay[] = [];
-  loading = signal(true);
+  allCars: CarDisplay[] = []
+  loading = signal(true)
 
-  filteredCars: CarDisplay[] = [];
-  displayedCars: CarDisplay[] = [];
-  
-  searchQuery = '';
-  selectedCategory = 'all';
-  selectedBrand = 'all';
-  selectedModel = 'all';
-  selectedTransmission = 'all';
-  selectedFuelType = 'all';
-  selectedSeller = 'all';
-  minPrice = 0;
-  maxPrice = 200;
-  
-  availableCategories: string[] = [];
-  availableBrands: string[] = [];
-  availableModels: string[] = [];
-  availableSellers: string[] = [];
-  
-  categories = ['all', 'economy', 'compact', 'suv', 'luxury'];
-  brands: string[] = [];
-  transmissions = ['all', 'Automatic', 'Manual'];
-  fuelTypes = ['all', 'Gasoline', 'Hybrid', 'Electric'];
+  filteredCars: CarDisplay[] = []
+  displayedCars: CarDisplay[] = []
+
+  searchQuery = ""
+  selectedCategory = "all"
+  selectedBrand = "all"
+  selectedModel = "all"
+  selectedTransmission = "all"
+  selectedFuelType = "all"
+  selectedSeller = "all"
+  minPrice = 0
+  maxPrice = 200
+
+  availableCategories: string[] = []
+  availableBrands: string[] = []
+  availableModels: string[] = []
+  availableSellers: string[] = []
+
+  categories = ["all", "economy", "compact", "suv", "luxury"]
+  brands: string[] = []
+  transmissions = ["all", "Automatic", "Manual"]
+  fuelTypes = ["all", "Gasoline", "Hybrid", "Electric"]
 
   // Pagination
-  currentPage = 1;
-  itemsPerPage = 9;
-  totalPages = 1;
+  currentPage = 1
+  itemsPerPage = 9
+  totalPages = 1
 
   ngOnInit() {
-    this.loadCars();
+    this.loadCars()
   }
-  
+
   loadCars() {
-    this.loading.set(true);
-    this.carsService.getAllCars().pipe(
-      catchError((error) => {
-        console.error('[Catalogue] Error loading cars:', error);
-        return of([]);
+    this.loading.set(true)
+    this.carsService
+      .getAllCars()
+      .pipe(
+        catchError((error) => {
+          console.error("[Catalogue] Error loading cars:", error)
+          return of([])
+        }),
+      )
+      .subscribe({
+        next: (cars: Car[]) => {
+          // Map API car data to display format with defaults
+          this.allCars = cars.map((car, index) => {
+            const categoryLower = car.category ? car.category.toLowerCase() : "economy"
+            const displayCar: CarDisplay = {
+              ...car,
+              id: index + 1, // Create sequential ID for compatibility
+              price: car.price_per_day,
+              image: car.pictures && car.pictures.length > 0 ? car.pictures[0] : "/aboutus/CarFleet.jpg",
+              fuelType: this.capitalizeFirst(car.fuel_type),
+              seats: this.getSeatingCapacity(categoryLower),
+              bags: this.getLuggageCapacity(categoryLower),
+              transmission: this.capitalizeFirst(car.transmission),
+              category: categoryLower,
+            }
+            return displayCar
+          })
+
+          // Initialize brands and other filters
+          this.brands = ["all", ...new Set(this.allCars.map((car) => car.brand))]
+          this.categories = ["all", ...new Set(this.allCars.map((car) => car.category))]
+          this.availableCategories = this.categories
+          this.availableBrands = this.brands
+          this.availableModels = ["all", ...new Set(this.allCars.map((car) => car.model))]
+          this.availableSellers = ["all", ...new Set(this.allCars.map((car) => car.seller_name || "Unknown seller"))]
+
+          // Initialize price range to actual car prices
+          this.minPrice = this.getMinPrice()
+          this.maxPrice = this.getMaxPrice()
+
+          this.updateFilterOptions()
+          this.applyFilters()
+          this.loading.set(false)
+        },
       })
-    ).subscribe({
-      next: (cars: Car[]) => {
-        // Map API car data to display format with defaults
-        this.allCars = cars.map((car, index) => {
-          const categoryLower = car.category ? car.category.toLowerCase() : 'economy';
-          const displayCar: CarDisplay = {
-            ...car,
-            id: index + 1,  // Create sequential ID for compatibility
-            price: car.price_per_day,
-            image: car.pictures && car.pictures.length > 0 ? car.pictures[0] : '/aboutus/CarFleet.jpg',
-            fuelType: this.capitalizeFirst(car.fuel_type),
-            seats: this.getSeatingCapacity(categoryLower),
-            bags: this.getLuggageCapacity(categoryLower),
-            transmission: this.capitalizeFirst(car.transmission),
-            category: categoryLower
-          };
-          return displayCar;
-        });
-        
-        console.log('[Catalogue] Loaded cars:', this.allCars);
-        
-        // Initialize brands and other filters
-        this.brands = ['all', ...new Set(this.allCars.map(car => car.brand))];
-        this.categories = ['all', ...new Set(this.allCars.map(car => car.category))];
-        this.availableCategories = this.categories;
-        this.availableBrands = this.brands;
-        this.availableModels = ['all', ...new Set(this.allCars.map(car => car.model))];
-        this.availableSellers = ['all', ...new Set(this.allCars.map(car => car.seller_name || 'Unknown seller'))];
-        
-        // Initialize price range to actual car prices
-        this.minPrice = this.getMinPrice();
-        this.maxPrice = this.getMaxPrice();
-        
-        this.updateFilterOptions();
-        this.applyFilters();
-        this.loading.set(false);
-      }
-    });
   }
-  
+
   capitalizeFirst(str: string): string {
-    if (!str) return '';
-    return str.charAt(0).toUpperCase() + str.slice(1);
+    if (!str) return ""
+    return str.charAt(0).toUpperCase() + str.slice(1)
   }
-  
+
   /**
    * Get seating capacity based on car category
    */
   getSeatingCapacity(category: string): number {
-    const categoryLower = category.toLowerCase();
+    const categoryLower = category.toLowerCase()
     const seatingMap: { [key: string]: number } = {
-      'economy': 5,
-      'compact': 5,
-      'mid-size': 5,
-      'full-size': 5,
-      'luxury': 4,  // Luxury cars often have fewer seats but more space per seat
-      'suv': 7,     // SUVs typically seat 7 passengers
-      'van/minivan': 8,  // Vans seat 8+ passengers
-      'sports': 2,  // Sports cars are typically 2-seaters
-      'convertible': 4,  // Convertibles are typically 4-seaters
-      'pickup': 5   // Pickup trucks typically seat 5
-    };
-    return seatingMap[categoryLower] || 5; // Default to 5
+      economy: 5,
+      compact: 5,
+      "mid-size": 5,
+      "full-size": 5,
+      luxury: 4, // Luxury cars often have fewer seats but more space per seat
+      suv: 7, // SUVs typically seat 7 passengers
+      "van/minivan": 8, // Vans seat 8+ passengers
+      sports: 2, // Sports cars are typically 2-seaters
+      convertible: 4, // Convertibles are typically 4-seaters
+      pickup: 5, // Pickup trucks typically seat 5
+    }
+    return seatingMap[categoryLower] || 5 // Default to 5
   }
-  
+
   /**
    * Get luggage capacity based on car category
    */
   getLuggageCapacity(category: string): number {
-    const categoryLower = category.toLowerCase();
+    const categoryLower = category.toLowerCase()
     const luggageMap: { [key: string]: number } = {
-      'economy': 2,
-      'compact': 2,
-      'mid-size': 3,
-      'full-size': 4,
-      'luxury': 3,
-      'suv': 4,     // SUVs have more luggage space
-      'van/minivan': 5,  // Vans have the most luggage space
-      'sports': 1,  // Sports cars have minimal luggage space
-      'convertible': 2,
-      'pickup': 6   // Pickup trucks have the most cargo capacity
-    };
-    return luggageMap[categoryLower] || 3; // Default to 3
+      economy: 2,
+      compact: 2,
+      "mid-size": 3,
+      "full-size": 4,
+      luxury: 3,
+      suv: 4, // SUVs have more luggage space
+      "van/minivan": 5, // Vans have the most luggage space
+      sports: 1, // Sports cars have minimal luggage space
+      convertible: 2,
+      pickup: 6, // Pickup trucks have the most cargo capacity
+    }
+    return luggageMap[categoryLower] || 3 // Default to 3
   }
 
   updateFilterOptions() {
     // Get all cars that match current filters
-    const availableCars = this.allCars.filter(car => {
-      const matchesSearch = this.searchQuery === '' || 
-        `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase());
-      const matchesCategory = this.selectedCategory === 'all' || car.category === this.selectedCategory;
-      const matchesBrand = this.selectedBrand === 'all' || car.brand === this.selectedBrand;
-      const matchesModel = this.selectedModel === 'all' || car.model === this.selectedModel;
-      const matchesTransmission = this.selectedTransmission === 'all' || car.transmission === this.selectedTransmission;
-      const matchesFuelType = this.selectedFuelType === 'all' || car.fuelType === this.selectedFuelType;
-      const matchesSeller = this.selectedSeller === 'all' || (car.seller_name || 'Unknown seller') === this.selectedSeller;
-      const matchesPrice = car.price >= this.minPrice && car.price <= this.maxPrice;
-      return matchesSearch && matchesCategory && matchesBrand && matchesModel && matchesTransmission && matchesFuelType && matchesSeller && matchesPrice;
-    });
-    
+    const availableCars = this.allCars.filter((car) => {
+      const matchesSearch =
+        this.searchQuery === "" || `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase())
+      const matchesCategory = this.selectedCategory === "all" || car.category === this.selectedCategory
+      const matchesBrand = this.selectedBrand === "all" || car.brand === this.selectedBrand
+      const matchesModel = this.selectedModel === "all" || car.model === this.selectedModel
+      const matchesTransmission = this.selectedTransmission === "all" || car.transmission === this.selectedTransmission
+      const matchesFuelType = this.selectedFuelType === "all" || car.fuelType === this.selectedFuelType
+      const matchesSeller =
+        this.selectedSeller === "all" || (car.seller_name || "Unknown seller") === this.selectedSeller
+      const matchesPrice = car.price >= this.minPrice && car.price <= this.maxPrice
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesBrand &&
+        matchesModel &&
+        matchesTransmission &&
+        matchesFuelType &&
+        matchesSeller &&
+        matchesPrice
+      )
+    })
+
     // Update available categories based on filtered cars
-    this.availableCategories = ['all', ...new Set(availableCars.map(car => car.category))];
-    
+    this.availableCategories = ["all", ...new Set(availableCars.map((car) => car.category))]
+
     // Update available brands based on filtered cars (only if category is selected)
-    if (this.selectedCategory === 'all') {
-      this.availableBrands = ['all', ...new Set(this.allCars.map(car => car.brand))];
+    if (this.selectedCategory === "all") {
+      this.availableBrands = ["all", ...new Set(this.allCars.map((car) => car.brand))]
     } else {
-      const categoryCars = this.allCars.filter(car => car.category === this.selectedCategory);
-      this.availableBrands = ['all', ...new Set(categoryCars.map(car => car.brand))];
+      const categoryCars = this.allCars.filter((car) => car.category === this.selectedCategory)
+      this.availableBrands = ["all", ...new Set(categoryCars.map((car) => car.brand))]
     }
-    
+
     // Update available models based on selected brand
-    if (this.selectedBrand === 'all') {
-      this.availableModels = ['all', ...new Set(this.allCars.map(car => car.model))];
+    if (this.selectedBrand === "all") {
+      this.availableModels = ["all", ...new Set(this.allCars.map((car) => car.model))]
     } else {
-      const brandCars = this.allCars.filter(car => car.brand === this.selectedBrand);
-      this.availableModels = ['all', ...new Set(brandCars.map(car => car.model))];
+      const brandCars = this.allCars.filter((car) => car.brand === this.selectedBrand)
+      this.availableModels = ["all", ...new Set(brandCars.map((car) => car.model))]
     }
   }
 
   applyFilters() {
-    this.filteredCars = this.allCars.filter(car => {
+    this.filteredCars = this.allCars.filter((car) => {
       // Search filter
-      const matchesSearch = this.searchQuery === '' || 
-        `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase());
-      
+      const matchesSearch =
+        this.searchQuery === "" || `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase())
+
       // Category filter
-      const matchesCategory = this.selectedCategory === 'all' || car.category === this.selectedCategory;
-      
+      const matchesCategory = this.selectedCategory === "all" || car.category === this.selectedCategory
+
       // Brand filter
-      const matchesBrand = this.selectedBrand === 'all' || car.brand === this.selectedBrand;
-      
+      const matchesBrand = this.selectedBrand === "all" || car.brand === this.selectedBrand
+
       // Model filter
-      const matchesModel = this.selectedModel === 'all' || car.model === this.selectedModel;
-      
+      const matchesModel = this.selectedModel === "all" || car.model === this.selectedModel
+
       // Transmission filter
-      const matchesTransmission = this.selectedTransmission === 'all' || car.transmission === this.selectedTransmission;
-      
+      const matchesTransmission = this.selectedTransmission === "all" || car.transmission === this.selectedTransmission
+
       // Fuel type filter
-      const matchesFuelType = this.selectedFuelType === 'all' || car.fuelType === this.selectedFuelType;
-      
+      const matchesFuelType = this.selectedFuelType === "all" || car.fuelType === this.selectedFuelType
+
       // Seller filter
-      const matchesSeller = this.selectedSeller === 'all' || car.seller_id === this.selectedSeller;
-      
+      const matchesSeller = this.selectedSeller === "all" || car.seller_id === this.selectedSeller
+
       // Price range filter
-      const matchesPrice = car.price >= this.minPrice && car.price <= this.maxPrice;
-      
-      return matchesSearch && matchesCategory && matchesBrand && matchesModel && matchesTransmission && matchesFuelType && matchesSeller && matchesPrice;
-    });
-    
-    this.updateFilterOptions();
-    this.totalPages = Math.ceil(this.filteredCars.length / this.itemsPerPage);
-    this.currentPage = 1;
-    this.updateDisplayedCars();
+      const matchesPrice = car.price >= this.minPrice && car.price <= this.maxPrice
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesBrand &&
+        matchesModel &&
+        matchesTransmission &&
+        matchesFuelType &&
+        matchesSeller &&
+        matchesPrice
+      )
+    })
+
+    this.updateFilterOptions()
+    this.totalPages = Math.ceil(this.filteredCars.length / this.itemsPerPage)
+    this.currentPage = 1
+    this.updateDisplayedCars()
   }
 
   updateDisplayedCars() {
-    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
-    const endIndex = startIndex + this.itemsPerPage;
-    this.displayedCars = this.filteredCars.slice(startIndex, endIndex);
+    const startIndex = (this.currentPage - 1) * this.itemsPerPage
+    const endIndex = startIndex + this.itemsPerPage
+    this.displayedCars = this.filteredCars.slice(startIndex, endIndex)
   }
 
   onSearch() {
-    this.applyFilters();
+    this.applyFilters()
   }
 
   onFilterChange() {
     // When category changes, reset brand filter if not available
-    if (this.selectedBrand !== 'all' && !this.availableBrands.includes(this.selectedBrand)) {
-      this.selectedBrand = 'all';
+    if (this.selectedBrand !== "all" && !this.availableBrands.includes(this.selectedBrand)) {
+      this.selectedBrand = "all"
     }
-    this.applyFilters();
+    this.applyFilters()
   }
 
   onBrandChange() {
     // Reset model selection when brand changes
-    this.selectedModel = 'all';
-    this.updateFilterOptions();
-    this.applyFilters();
+    this.selectedModel = "all"
+    this.updateFilterOptions()
+    this.applyFilters()
   }
 
   onPriceChange() {
-    this.applyFilters();
+    this.applyFilters()
   }
 
   clearFilters() {
-    this.searchQuery = '';
-    this.selectedCategory = 'all';
-    this.selectedBrand = 'all';
-    this.selectedModel = 'all';
-    this.selectedTransmission = 'all';
-    this.selectedFuelType = 'all';
-    this.selectedSeller = 'all';
-    this.minPrice = this.getMinPrice();
-    this.maxPrice = this.getMaxPrice();
-    this.availableCategories = this.categories;
-    this.availableBrands = this.brands;
-    this.availableModels = ['all', ...new Set(this.allCars.map(car => car.model))];
-    this.availableSellers = ['all', ...new Set(this.allCars.map(car => car.seller_id))];
-    this.applyFilters();
+    this.searchQuery = ""
+    this.selectedCategory = "all"
+    this.selectedBrand = "all"
+    this.selectedModel = "all"
+    this.selectedTransmission = "all"
+    this.selectedFuelType = "all"
+    this.selectedSeller = "all"
+    this.minPrice = this.getMinPrice()
+    this.maxPrice = this.getMaxPrice()
+    this.availableCategories = this.categories
+    this.availableBrands = this.brands
+    this.availableModels = ["all", ...new Set(this.allCars.map((car) => car.model))]
+    this.availableSellers = ["all", ...new Set(this.allCars.map((car) => car.seller_id))]
+    this.applyFilters()
+  }
+
+  getPageNumbers(): number[] {
+    const pages: number[] = []
+    for (let i = 1; i <= this.totalPages; i++) {
+      pages.push(i)
+    }
+    return pages
   }
 
   goToPage(page: number) {
     if (page >= 1 && page <= this.totalPages) {
-      this.currentPage = page;
-      this.updateDisplayedCars();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      this.currentPage = page
+      this.updateDisplayedCars()
+      window.scrollTo({ top: 0, behavior: "smooth" })
     }
   }
 
   getCategoryBadgeClass(category: string): string {
-    return category;
+    return category
   }
 
   getMinPrice(): number {
-    return Math.min(...this.allCars.map(car => car.price));
+    return Math.min(...this.allCars.map((car) => car.price))
   }
 
   getMaxPrice(): number {
-    return Math.max(...this.allCars.map(car => car.price));
+    return Math.max(...this.allCars.map((car) => car.price))
   }
 
   getMinPosition(): number {
-    const minPrice = this.getMinPrice();
-    const maxPrice = this.getMaxPrice();
-    return ((this.minPrice - minPrice) / (maxPrice - minPrice)) * 100;
+    const minPrice = this.getMinPrice()
+    const maxPrice = this.getMaxPrice()
+    return ((this.minPrice - minPrice) / (maxPrice - minPrice)) * 100
   }
 
   getMaxPosition(): number {
-    const minPrice = this.getMinPrice();
-    const maxPrice = this.getMaxPrice();
-    return ((this.maxPrice - minPrice) / (maxPrice - minPrice)) * 100;
+    const minPrice = this.getMinPrice()
+    const maxPrice = this.getMaxPrice()
+    return ((this.maxPrice - minPrice) / (maxPrice - minPrice)) * 100
   }
 
   getRangeWidth(): number {
-    return this.getMaxPosition() - this.getMinPosition();
+    return this.getMaxPosition() - this.getMinPosition()
   }
 
-  startDrag(event: any, type: 'min' | 'max' | null, onWrapper = false) {
-    if (onWrapper && event.target.classList.contains('slider-thumb')) {
-      type = event.target.classList.contains('min-thumb') ? 'min' : 'max';
+  startDrag(event: any, type: "min" | "max" | null, onWrapper = false) {
+    if (onWrapper && event.target.classList.contains("slider-thumb")) {
+      type = event.target.classList.contains("min-thumb") ? "min" : "max"
     }
-    
-    if (!type && event.target.classList.contains('slider-track') || event.target.classList.contains('slider-range')) {
-      this.handleSliderClick(event);
-      return;
+
+    if ((!type && event.target.classList.contains("slider-track")) || event.target.classList.contains("slider-range")) {
+      this.handleSliderClick(event)
+      return
     }
-    
-    if (!type) return;
-    
-    event.preventDefault();
-    event.stopPropagation();
-    this.draggingType = type;
-    this.sliderActive = true;
-    
-    const slider = event.target.closest('.slider-wrapper');
-    const rect = slider.getBoundingClientRect();
-    const isTouch = event.type === 'touchstart';
-    let lastUpdate = Date.now();
-    
+
+    if (!type) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    this.draggingType = type
+    this.sliderActive = true
+
+    const slider = event.target.closest(".slider-wrapper")
+    const rect = slider.getBoundingClientRect()
+    const isTouch = event.type === "touchstart"
+    let lastUpdate = Date.now()
+
     const moveHandler = (moveEvent: any) => {
-      const now = Date.now();
+      const now = Date.now()
       // Throttle updates to 60fps for smooth animation
-      if (now - lastUpdate < 16) return;
-      lastUpdate = now;
-      
-      const clientX = isTouch ? moveEvent.touches[0].clientX : moveEvent.clientX;
-      const percent = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-      this.updatePriceFromPosition(percent, this.draggingType!);
-    };
-    
+      if (now - lastUpdate < 16) return
+      lastUpdate = now
+
+      const clientX = isTouch ? moveEvent.touches[0].clientX : moveEvent.clientX
+      const percent = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100))
+      this.updatePriceFromPosition(percent, this.draggingType!)
+    }
+
     const upHandler = () => {
-      this.sliderActive = false;
-      this.draggingType = null;
-      document.removeEventListener(isTouch ? 'touchmove' : 'mousemove', moveHandler);
-      document.removeEventListener(isTouch ? 'touchend' : 'mouseup', upHandler);
-    };
-    
-    document.addEventListener(isTouch ? 'touchmove' : 'mousemove', moveHandler);
-    document.addEventListener(isTouch ? 'touchend' : 'mouseup', upHandler);
+      this.sliderActive = false
+      this.draggingType = null
+      document.removeEventListener(isTouch ? "touchmove" : "mousemove", moveHandler)
+      document.removeEventListener(isTouch ? "touchend" : "mouseup", upHandler)
+    }
+
+    document.addEventListener(isTouch ? "touchmove" : "mousemove", moveHandler)
+    document.addEventListener(isTouch ? "touchend" : "mouseup", upHandler)
   }
 
   handleSliderClick(event: any) {
-    const slider = event.currentTarget;
-    const rect = slider.getBoundingClientRect();
-    const percent = ((event.clientX - rect.left) / rect.width) * 100;
-    
+    const slider = event.currentTarget
+    const rect = slider.getBoundingClientRect()
+    const percent = ((event.clientX - rect.left) / rect.width) * 100
+
     // Determine which thumb is closer
-    const minPos = this.getMinPosition();
-    const maxPos = this.getMaxPosition();
-    
+    const minPos = this.getMinPosition()
+    const maxPos = this.getMaxPosition()
+
     if (Math.abs(percent - minPos) < Math.abs(percent - maxPos)) {
-      this.updatePriceFromPosition(percent, 'min');
+      this.updatePriceFromPosition(percent, "min")
     } else {
-      this.updatePriceFromPosition(percent, 'max');
+      this.updatePriceFromPosition(percent, "max")
     }
   }
 
-  draggingType: 'min' | 'max' | null = null;
-  sliderActive = false;
-  priceGap = 10;
+  draggingType: "min" | "max" | null = null
+  sliderActive = false
+  priceGap = 10
 
-  updatePriceFromPosition(percent: number, type: 'min' | 'max') {
-    if (!type) return;
-    
-    const minPrice = this.getMinPrice();
-    const maxPrice = this.getMaxPrice();
-    const price = minPrice + (percent / 100) * (maxPrice - minPrice);
-    
+  updatePriceFromPosition(percent: number, type: "min" | "max") {
+    if (!type) return
+
+    const minPrice = this.getMinPrice()
+    const maxPrice = this.getMaxPrice()
+    const price = minPrice + (percent / 100) * (maxPrice - minPrice)
+
     // Use requestAnimationFrame for smoother updates
     requestAnimationFrame(() => {
-      if (type === 'min') {
-        this.minPrice = Math.max(Math.min(price, this.maxPrice - 1), minPrice);
+      if (type === "min") {
+        this.minPrice = Math.max(Math.min(price, this.maxPrice - 1), minPrice)
       } else {
-        this.maxPrice = Math.min(Math.max(price, this.minPrice + 1), maxPrice);
+        this.maxPrice = Math.min(Math.max(price, this.minPrice + 1), maxPrice)
       }
-      this.onPriceChange();
-    });
+      this.onPriceChange()
+    })
   }
 
-  onPriceInputChange(type: 'min' | 'max') {
-    const actualMinPrice = this.getMinPrice();
-    const actualMaxPrice = this.getMaxPrice();
-    
+  onPriceInputChange(type: "min" | "max") {
+    const actualMinPrice = this.getMinPrice()
+    const actualMaxPrice = this.getMaxPrice()
+
     // Clamp values to actual car price range
-    this.minPrice = Math.max(actualMinPrice, Math.min(this.minPrice, actualMaxPrice));
-    this.maxPrice = Math.max(actualMinPrice, Math.min(this.maxPrice, actualMaxPrice));
-    
+    this.minPrice = Math.max(actualMinPrice, Math.min(this.minPrice, actualMaxPrice))
+    this.maxPrice = Math.max(actualMinPrice, Math.min(this.maxPrice, actualMaxPrice))
+
     // Ensure minimum gap
     if (this.maxPrice - this.minPrice < this.priceGap) {
-      if (type === 'min') {
-        this.maxPrice = this.minPrice + this.priceGap;
+      if (type === "min") {
+        this.maxPrice = this.minPrice + this.priceGap
         // Ensure max doesn't exceed actual max
         if (this.maxPrice > actualMaxPrice) {
-          this.maxPrice = actualMaxPrice;
-          this.minPrice = this.maxPrice - this.priceGap;
+          this.maxPrice = actualMaxPrice
+          this.minPrice = this.maxPrice - this.priceGap
         }
       } else {
-        this.minPrice = this.maxPrice - this.priceGap;
+        this.minPrice = this.maxPrice - this.priceGap
         // Ensure min doesn't go below actual min
         if (this.minPrice < actualMinPrice) {
-          this.minPrice = actualMinPrice;
-          this.maxPrice = this.minPrice + this.priceGap;
+          this.minPrice = actualMinPrice
+          this.maxPrice = this.minPrice + this.priceGap
         }
       }
     }
-    
-    this.onPriceChange();
+
+    this.onPriceChange()
   }
 
-  onRangeInputChange(type: 'min' | 'max') {
-    const actualMinPrice = this.getMinPrice();
-    const actualMaxPrice = this.getMaxPrice();
-    
+  onRangeInputChange(type: "min" | "max") {
+    const actualMinPrice = this.getMinPrice()
+    const actualMaxPrice = this.getMaxPrice()
+
     // Clamp values to actual car price range
-    this.minPrice = Math.max(actualMinPrice, Math.min(this.minPrice, actualMaxPrice));
-    this.maxPrice = Math.max(actualMinPrice, Math.min(this.maxPrice, actualMaxPrice));
-    
+    this.minPrice = Math.max(actualMinPrice, Math.min(this.minPrice, actualMaxPrice))
+    this.maxPrice = Math.max(actualMinPrice, Math.min(this.maxPrice, actualMaxPrice))
+
     // Ensure minimum gap
     if (this.maxPrice - this.minPrice < this.priceGap) {
-      if (type === 'min') {
-        this.maxPrice = this.minPrice + this.priceGap;
+      if (type === "min") {
+        this.maxPrice = this.minPrice + this.priceGap
         // Ensure max doesn't exceed actual max
         if (this.maxPrice > actualMaxPrice) {
-          this.maxPrice = actualMaxPrice;
-          this.minPrice = this.maxPrice - this.priceGap;
+          this.maxPrice = actualMaxPrice
+          this.minPrice = this.maxPrice - this.priceGap
         }
       } else {
-        this.minPrice = this.maxPrice - this.priceGap;
+        this.minPrice = this.maxPrice - this.priceGap
         // Ensure min doesn't go below actual min
         if (this.minPrice < actualMinPrice) {
-          this.minPrice = actualMinPrice;
-          this.maxPrice = this.minPrice + this.priceGap;
+          this.minPrice = actualMinPrice
+          this.maxPrice = this.minPrice + this.priceGap
         }
       }
     }
-    
-    this.onPriceChange();
+
+    this.onPriceChange()
   }
 
   getProgressLeft(): number {
-    const minPrice = this.getMinPrice();
-    const maxPrice = this.getMaxPrice();
-    return ((this.minPrice - minPrice) / (maxPrice - minPrice)) * 100;
+    const minPrice = this.getMinPrice()
+    const maxPrice = this.getMaxPrice()
+    return ((this.minPrice - minPrice) / (maxPrice - minPrice)) * 100
   }
 
   getProgressWidth(): number {
-    const minPrice = this.getMinPrice();
-    const maxPrice = this.getMaxPrice();
-    return ((this.maxPrice - this.minPrice) / (maxPrice - minPrice)) * 100;
+    const minPrice = this.getMinPrice()
+    const maxPrice = this.getMaxPrice()
+    return ((this.maxPrice - this.minPrice) / (maxPrice - minPrice)) * 100
   }
 
   viewCarDetails(carIndex: number): void {
     // Find the car by index in allCars array
-    const car = this.allCars[carIndex - 1];
+    const car = this.allCars[carIndex - 1]
     if (car) {
       // Use the _id from backend instead of the sequential index
-      this.router.navigate(['/car-detail', car._id]);
+      this.router.navigate(["/car-detail", car._id])
     }
   }
 
   bookCar(carBackendId: string): void {
-    const car = this.allCars.find(c => c._id === carBackendId);
-    const target = ['/booking', carBackendId];
+    const car = this.allCars.find((c) => c._id === carBackendId)
+    const target = ["/booking", carBackendId]
     if (!this.auth.isAuthenticated()) {
-      const returnUrl = '/booking/' + carBackendId;
-      this.router.navigate(['/login'], { queryParams: { returnUrl }, state: car ? { carSummary: car } : undefined });
-      return;
+      const returnUrl = "/booking/" + carBackendId
+      this.router.navigate(["/login"], { queryParams: { returnUrl }, state: car ? { carSummary: car } : undefined })
+      return
     }
-    this.router.navigate(target, { state: car ? { carSummary: car } : undefined });
+    this.router.navigate(target, { state: car ? { carSummary: car } : undefined })
   }
 
   getSellerLogo(sellerId: string): string {
     const sellerLogos: { [key: string]: string } = {
-      'seller1': '/logo/LogoIkriTN.png',
-      'seller2': '/aihelper/CarBroker.png',
-      'seller3': '/aboutus/CarFleet.jpg'
-    };
-    return sellerLogos[sellerId] || '/LogoIkriTN.png';
+      seller1: "/logo/LogoIkriTN.png",
+      seller2: "/aihelper/CarBroker.png",
+      seller3: "/aboutus/CarFleet.jpg",
+    }
+    return sellerLogos[sellerId] || "/LogoIkriTN.png"
   }
 
   getSellerName(sellerId: string): string {
     const sellerNames: { [key: string]: string } = {
-      'seller1': 'Tunisia CarRent',
-      'seller2': 'Premium Auto',
-      'seller3': 'Elite Motors'
-    };
-    return sellerNames[sellerId] || 'Tunisia CarRent';
+      seller1: "Tunisia CarRent",
+      seller2: "Premium Auto",
+      seller3: "Elite Motors",
+    }
+    return sellerNames[sellerId] || "Tunisia CarRent"
   }
 }

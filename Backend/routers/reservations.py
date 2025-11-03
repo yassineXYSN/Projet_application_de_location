@@ -86,8 +86,8 @@ def create_reservation(payload: dict, user_id: str = Depends(get_current_user_id
         res_doc = {
             "user_id": user_id,
             "car_id": str(car_doc["_id"]),
-            "start_date": start_dt,
-            "end_date": end_dt,
+            "start_date": datetime.combine(start_dt, datetime.min.time()),
+            "end_date": datetime.combine(end_dt, datetime.min.time()),
             "pickup_location": pickup_location,
             "dropoff_location": dropoff_location,
             "status": ReservationStatus.pending.value,

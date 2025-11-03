@@ -1,12 +1,15 @@
 <main class="catalogue">
+  <!-- Hero Section with Search -->
   <section class="hero">
     <div class="hero-content">
-      <h1>Car Catalogue</h1>
-      <p>Browse our extensive collection of vehicles in Tunisia</p>
+      <div class="hero-text">
+        <h1>Find Your Perfect Car</h1>
+        <p>Browse our extensive collection of vehicles across Tunisia</p>
+      </div>
       <div class="search-bar">
         <input 
           type="text" 
-          placeholder="Search by brand, model, or category..." 
+          placeholder="Search by brand, model..." 
           [(ngModel)]="searchQuery"
           (keyup.enter)="onSearch()">
         <button class="search-btn" (click)="onSearch()">
@@ -19,204 +22,274 @@
     </div>
   </section>
 
-  <section class="loading-section" *ngIf="loading()">
-    <div class="container">
-      <div class="loading-content">
-        <i class="fas fa-spinner fa-spin"></i>
-        <p>Loading cars...</p>
+  <!-- Main Content Area -->
+  <div class="content-wrapper">
+    <!-- Sidebar Filters -->
+    <aside class="filters-sidebar" *ngIf="!loading()">
+      <div class="filters-header">
+        <h3>Filters</h3>
+        <button class="clear-filters-btn" (click)="clearFilters()">Reset</button>
       </div>
-    </div>
-  </section>
 
-  <section class="filters" *ngIf="!loading()">
-    <div class="container">
-      <div class="filters-wrapper">
-        <div class="filter-group">
-          <label>Category</label>
-          <select [(ngModel)]="selectedCategory" (change)="onFilterChange()">
-            <option *ngFor="let cat of availableCategories" [value]="cat">
-              {{ cat === 'all' ? 'All Categories' : (cat | titlecase) }}
-            </option>
-          </select>
+      <!-- Price Range Filter (Improved) -->
+      <div class="filter-group price-filter">
+        <div class="price-header">
+          <label>Price Range (TND/day)</label>
+          <span class="price-display">
+            {{ minPrice | number:'1.0-0' }} - {{ maxPrice | number:'1.0-0' }} TND
+          </span>
         </div>
-        <div class="filter-group">
-          <label>Brand</label>
-          <select [(ngModel)]="selectedBrand" (change)="onBrandChange()">
-            <option *ngFor="let brand of availableBrands" [value]="brand">
-              {{ brand === 'all' ? 'All Brands' : brand }}
-            </option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label>Model</label>
-          <select [(ngModel)]="selectedModel" (change)="onFilterChange()">
-            <option *ngFor="let model of availableModels" [value]="model">
-              {{ model === 'all' ? 'All Models' : model }}
-            </option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label>Transmission</label>
-          <select [(ngModel)]="selectedTransmission" (change)="onFilterChange()">
-            <option *ngFor="let transmission of transmissions" [value]="transmission">
-              {{ transmission === 'all' ? 'All Transmissions' : transmission }}
-            </option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label>Fuel Type</label>
-          <select [(ngModel)]="selectedFuelType" (change)="onFilterChange()">
-            <option *ngFor="let fuelType of fuelTypes" [value]="fuelType">
-              {{ fuelType === 'all' ? 'All Fuel Types' : fuelType }}
-            </option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label>Seller</label>
-          <select [(ngModel)]="selectedSeller" (change)="onFilterChange()">
-            <option *ngFor="let seller of availableSellers" [value]="seller">
-              {{ seller === 'all' ? 'All Sellers' : seller }}
-            </option>
-          </select>
-        </div>
-        <div class="filter-group price-slider-group">
-          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
-            <label>Price Range (TND)</label>
-          </div>
-          <div class="price-input">
-            <div class="field">
-              <span>Min</span>
-              <input type="number" class="input-min" [(ngModel)]="minPrice" (input)="onPriceInputChange('min')" [min]="getMinPrice()" [max]="getMaxPrice()">
-            </div>
-            <div class="separator">-</div>
-            <div class="field">
-              <span>Max</span>
-              <input type="number" class="input-max" [(ngModel)]="maxPrice" (input)="onPriceInputChange('max')" [min]="getMinPrice()" [max]="getMaxPrice()">
-            </div>
-          </div>
-          <div class="slider">
-            <div class="progress" [style.left]="getProgressLeft() + '%'" [style.width]="getProgressWidth() + '%'"></div>
-          </div>
-          <div class="range-input">
-            <input type="range" class="range-min" [min]="getMinPrice()" [max]="getMaxPrice()" [(ngModel)]="minPrice" (input)="onRangeInputChange('min')">
-            <input type="range" class="range-max" [min]="getMinPrice()" [max]="getMaxPrice()" [(ngModel)]="maxPrice" (input)="onRangeInputChange('max')">
-          </div>
-        </div>
-        <button class="filter-btn clear-btn" (click)="clearFilters()">Clear Filters</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="cars-grid">
-    <div class="container">
-      <h2>Available Cars <span class="results-count">({{ filteredCars.length }} cars found)</span></h2>
-      <div class="cars-container">
-        <ng-container *ngIf="displayedCars.length > 0; else noCars">
-          <div class="car-card" *ngFor="let car of displayedCars">
-            <div class="car-image">
-              <img [src]="car.image" [alt]="car.brand + ' ' + car.model">
-              <div class="car-badge" [ngClass]="getCategoryBadgeClass(car.category)">{{ car.category }}</div>
-            </div>
-            <div class="car-info">
-              <div class="car-header">
-                <h3>{{ car.brand }} {{ car.model }}</h3>
-                <div class="price">
-                  <span class="price-amount">{{ car.price }} TND</span>
-                  <span class="price-period">/day</span>
-                </div>
-              </div>
-              
-              <div class="car-specs">
-                <div class="spec-row">
-                  <div class="spec-item">
-                    <span class="spec-label">Transmission:</span>
-                    <span class="spec-value">{{ car.transmission }}</span>
-                  </div>
-                  <div class="spec-item">
-                    <span class="spec-label">Fuel Type:</span>
-                    <span class="spec-value">{{ car.fuelType }}</span>
-                  </div>
-                </div>
-                <div class="spec-row">
-                  <div class="spec-item">
-                    <span class="spec-label">Seats:</span>
-                    <span class="spec-value">{{ car.seats }}</span>
-                  </div>
-                  <div class="spec-item">
-                    <span class="spec-label">Bags:</span>
-                    <span class="spec-value">{{ car.bags }}</span>
-                  </div>
-                </div>
-              </div>
-              
-              <div class="seller-info-mini">
-                <img [src]="getSellerLogo(car.seller_id)" [alt]="car.seller_name || 'Seller'" class="seller-logo-mini">
-                <span class="seller-name-mini">{{ car.seller_name || 'Seller' }}</span>
-              </div>
-              
-              <div class="car-actions">
-                <button class="detail-btn" (click)="viewCarDetails(car.id)">View Details</button>
-                <button class="book-btn" (click)="bookCar(car._id)">Book Now</button>
-              </div>
-            </div>
-          </div>
-        </ng-container>
         
-        <ng-template #noCars>
-          <div class="no-cars">
-            <p>No cars found matching your criteria.</p>
+        <div class="price-inputs">
+          <div class="price-field">
+            <span>Minimum</span>
+            <div class="price-input-wrapper">
+              <span class="currency">TND</span>
+              <input 
+                style="padding-left: 50px;"
+                type="number" 
+                [(ngModel)]="minPrice" 
+                (change)="onPriceInputChange('min')" 
+                [min]="getMinPrice()" 
+                [max]="getMaxPrice()"
+                placeholder="Min price">
+            </div>
           </div>
-        </ng-template>
+          <div class="price-field">
+            <span>Maximum</span>
+            <div class="price-input-wrapper">
+              <span class="currency">TND</span>
+              <input 
+              style="padding-left: 50px;"
+                type="number" 
+                [(ngModel)]="maxPrice" 
+                (change)="onPriceInputChange('max')" 
+                [min]="getMinPrice()" 
+                [max]="getMaxPrice()"
+                placeholder="Max price">
+            </div>
+          </div>
+        </div>
+
+        <div class="slider-container">
+          <div class="slider-track">
+            <div class="slider-progress" 
+              [style.left]="getProgressLeft() + '%'" 
+              [style.width]="getProgressWidth() + '%'"></div>
+          </div>
+          <div class="range-inputs">
+            <input 
+              type="range" 
+              class="range-min" 
+              [min]="getMinPrice()" 
+              [max]="getMaxPrice()" 
+              [(ngModel)]="minPrice" 
+              (input)="onRangeInputChange('min')"
+              (mouseup)="onPriceChange()"
+              (touchend)="onPriceChange()">
+            <input 
+              type="range" 
+              class="range-max" 
+              [min]="getMinPrice()" 
+              [max]="getMaxPrice()" 
+              [(ngModel)]="maxPrice" 
+              (input)="onRangeInputChange('max')"
+              (mouseup)="onPriceChange()"
+              (touchend)="onPriceChange()">
+          </div>
+        </div>
       </div>
-      
-      <!-- Pagination -->
-      <div class="pagination" *ngIf="totalPages > 1">
+
+      <div class="filter-divider"></div>
+
+      <!-- Quick Filter Categories -->
+      <div class="quick-categories">
         <button 
-          class="page-btn" 
+          *ngFor="let cat of ['all', 'economy', 'compact', 'suv', 'luxury']"
+          class="category-chip"
+          [class.active]="selectedCategory === cat"
+          (click)="selectedCategory = cat; onFilterChange()">
+          {{ cat === 'all' ? 'All' : (cat | titlecase) }}
+        </button>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <!-- Standard Filters -->
+      <div class="filter-group">
+        <label>Brand</label>
+        <select [(ngModel)]="selectedBrand" (change)="onBrandChange()">
+          <option *ngFor="let brand of availableBrands" [value]="brand">
+            {{ brand === 'all' ? 'All Brands' : brand }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Model</label>
+        <select [(ngModel)]="selectedModel" (change)="onFilterChange()">
+          <option *ngFor="let model of availableModels" [value]="model">
+            {{ model === 'all' ? 'All Models' : model }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Transmission</label>
+        <select [(ngModel)]="selectedTransmission" (change)="onFilterChange()">
+          <option *ngFor="let transmission of transmissions" [value]="transmission">
+            {{ transmission === 'all' ? 'All' : transmission }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Fuel Type</label>
+        <select [(ngModel)]="selectedFuelType" (change)="onFilterChange()">
+          <option *ngFor="let fuelType of fuelTypes" [value]="fuelType">
+            {{ fuelType === 'all' ? 'All' : fuelType }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Seller</label>
+        <select [(ngModel)]="selectedSeller" (change)="onFilterChange()">
+          <option *ngFor="let seller of availableSellers" [value]="seller">
+            {{ seller === 'all' ? 'All Sellers' : seller }}
+          </option>
+        </select>
+      </div>
+
+
+    </aside>
+
+    <!-- Results Section -->
+    <section class="results-section">
+      <!-- Results Header -->
+      <div class="results-header">
+        <div class="results-info">
+          <div>
+            <h2>Available Vehicles</h2>
+            <p class="results-subtitle" *ngIf="!loading()">{{ filteredCars.length }} cars match your criteria</p>
+          </div>
+          <span class="results-count" *ngIf="!loading()">{{ filteredCars.length }} cars</span>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div class="loading-container" *ngIf="loading()">
+        <div class="spinner">
+          <div class="spinner-ring"></div>
+          <div class="spinner-ring"></div>
+          <div class="spinner-ring"></div>
+          <div class="spinner-ring"></div>
+        </div>
+        <p>Loading available cars...</p>
+      </div>
+
+      <!-- Cars Grid -->
+      <div class="cars-grid" *ngIf="!loading() && displayedCars.length > 0">
+        <div class="car-card" *ngFor="let car of displayedCars">
+          <div class="car-image-wrapper">
+            <img [src]="car.image" [alt]="car.brand + ' ' + car.model" class="car-image">
+            <div class="car-badge" [ngClass]="getCategoryBadgeClass(car.category)">{{ car.category }}</div>
+            <div class="car-overlay">
+              <button class="quick-view-btn" (click)="viewCarDetails(car.id)">Quick View</button>
+            </div>
+          </div>
+          
+          <div class="car-body">
+            <div class="car-header">
+              <div>
+                <h3>{{ car.brand }} {{ car.model }}</h3>
+                <p class="car-category-label">{{ car.category | titlecase }}</p>
+              </div>
+              <div class="price-tag">
+                <span class="amount">{{ car.price }}</span>
+                <span class="period">TND/day</span>
+              </div>
+            </div>
+
+            <!-- Specs Grid -->
+            <div class="car-specs-grid">
+              <div class="spec-item">
+                <span class="spec-icon">👥</span>
+                <div class="spec-content">
+                  <span class="spec-label">Seats</span>
+                  <span class="spec-value">{{ car.seats }}</span>
+                </div>
+              </div>
+              <div class="spec-item">
+                <span class="spec-icon">⛽</span>
+                <div class="spec-content">
+                  <span class="spec-label">Fuel</span>
+                  <span class="spec-value">{{ car.fuelType }}</span>
+                </div>
+              </div>
+              <div class="spec-item">
+                <span class="spec-icon">⚙️</span>
+                <div class="spec-content">
+                  <span class="spec-label">Trans.</span>
+                  <span class="spec-value">{{ car.transmission }}</span>
+                </div>
+              </div>
+              <div class="spec-item">
+                <span class="spec-icon">🧳</span>
+                <div class="spec-content">
+                  <span class="spec-label">Bags</span>
+                  <span class="spec-value">{{ car.bags }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Seller Info -->
+            <div class="seller-badge">
+              <img [src]="getSellerLogo(car.seller_id)" [alt]="car.seller_name || 'Seller'" class="seller-logo">
+              <span class="seller-name">{{ car.seller_name || 'Seller' }}</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="car-actions">
+              <button class="btn-secondary" (click)="viewCarDetails(car.id)">Details</button>
+              <button class="btn-primary" (click)="bookCar(car._id)">Book Now</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- No Results State -->
+      <div class="empty-state" *ngIf="!loading() && displayedCars.length === 0">
+        <div class="empty-icon">🚗</div>
+        <h3>No cars found</h3>
+        <p>Try adjusting your filters or search terms</p>
+        <button class="btn-primary" (click)="clearFilters()">Clear Filters</button>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-wrapper" *ngIf="totalPages > 1 && !loading()">
+        <button 
+          class="page-btn"
           (click)="goToPage(currentPage - 1)"
-          [disabled]="currentPage === 1"
-          [class.disabled]="currentPage === 1">
-          Previous
+          [disabled]="currentPage === 1">
+          ← Previous
         </button>
         <div class="page-numbers">
           <button 
-            *ngFor="let page of [].constructor(totalPages); let i = index"
+            *ngFor="let page of getPageNumbers()"
             class="page-number"
-            [class.active]="currentPage === (i + 1)"
-            (click)="goToPage(i + 1)">
-            {{ i + 1 }}
+            [class.active]="currentPage === page"
+            (click)="goToPage(page)">
+            {{ page }}
           </button>
         </div>
         <button 
-          class="page-btn" 
+          class="page-btn"
           (click)="goToPage(currentPage + 1)"
-          [disabled]="currentPage === totalPages"
-          [class.disabled]="currentPage === totalPages">
-          Next
+          [disabled]="currentPage === totalPages">
+          Next →
         </button>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 </main>
-
-<style>
-.loading-section {
-  padding: 2rem;
-}
-
-.loading-content {
-  text-align: center;
-  padding: 3rem;
-}
-
-.loading-content i {
-  font-size: 2rem;
-  color: var(--primary-red, #e74c3c);
-  margin-bottom: 1rem;
-}
-
-.loading-content p {
-  font-size: 1.1rem;
-  color: #666;
-}
-</style>

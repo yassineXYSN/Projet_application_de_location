@@ -104,7 +104,10 @@
 
 				<div class="actions">
                     <button class="back" (click)="goBack()">Back to Catalogue</button>
-                    <button class="submit" (click)="submit()">Confirm Booking</button>
+                    <button class="confirm-btn submit" (click)="submit()" [disabled]="isSubmitting()">
+						<span *ngIf="!isSubmitting()">Confirm Booking</span>
+						<span *ngIf="isSubmitting()" class="loading-spinner"></span>
+					</button>
 				</div>
 
 				<div class="confirmation" *ngIf="confirmationMessage">
