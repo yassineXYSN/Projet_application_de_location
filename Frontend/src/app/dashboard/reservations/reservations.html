@@ -1,25 +1,216 @@
-<div class="reservations-calendar">
-  <div class="calendar-header">
-    <button (click)="prevMonth()">‹</button>
-    <h2>{{ getMonthLabel() }}</h2>
-    <button (click)="nextMonth()">›</button>
+<div class="reservations-container">
+  <!-- Header -->
+  <div class="reservations-header">
+    <div class="header-top">
+      <h1>Reservations</h1>
+      <div class="view-toggle">
+        <button 
+          class="toggle-btn" 
+          [class.active]="viewMode() === 'calendar'"
+          (click)="toggleViewMode('calendar')"
+          title="Calendar View">
+          Calendar
+        </button>
+        <button 
+          class="toggle-btn" 
+          [class.active]="viewMode() === 'list'"
+          (click)="toggleViewMode('list')"
+          title="List View">
+          List
+        </button>
+      </div>
+    </div>
   </div>
-  <div class="calendar-grid">
-    <div class="weekday" *ngFor="let weekday of weekdays">{{ weekday }}</div>
-    <div class="day" *ngFor="let day of getCalendarDays()" [class.not-a-day]="!day">
-      <div class="day-number">{{ day }}</div>
-      <div class="reservations-list">
-        <div class="reservation-item" *ngFor="let reservation of getReservationsForDay(day)">
-          <div class="reservation-details">
-            <div class="car-info">{{ getCarDisplay(reservation.car) }}</div>
-            <div class="user-info">{{ reservation.customer?.name }}</div>
-            <div class="status" [ngClass]="getStatusClass(reservation.status)">{{ getStatusLabel(reservation.status) }}</div>
-          </div>
-          <div class="actions" *ngIf="reservation.status === 'pending'">
-            <button class="confirm" (click)="updateReservationStatus(reservation._id, 'confirmed')">Confirm</button>
-            <button class="refuse" (click)="updateReservationStatus(reservation._id, 'canceled')">Refuse</button>
+
+  <!-- Content with Sidebar -->
+  <div class="reservations-content">
+    <!-- Filter Panel Left -->
+    <div class="filter-panel">
+      <h3>Filters</h3>
+      
+      <div class="search-box">
+        <input 
+          type="text" 
+          placeholder="Search car or customer..." 
+          [value]="searchQuery()"
+          (input)="searchQuery.set($event.target.value)"
+          class="search-input">
+      </div>
+
+      <div class="filter-group">
+        <label>Status</label>
+        <div class="filter-buttons">
+          <button 
+            class="filter-btn"
+            [class.active]="statusFilter() === null"
+            (click)="statusFilter.set(null)">
+            All
+          </button>
+          <button 
+            class="filter-btn pending"
+            [class.active]="statusFilter() === 'pending'"
+            (click)="statusFilter.set('pending')">
+            Pending
+          </button>
+          <button 
+            class="filter-btn confirmed"
+            [class.active]="statusFilter() === 'confirmed'"
+            (click)="statusFilter.set('confirmed')">
+            Confirmed
+          </button>
+          <button 
+            class="filter-btn canceled"
+            [class.active]="statusFilter() === 'canceled'"
+            (click)="statusFilter.set('canceled')">
+            Canceled
+          </button>
+        </div>
+      </div>
+
+      <button 
+        class="clear-filters-btn"
+        *ngIf="searchQuery() || statusFilter()"
+        (click)="clearFilters()">
+        Clear Filters
+      </button>
+    </div>
+
+    <!-- Main Content: Calendar or List View -->
+    <div class="main-content">
+      <!-- Calendar View -->
+      <div class="calendar-view" *ngIf="viewMode() === 'calendar'">
+        <div class="calendar-header">
+          <button class="nav-btn" (click)="prevMonth()">&larr;</button>
+          <h2>{{ getMonthLabel() }}</h2>
+          <button class="nav-btn" (click)="nextMonth()">&rarr;</button>
+        </div>
+
+        <div class="calendar-grid">
+          <div class="weekday" *ngFor="let weekday of weekdays">{{ weekday }}</div>
+          <!-- Simplified calendar day structure with basic reservation display -->
+          <div 
+            class="day-cell" 
+            *ngFor="let day of getCalendarDays()" 
+            [class.empty]="!day">
+            <div class="day-number" *ngIf="day">{{ day }}</div>
+            <div class="day-reservations" *ngIf="day">
+              <div 
+                class="reservation-card"
+                *ngFor="let reservation of getReservationsForDay(day)"
+                [ngClass]="getStatusClass(reservation.status)">
+                <!-- Simplified card - removed duplicate status display, combined info into compact format -->
+                <div class="car-info">{{ getCarDisplay(reservation.car) }}</div>
+                <div class="customer-info">{{ reservation.customer?.name }}</div>
+                <div class="res-actions" *ngIf="reservation.status === 'pending'">
+                  <button 
+                    class="res-btn accept" 
+                    (click)="updateReservationStatus(reservation._id, 'confirmed')"
+                    title="Accept">
+                    ✓
+                  </button>
+                  <button 
+                    class="res-btn refuse" 
+                    (click)="updateReservationStatus(reservation._id, 'canceled')"
+                    title="Refuse">
+                    ✕
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
+      </div>
+
+      <!-- List View -->
+      <div class="list-view" *ngIf="viewMode() === 'list'">
+        <div class="list-header">
+          <div class="col-car">Car</div>
+          <div class="col-customer">Customer</div>
+          <div class="col-dates">Dates</div>
+          <div class="col-days">Days</div>
+          <div class="col-status">Status</div>
+          <div class="col-actions">Actions</div>
+        </div>
+
+        <div class="list-body">
+          <div 
+            class="list-row"
+            *ngFor="let reservation of filteredReservations()">
+            <div class="col-car">
+              <span class="car-name">{{ getCarDisplay(reservation.car) }}</span>
+            </div>
+            <div class="col-customer">
+              <span class="customer-name">{{ reservation.customer?.name || 'N/A' }}</span>
+            </div>
+            <div class="col-dates">
+              <span class="date-range">{{ formatDateRange(reservation.start_date, reservation.end_date) }}</span>
+            </div>
+            <div class="col-days">
+              <span class="day-count">{{ getDayCount(reservation.start_date, reservation.end_date) }} days</span>
+            </div>
+            <div class="col-status">
+              <span class="status-badge" [ngClass]="getStatusClass(reservation.status)">
+                {{ getStatusLabel(reservation.status) }}
+              </span>
+            </div>
+            <div class="col-actions">
+              <!-- Added car details and user profile buttons in list view -->
+              <div class="action-buttons">
+                <button 
+                  class="action-btn detail"
+                  (click)="openCarDetails.emit(reservation.car)"
+                  title="Car Details">
+                  Car
+                </button>
+                <button 
+                  class="action-btn detail"
+                  (click)="openUserProfile.emit(reservation.customer)"
+                  title="User Profile">
+                  User
+                </button>
+                <button 
+                  *ngIf="reservation.status === 'pending'"
+                  class="action-btn confirm"
+                  (click)="updateReservationStatus(reservation._id, 'confirmed')"
+                  title="Accept reservation">
+                  Accept
+                </button>
+                <button 
+                  *ngIf="reservation.status === 'pending'"
+                  class="action-btn refuse"
+                  (click)="updateReservationStatus(reservation._id, 'canceled')"
+                  title="Refuse reservation">
+                  Refuse
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="empty-state" *ngIf="filteredReservations().length === 0">
+            <p>No reservations found</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistics Sidebar -->
+    <div class="stats-sidebar" *ngIf="statsData()">
+      <h3>Statistics</h3>
+      <div class="stat-card">
+        <div class="stat-label">Total</div>
+        <div class="stat-value">{{ statsData().total }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending</div>
+        <div class="stat-value pending">{{ statsData().pending }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Confirmed</div>
+        <div class="stat-value confirmed">{{ statsData().confirmed }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Canceled</div>
+        <div class="stat-value canceled">{{ statsData().canceled }}</div>
       </div>
     </div>
   </div>

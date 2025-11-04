@@ -16,7 +16,7 @@ import { catchError, of, finalize } from 'rxjs';
   standalone: true,
   imports: [CommonModule, AddCarModalComponent, FleetManagementComponent, DashboardMainComponent, ReservationsComponent],
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.css'
+  styleUrls: ['./dashboard.css']
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   user: any = null;

@@ -22,6 +22,39 @@ SECRET_KEY = os.getenv("JWT_SECRET")
 ALGORITHM = os.getenv("JWT_ALGORITHM")
 
 
+# -- Serialization helpers -------------------------------------------------
+def _serialize_val(v):
+    """Recursively convert types that aren't JSON serializable by FastAPI.
+
+    - ObjectId -> str
+    - datetime/date -> ISO string
+    - dict/list -> recurse
+    """
+    # Import here to avoid top-level import issues in some test environments
+    try:
+        from bson import ObjectId as _OID
+    except Exception:
+        _OID = ObjectId
+
+    if isinstance(v, _OID):
+        return str(v)
+    if isinstance(v, (datetime, date)):
+        return v.isoformat()
+    if isinstance(v, dict):
+        return {k: _serialize_val(val) for k, val in v.items()}
+    if isinstance(v, list):
+        return [_serialize_val(x) for x in v]
+    return v
+
+
+def _serialize_doc(doc: dict) -> dict:
+    if doc is None:
+        return doc
+    return {k: _serialize_val(v) for k, v in doc.items()}
+
+# -------------------------------------------------------------------------
+
+
 def _decode_token(token: str) -> dict:
     try:
         return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -99,7 +132,7 @@ def get_reservations_for_seller(user_id: str = Depends(get_current_user_id)):
             }
         ]
         reservations = list(reservations_col.aggregate(pipeline))
-        return [{**res, "_id": str(res["_id"])} for res in reservations]
+        return [_serialize_doc(res) for res in reservations]
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
@@ -108,8 +141,14 @@ def get_reservations_for_seller(user_id: str = Depends(get_current_user_id)):
 def get_reservations_by_car(car_id: str):
     """Get all reservations for a specific car."""
     try:
-        reservations = reservations_col.find({"car_id": car_id})
-        return [{**res, "_id": str(res["_id"])} for res in reservations]
+        # car_id is stored as an ObjectId in the DB
+        try:
+            car_obj_id = car_id
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid car ID")
+
+        reservations = reservations_col.find({"car_id": car_obj_id})
+        return [_serialize_doc(res) for res in reservations]
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
@@ -159,8 +198,8 @@ def create_reservation(payload: dict, user_id: str = Depends(get_current_user_id
 
         now = datetime.utcnow()
         res_doc = {
-            "user_id": ObjectId(user_id),
-            "car_id": car_doc["_id"],
+            "user_id": user_id,   
+            "car_id": car_id,
             "start_date": datetime.combine(start_dt, datetime.min.time()),
             "end_date": datetime.combine(end_dt, datetime.min.time()),
             "pickup_location": pickup_location,
@@ -175,10 +214,9 @@ def create_reservation(payload: dict, user_id: str = Depends(get_current_user_id
         if not result.inserted_id:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to create reservation")
 
-        return {
-            "_id": str(result.inserted_id),
-            **{k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in res_doc.items() if k not in ["_id"]}
-        }
+        # Build a serializable response: convert ObjectId and datetime values to strings
+        res_doc_with_id = {"_id": result.inserted_id, **res_doc}
+        return _serialize_doc(res_doc_with_id)
     except HTTPException:
         raise
     except Exception as e:
