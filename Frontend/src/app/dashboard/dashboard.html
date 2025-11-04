@@ -10,15 +10,15 @@
           </div>
       </div>
       <ul class="nav-menu">
-          <li class="nav-item" [class.active]="!showFleetManagement()" (click)="showFleetManagement.set(false)">
+          <li class="nav-item" [class.active]="!showFleetManagement() && !showReservations()" (click)="showFleetManagement.set(false); showReservations.set(false)">
               <i class="fas fa-tachometer-alt"></i>
               <span>Dashboard</span>
           </li>
-          <li class="nav-item" [class.active]="showFleetManagement()" (click)="showFleetManagement.set(true)">
+          <li class="nav-item" [class.active]="showFleetManagement()" (click)="showFleetManagement.set(true); showReservations.set(false)">
               <i class="fas fa-car"></i>
               <span>Fleet Management</span>
           </li>
-          <li class="nav-item">
+          <li class="nav-item" [class.active]="showReservations()" (click)="showReservations.set(true); showFleetManagement.set(false)">
               <i class="fas fa-calendar-alt"></i>
               <span>Reservations</span>
           </li>
@@ -42,8 +42,9 @@
   <header class="dashboard-header">
     <div class="header-content">
               <div class="header-title">
-                  <h1 *ngIf="!showFleetManagement()">Dashboard Overview</h1>
+                  <h1 *ngIf="!showFleetManagement() && !showReservations()">Dashboard Overview</h1>
                   <h1 *ngIf="showFleetManagement()">Fleet Management</h1>
+                  <h1 *ngIf="showReservations()">Reservations</h1>
               </div>
       <div class="header-actions">
                   <div class="quick-actions-header">
@@ -81,7 +82,7 @@
           </div>
 
           <!-- Dashboard Content -->
-          <div *ngIf="!loading() && !error() && !showFleetManagement()">
+          <div *ngIf="!loading() && !error() && !showFleetManagement() && !showReservations()">
               <app-dashboard-main 
                   [stats]="stats" 
                   [reservations]="reservations" 
@@ -101,8 +102,13 @@
               </app-fleet-management>
           </div>
 
+          <!-- Reservations Section -->
+          <div *ngIf="!loading() && !error() && showReservations()">
+              <app-reservations [reservations]="reservations" (reservationsChanged)="loadCurrentReservations()"></app-reservations>
+          </div>
+
           <!-- Current Reserved Cars Section -->
-          <div class="content-section reservations-section" *ngIf="!loading() && !error() && !showFleetManagement()">
+          <div class="content-section reservations-section" *ngIf="!loading() && !error() && !showFleetManagement() && !showReservations()">
               <div class="section-header">
                   <h3><i class="fas fa-calendar-check"></i>Current Reserved Cars</h3>
                   <button class="btn-view-all">View All</button>

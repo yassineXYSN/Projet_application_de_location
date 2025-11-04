@@ -77,7 +77,7 @@
                         <td class="car-cell">
                             <div class="car-info">
                                 <div class="car-thumbnail">
-                                    <img *ngIf="reservation.car && reservation.car.pictures && reservation.car.pictures.length > 0" [src]="reservation.car.pictures[0]" [alt]="(reservation.car?.brand || '') + ' ' + (reservation.car?.model || '')" onerror="this.src='/aboutus/CarFleet.jpg'">
+                                    <img *ngIf="reservation.car && reservation.car.pictures && reservation.car.pictures.length > 0" [src]="reservation.car.pictures[0]" [alt]="(reservation.car.brand || '') + ' ' + (reservation.car.model || '')" onerror="this.src='/aboutus/CarFleet.jpg'">
                                     <div *ngIf="!reservation.car || !reservation.car.pictures || reservation.car.pictures.length === 0" class="no-image-small">
                                         <i class="fas fa-car"></i>
                                     </div>

@@ -42,8 +42,11 @@ class Transmission(str, Enum):
 class ReservationStatus(str, Enum):
     pending = "pending"
     confirmed = "confirmed"
+    refused = "refused"
     canceled = "canceled"
     completed = "completed"
+    started = "started"
+    ended = "ended"
 
 
 # ===== Users =====

@@ -39,6 +39,71 @@ def get_current_user_id(credentials: HTTPAuthorizationCredentials | None = Depen
     return user_id
 
 
+@router.patch("/{reservation_id}")
+def update_reservation_status(reservation_id: str, payload: dict, user_id: str = Depends(get_current_user_id)):
+    """Update the status of a reservation."""
+    try:
+        status = payload.get("status")
+        if not status:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Missing status")
+
+        reservation = reservations_col.find_one({"_id": ObjectId(reservation_id)})
+        if not reservation:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
+
+        car = cars_col.find_one({"_id": reservation["car_id"]})
+        if not car or str(car["seller_id"]) != user_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not authorized to update this reservation")
+
+        reservations_col.update_one({"_id": ObjectId(reservation_id)}, {"$set": {"status": status}})
+        return {"message": "Reservation status updated successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@router.get("/seller")
+def get_reservations_for_seller(user_id: str = Depends(get_current_user_id)):
+    """Get all reservations for the current seller with car and user details."""
+    try:
+        pipeline = [
+            {
+                "$lookup": {
+                    "from": "cars",
+                    "localField": "car_id",
+                    "foreignField": "_id",
+                    "as": "car"
+                }
+            },
+            {
+                "$unwind": "$car"
+            },
+            {
+                "$match": {"car.seller_id": ObjectId(user_id)}
+            },
+            {
+                "$lookup": {
+                    "from": "users",
+                    "localField": "user_id",
+                    "foreignField": "_id",
+                    "as": "user"
+                }
+            },
+            {
+                "$unwind": "$user"
+            },
+            {
+                "$project": {
+                    "car.seller_id": 0,
+                    "user.password": 0
+                }
+            }
+        ]
+        reservations = list(reservations_col.aggregate(pipeline))
+        return [{**res, "_id": str(res["_id"])} for res in reservations]
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
 @router.get("/car/{car_id}")
 def get_reservations_by_car(car_id: str):
     """Get all reservations for a specific car."""
@@ -94,8 +159,8 @@ def create_reservation(payload: dict, user_id: str = Depends(get_current_user_id
 
         now = datetime.utcnow()
         res_doc = {
-            "user_id": user_id,
-            "car_id": str(car_doc["_id"]),
+            "user_id": ObjectId(user_id),
+            "car_id": car_doc["_id"],
             "start_date": datetime.combine(start_dt, datetime.min.time()),
             "end_date": datetime.combine(end_dt, datetime.min.time()),
             "pickup_location": pickup_location,

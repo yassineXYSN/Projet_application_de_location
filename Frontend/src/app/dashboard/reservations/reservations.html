@@ -1,0 +1,26 @@
+<div class="reservations-calendar">
+  <div class="calendar-header">
+    <button (click)="prevMonth()">‹</button>
+    <h2>{{ getMonthLabel() }}</h2>
+    <button (click)="nextMonth()">›</button>
+  </div>
+  <div class="calendar-grid">
+    <div class="weekday" *ngFor="let weekday of weekdays">{{ weekday }}</div>
+    <div class="day" *ngFor="let day of getCalendarDays()" [class.not-a-day]="!day">
+      <div class="day-number">{{ day }}</div>
+      <div class="reservations-list">
+        <div class="reservation-item" *ngFor="let reservation of getReservationsForDay(day)">
+          <div class="reservation-details">
+            <div class="car-info">{{ getCarDisplay(reservation.car) }}</div>
+            <div class="user-info">{{ reservation.customer?.name }}</div>
+            <div class="status" [ngClass]="getStatusClass(reservation.status)">{{ getStatusLabel(reservation.status) }}</div>
+          </div>
+          <div class="actions" *ngIf="reservation.status === 'pending'">
+            <button class="confirm" (click)="updateReservationStatus(reservation._id, 'confirmed')">Confirm</button>
+            <button class="refuse" (click)="updateReservationStatus(reservation._id, 'canceled')">Refuse</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

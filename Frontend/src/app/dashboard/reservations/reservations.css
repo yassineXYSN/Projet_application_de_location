@@ -1,0 +1,124 @@
+.reservations-calendar {
+  background-color: var(--bg-secondary, #1f2937);
+  color: var(--text-primary, #e5e7eb);
+  padding: 20px;
+  border-radius: 8px;
+  height: calc(100vh - 200px);
+  display: flex;
+  flex-direction: column;
+}
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.calendar-header h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.calendar-header button {
+  background: none;
+  border: 1px solid var(--border-color, #3a4050);
+  color: var(--text-primary, #e5e7eb);
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: auto repeat(5, 1fr);
+  gap: 5px;
+  flex-grow: 1;
+}
+
+.weekday {
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-secondary, #9ca3af);
+  padding-bottom: 10px;
+}
+
+.day {
+  background-color: var(--bg-primary, #1a1f2e);
+  border: 1px solid var(--border-color, #3a4050);
+  padding: 5px;
+  border-radius: 4px;
+  overflow-y: auto;
+}
+
+.day.not-a-day {
+    background-color: transparent;
+    border: none;
+}
+
+.day-number {
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.reservations-list {
+  font-size: 0.8rem;
+}
+
+.reservation-item {
+  background-color: var(--med-blue, #1d3557);
+  color: white;
+  padding: 5px;
+  border-radius: 4px;
+  margin-bottom: 5px;
+}
+
+.reservation-details {
+  margin-bottom: 5px;
+}
+
+.car-info {
+  font-weight: 600;
+}
+
+.user-info {
+  font-style: italic;
+}
+
+.status {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status.pending {
+  color: #f59e0b;
+}
+
+.status.confirmed {
+  color: #10b981;
+}
+
+.status.refused {
+  color: #ef4444;
+}
+
+.actions button {
+  background: none;
+  border: 1px solid var(--border-color, #3a4050);
+  color: var(--text-primary, #e5e7eb);
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-right: 5px;
+}
+
+.actions .confirm {
+  border-color: #10b981;
+  color: #10b981;
+}
+
+.actions .refuse {
+  border-color: #ef4444;
+  color: #ef4444;
+}

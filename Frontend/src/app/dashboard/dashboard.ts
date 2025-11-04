@@ -8,12 +8,13 @@ import { CarsService, Car } from '../services/cars.service';
 import { AddCarModalComponent } from '../components/add-car-modal/add-car-modal';
 import { FleetManagementComponent } from './fleet-management/fleet-management';
 import { DashboardMainComponent } from './dashboard-main/dashboard-main';
+import { ReservationsComponent } from './reservations/reservations';
 import { catchError, of, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, AddCarModalComponent, FleetManagementComponent, DashboardMainComponent],
+  imports: [CommonModule, AddCarModalComponent, FleetManagementComponent, DashboardMainComponent, ReservationsComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
@@ -44,6 +45,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   fleetCars: Car[] = [];
   fleetLoading = signal(false);
   showFleetManagement = signal(false);
+  showReservations = signal(false);
   availabilityUpdatingIds = new Set<string>();
 
   constructor(

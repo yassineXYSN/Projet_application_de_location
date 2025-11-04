@@ -530,7 +530,7 @@ def create_car(car_data: CarCreateRequest, user_id: str = Depends(get_current_us
             "category_id": car_data.category_id,
             "year": car_data.year,
             "color": car_data.color,
-            "seller_id": car_data.seller_id,
+            "seller_id": ObjectId(car_data.seller_id),
             "fuel_type": fuel_type_enum.value,
             "transmission": transmission_enum.value,
             "price_per_day": car_data.price_per_day,
