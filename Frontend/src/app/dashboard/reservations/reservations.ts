@@ -1,4 +1,4 @@
-import { Component, signal, Input, Output, EventEmitter, OnInit, computed } from "@angular/core"
+import { Component, signal, Input, Output, EventEmitter,  OnInit, computed } from "@angular/core"
 import { CommonModule } from "@angular/common"
 import  { AuthService } from "../../services/auth.service"
 import  { ReservationsService } from "../../services/reservations.service"
@@ -19,13 +19,14 @@ export class ReservationsComponent implements OnInit {
   @Output() openCarDetails = new EventEmitter<any>()
   @Output() openUserProfile = new EventEmitter<any>()
 
-  // View & Filter State
+  // View State
   viewMode = signal<"calendar" | "list">("calendar")
-  searchQuery = signal("")
-  statusFilter = signal<string | null>(null)
   currentDate = signal(new Date())
   brandsMap = signal<Map<string, string>>(new Map())
   weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+
+  // Expose global Math to the template so expressions like Math.floor(...) type-check
+  readonly Math = Math
 
   // Computed statistics
   statsData = computed(() => {
@@ -36,25 +37,8 @@ export class ReservationsComponent implements OnInit {
     return { total, pending, confirmed, canceled }
   })
 
-  // Filtered list of reservations
   filteredReservations = computed(() => {
-    let filtered = [...this.reservations]
-
-    // Search filter
-    const query = this.searchQuery().toLowerCase()
-    if (query) {
-      filtered = filtered.filter(
-        (res) =>
-          this.getCarDisplay(res.car).toLowerCase().includes(query) ||
-          (res.customer?.name || "").toLowerCase().includes(query),
-      )
-    }
-
-    // Status filter
-    if (this.statusFilter()) {
-      filtered = filtered.filter((res) => res.status === this.statusFilter())
-    }
-
+    const filtered = [...this.reservations]
     // Sort by start date descending
     filtered.sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime())
     return filtered
@@ -84,49 +68,48 @@ export class ReservationsComponent implements OnInit {
     })
   }
 
-  getWeekDays() {
-    const startOfWeek = new Date(this.currentDate())
-    startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay())
-    const days = []
-    for (let i = 0; i < 7; i++) {
-      const day = new Date(startOfWeek)
-      day.setDate(day.getDate() + i)
-      days.push(day)
+  getMonthDays(): Date[] {
+    const base = new Date(this.currentDate())
+    const year = base.getFullYear()
+    const month = base.getMonth()
+    const firstOfMonth = new Date(year, month, 1)
+    const startOffset = firstOfMonth.getDay() // 0=Sun..6=Sat
+    const gridStart = new Date(year, month, 1 - startOffset)
+    const days: Date[] = []
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(gridStart)
+      d.setDate(gridStart.getDate() + i)
+      days.push(d)
     }
     return days
   }
 
-  prevWeek() {
-    const newDate = new Date(this.currentDate())
-    newDate.setDate(newDate.getDate() - 7)
-    this.currentDate.set(newDate)
+  prevMonth() {
+    const d = new Date(this.currentDate())
+    d.setMonth(d.getMonth() - 1)
+    this.currentDate.set(d)
   }
 
-  nextWeek() {
-    const newDate = new Date(this.currentDate())
-    newDate.setDate(newDate.getDate() + 7)
-    this.currentDate.set(newDate)
+  nextMonth() {
+    const d = new Date(this.currentDate())
+    d.setMonth(d.getMonth() + 1)
+    this.currentDate.set(d)
   }
 
-  getWeekLabel() {
-    const weekDays = this.getWeekDays()
-    const start = weekDays[0]
-    const end = weekDays[6]
-    const startMonth = start.toLocaleString("default", { month: "short" })
-    const endMonth = end.toLocaleString("default", { month: "short" })
-
-    if (start.getMonth() === end.getMonth()) {
-      return `${startMonth} ${start.getDate()} - ${end.getDate()}, ${start.getFullYear()}`
-    } else {
-      return `${startMonth} ${start.getDate()} - ${endMonth} ${end.getDate()}, ${end.getFullYear()}`
-    }
+  getMonthLabel(): string {
+    const d = new Date(this.currentDate())
+    const month = d.toLocaleString("default", { month: "long" })
+    const year = d.getFullYear()
+    return `${month} ${year}`
   }
 
   getReservationsForDay(day: Date | null): Reservation[] {
     if (!day) return []
     const date = new Date(day)
     date.setHours(0, 0, 0, 0)
+    // Only return reservations with status 'confirmed' for calendar use
     return this.reservations.filter((res) => {
+      if (!res || res.status !== "confirmed") return false
       const startDate = new Date(res.start_date)
       const endDate = new Date(res.end_date)
       startDate.setHours(0, 0, 0, 0)
@@ -142,6 +125,11 @@ export class ReservationsComponent implements OnInit {
       date.getMonth() === today.getMonth() &&
       date.getDate() === today.getDate()
     )
+  }
+
+  isOutsideCurrentMonth(date: Date): boolean {
+    const base = new Date(this.currentDate())
+    return date.getMonth() !== base.getMonth() || date.getFullYear() !== base.getFullYear()
   }
 
   getStatusClass(status: string): string {
@@ -186,11 +174,6 @@ export class ReservationsComponent implements OnInit {
     const start = new Date(startDate)
     const end = new Date(endDate)
     return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
-  }
-
-  clearFilters() {
-    this.searchQuery.set("")
-    this.statusFilter.set(null)
   }
 
   toggleViewMode(mode: "calendar" | "list") {

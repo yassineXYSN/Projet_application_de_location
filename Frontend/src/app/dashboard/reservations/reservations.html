@@ -2,7 +2,6 @@
   <!-- Header -->
   <div class="reservations-header">
     <div class="header-top">
-      <h1>Reservations</h1>
       <div class="view-toggle">
         <button 
           class="toggle-btn" 
@@ -24,96 +23,42 @@
 
   <!-- Content with Sidebar -->
   <div class="reservations-content">
-    <!-- Filter Panel Left -->
-    <div class="filter-panel">
-      <h3>Filters</h3>
-      
-      <div class="search-box">
-        <input 
-          type="text" 
-          placeholder="Search car or customer..." 
-          [value]="searchQuery()"
-          (input)="searchQuery.set($event.target.value)"
-          class="search-input">
-      </div>
-
-      <div class="filter-group">
-        <label>Status</label>
-        <div class="filter-buttons">
-          <button 
-            class="filter-btn"
-            [class.active]="statusFilter() === null"
-            (click)="statusFilter.set(null)">
-            All
-          </button>
-          <button 
-            class="filter-btn pending"
-            [class.active]="statusFilter() === 'pending'"
-            (click)="statusFilter.set('pending')">
-            Pending
-          </button>
-          <button 
-            class="filter-btn confirmed"
-            [class.active]="statusFilter() === 'confirmed'"
-            (click)="statusFilter.set('confirmed')">
-            Confirmed
-          </button>
-          <button 
-            class="filter-btn canceled"
-            [class.active]="statusFilter() === 'canceled'"
-            (click)="statusFilter.set('canceled')">
-            Canceled
-          </button>
-        </div>
-      </div>
-
-      <button 
-        class="clear-filters-btn"
-        *ngIf="searchQuery() || statusFilter()"
-        (click)="clearFilters()">
-        Clear Filters
-      </button>
-    </div>
-
     <!-- Main Content: Calendar or List View -->
     <div class="main-content">
       <!-- Calendar View -->
       <div class="calendar-view" *ngIf="viewMode() === 'calendar'">
         <div class="calendar-header">
-          <button class="nav-btn" (click)="prevWeek()">&larr;</button>
-          <h2>{{ getWeekLabel() }}</h2>
-          <button class="nav-btn" (click)="nextWeek()">&rarr;</button>
+          <button class="nav-btn" (click)="prevMonth()">&larr;</button>
+          <h2>{{ getMonthLabel() }}</h2>
+          <button class="nav-btn" (click)="nextMonth()">&rarr;</button>
         </div>
 
-        <div class="calendar-grid">
-          <div class="weekday" *ngFor="let weekday of weekdays">{{ weekday }}</div>
-          <!-- Simplified calendar day structure with basic reservation display -->
-          <div 
-            class="day-cell" 
-            *ngFor="let day of getWeekDays()"
-            [class.today]="isToday(day)"> 
-            <div class="day-number">{{ day.getDate() }}</div>
-            <div class="day-reservations">
-              <div 
-                class="reservation-card"
-                *ngFor="let reservation of getReservationsForDay(day)"
-                [ngClass]="getStatusClass(reservation.status)">
-                <!-- Simplified card - removed duplicate status display, combined info into compact format -->
-                <div class="car-info">{{ getCarDisplay(reservation.car) }}</div>
-                <div class="customer-info">{{ reservation.customer?.name }}</div>
-                <div class="res-actions" *ngIf="reservation.status === 'pending'">
-                  <button 
-                    class="res-btn accept" 
-                    (click)="updateReservationStatus(reservation._id, 'confirmed')"
-                    title="Accept">
-                    ✓
-                  </button>
-                  <button 
-                    class="res-btn refuse" 
-                    (click)="updateReservationStatus(reservation._id, 'canceled')"
-                    title="Refuse">
-                    ✕
-                  </button>
+        <!-- Month calendar grid with per-day reservation chips -->
+        <div class="calendar-grid-wrapper">
+          <div class="calendar-grid">
+            <div class="weekday" *ngFor="let weekday of weekdays">{{ weekday }}</div>
+
+            <!-- Day cells with visible confirmed reservations -->
+            <div 
+              class="day-cell" 
+              *ngFor="let day of getMonthDays()"
+              [class.today]="isToday(day)"
+              [class.outside-month]="isOutsideCurrentMonth(day)"> 
+              <div class="day-number">{{ day.getDate() }}</div>
+
+              <div class="day-reservations">
+                <div 
+                  class="reservation-pill confirmed"
+                  *ngFor="let res of (getReservationsForDay(day) | slice:0:3)"
+                  [title]="getCarDisplay(res.car) + ' — ' + (res.customer?.name || 'N/A') + ' | ' + formatDateRange(res.start_date, res.end_date)">
+                  <span class="pill-car">{{ getCarDisplay(res.car) }}</span>
+                  <span class="pill-sep">•</span>
+                  <span class="pill-customer">{{ res.customer?.name || 'N/A' }}</span>
+                </div>
+                <div 
+                  class="more-indicator" 
+                  *ngIf="getReservationsForDay(day).length > 3">
+                  +{{ getReservationsForDay(day).length - 3 }} more
                 </div>
               </div>
             </div>
@@ -154,7 +99,6 @@
               </span>
             </div>
             <div class="col-actions">
-              <!-- Added car details and user profile buttons in list view -->
               <div class="action-buttons">
                 <button 
                   class="action-btn detail"

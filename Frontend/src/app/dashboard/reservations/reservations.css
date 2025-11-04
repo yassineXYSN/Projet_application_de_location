@@ -1,19 +1,20 @@
 /* Main Container */
 .reservations-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 80vh;
   background-color: var(--bg-primary, #1a1f2e);
   color: var(--text-primary, #e5e7eb);
-  padding: 24px;
-  gap: 20px;
+  padding: 12px;
+  gap: 12px;
+  overflow: hidden;
 }
 
 /* Header Section */
 .reservations-header {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .header-top {
@@ -23,7 +24,7 @@
 }
 
 .reservations-header h1 {
-  font-size: 2rem;
+  font-size: 1.75rem;
   font-weight: 700;
   color: var(--text-primary, #e5e7eb);
   margin: 0;
@@ -46,7 +47,7 @@
   padding: 8px 12px;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 1.2rem;
+  font-size: 1rem;
   transition: all 0.2s ease;
 }
 
@@ -60,12 +61,13 @@
   border-color: var(--accent-color, #60a5fa);
 }
 
-/* New sidebar layout with three columns: filter, main content, stats */
+/* Updated to 2-column layout: main content + stats sidebar */
 .reservations-content {
   display: grid;
-  grid-template-columns: 280px 1fr 220px;
-  gap: 20px;
+  grid-template-columns: 1fr 200px;
+  gap: 12px;
   flex: 1;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -193,17 +195,18 @@
   background-color: var(--bg-secondary, #1f2937);
   border: 1px solid var(--border-color, #3a4050);
   border-radius: 10px;
-  padding: 20px;
+  padding: 12px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: 100%;
 }
 
 /* Calendar View */
 .calendar-view {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   height: 100%;
 }
 
@@ -215,7 +218,7 @@
 }
 
 .calendar-header h2 {
-  font-size: 1.5rem;
+  font-size: 1.1rem;
   font-weight: 600;
   color: var(--text-primary, #e5e7eb);
   margin: 0;
@@ -227,10 +230,10 @@
   background-color: var(--med-blue, #1d3557);
   border: 1px solid var(--border-color, #3a4050);
   color: var(--text-primary, #e5e7eb);
-  padding: 8px 16px;
+  padding: 4px 10px;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.9rem;
   font-weight: 600;
   transition: all 0.2s ease;
 }
@@ -241,34 +244,63 @@
   color: var(--bg-primary, #1a1f2e);
 }
 
+/* Optimized calendar grid to fit viewport without scrolling */
+.calendar-grid-wrapper {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  height: 100%;
+}
+
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  grid-template-rows: auto repeat(6, 1fr);
+  gap: 4px;
+  height: 100%;
+}
+
+/* Removed the overlay grid structure to eliminate empty space */
+.spanning-reservations-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
   gap: 8px;
-  flex: 1;
-  overflow: hidden;
+  padding: 0;
 }
 
 .weekday {
   text-align: center;
   font-weight: 600;
   color: var(--text-secondary, #9ca3af);
-  padding: 12px 0;
-  font-size: 0.875rem;
+  padding: 2px 0;
+  font-size: 0.7rem;
   text-transform: uppercase;
+  height: 24px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
+/* Updated day-cell to allow overlapping content */
 .day-cell {
   background-color: var(--bg-primary, #1a1f2e);
   border: 1px solid var(--border-color, #3a4050);
-  border-radius: 8px;
-  padding: 8px;
-  min-height: 0;
+  border-radius: 6px;
+  padding: 3px;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   transition: all 0.2s ease;
   overflow: hidden;
+  position: relative;
 }
 
 .day-cell:hover {
@@ -278,116 +310,145 @@
 
 .day-cell.today {
   background-color: rgba(29, 53, 87, 0.2);
+  border-color: var(--accent-color, #60a5fa);
 }
-
-
 
 .day-number {
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.8rem;
   color: var(--text-primary, #e5e7eb);
+  z-index: 1;
 }
 
+/* Day reservations list inside each cell */
 .day-reservations {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
+  gap: 2px;
+  margin-top: 2px;
+  overflow: hidden;
 }
 
-/* New reservation card style for calendar with action buttons */
-/* Complete redesign of reservation card - clean, minimal, no repetition */
-.reservation-card {
-  background-color: var(--bg-primary, #1a1f2e);
-  border-left: 3px solid var(--border-color, #3a4050);
+.reservation-pill {
+  background-color: rgba(96, 165, 250, 0.15);
+  border-left: 3px solid var(--accent-color, #60a5fa);
   border-radius: 4px;
-  padding: 8px;
-  font-size: 0.75rem;
+  padding: 2px 5px;
+  font-size: 0.68rem;
+  color: var(--text-primary, #e5e7eb);
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
   transition: all 0.2s ease;
 }
 
-.reservation-card:hover {
-  border-left-color: var(--med-blue, #1d3557);
-  background-color: rgba(29, 53, 87, 0.2);
+.reservation-pill:hover {
+  background-color: rgba(96, 165, 250, 0.3);
+  transform: translateX(2px);
 }
 
-.reservation-card.pending {
-  border-left-color: #f59e0b;
-  background-color: rgba(245, 158, 11, 0.08);
+.reservation-pill .pill-sep {
+  opacity: 0.7;
 }
 
-.reservation-card.confirmed {
-  border-left-color: #10b981;
-  background-color: rgba(16, 185, 129, 0.08);
+.more-indicator {
+  font-size: 0.7rem;
+  color: var(--text-secondary, #9ca3af);
 }
 
-.reservation-card.canceled {
-  border-left-color: #ef4444;
-  background-color: rgba(239, 68, 68, 0.08);
-  opacity: 0.6;
+/* Updated spanning card to use calculated top position instead of fixed bottom */
+.spanning-reservation-card {
+  position: absolute;
+  background-color: rgba(245, 158, 11, 0.9);
+  border-left: 4px solid #f59e0b;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  z-index: 10;
+  height: 36px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  pointer-events: auto;
+  /* Removed fixed bottom positioning - will be set via inline style */
 }
 
-.car-info {
+.spanning-reservation-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  z-index: 20;
+}
+
+.span-card-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.spanning-reservation-card .car-info {
   font-weight: 600;
   color: var(--text-primary, #e5e7eb);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.customer-info {
+.spanning-reservation-card .customer-info {
   color: var(--text-secondary, #9ca3af);
-  font-size: 0.7rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 0.8rem;
+  flex-shrink: 0;
 }
 
-.res-actions {
+.spanning-reservation-card .res-actions {
   display: flex;
-  gap: 3px;
-  margin-top: 2px;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
-.res-btn {
-  flex: 1;
-  padding: 3px;
+.spanning-reservation-card .res-btn {
+  flex: none;
+  padding: 4px 8px;
   border: 1px solid var(--border-color, #3a4050);
-  border-radius: 3px;
+  border-radius: 4px;
   background-color: transparent;
   color: var(--text-primary, #e5e7eb);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
-.res-btn:hover {
+.spanning-reservation-card .res-btn:hover {
   transform: scale(1.1);
 }
 
-.res-btn.accept {
+.spanning-reservation-card .res-btn.accept {
   border-color: #10b981;
   color: #10b981;
 }
 
-.res-btn.accept:hover {
+.spanning-reservation-card .res-btn.accept:hover {
   background-color: rgba(16, 185, 129, 0.2);
 }
 
-.res-btn.refuse {
+.spanning-reservation-card .res-btn.refuse {
   border-color: #ef4444;
   color: #ef4444;
 }
 
-.res-btn.refuse:hover {
+.spanning-reservation-card .res-btn.refuse:hover {
   background-color: rgba(239, 68, 68, 0.2);
 }
+
+/* Hide old reservation card styles */
+/* Old overlay card styles are unused in month view; keeping for reference */
 
 /* Hide old style elements */
 .res-header,
@@ -399,21 +460,27 @@
   display: none;
 }
 
+/* Outside current month days */
+.day-cell.outside-month {
+  opacity: 0.5;
+}
+
+/* Optimized stats sidebar to be more compact */
 .stats-sidebar {
   background-color: var(--bg-secondary, #1f2937);
   border: 1px solid var(--border-color, #3a4050);
   border-radius: 10px;
-  padding: 16px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   height: fit-content;
   max-height: 100%;
   overflow-y: auto;
 }
 
 .stats-sidebar h3 {
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--text-primary, #e5e7eb);
   margin: 0;
@@ -423,16 +490,16 @@
 .stat-card {
   background-color: var(--bg-primary, #1a1f2e);
   border: 1px solid var(--border-color, #3a4050);
-  padding: 12px;
+  padding: 10px;
   border-radius: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .stat-card .stat-label {
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   color: var(--text-secondary, #9ca3af);
   text-transform: uppercase;
   font-weight: 500;
@@ -440,7 +507,7 @@
 }
 
 .stat-card .stat-value {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 700;
   color: var(--accent-color, #60a5fa);
 }
@@ -468,13 +535,13 @@
 .list-header {
   display: grid;
   grid-template-columns: 1.5fr 1.2fr 1.2fr 0.8fr 0.9fr 1fr;
-  gap: 16px;
-  padding: 16px;
+  gap: 12px;
+  padding: 12px;
   background-color: var(--bg-primary, #1a1f2e);
   border-bottom: 2px solid var(--border-color, #3a4050);
   border-radius: 8px 8px 0 0;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   color: var(--text-secondary, #9ca3af);
 }
@@ -489,8 +556,8 @@
 .list-row {
   display: grid;
   grid-template-columns: 1.5fr 1.2fr 1.2fr 0.8fr 0.9fr 1fr;
-  gap: 16px;
-  padding: 16px;
+  gap: 12px;
+  padding: 12px;
   border-bottom: 1px solid var(--border-color, #3a4050);
   align-items: center;
   transition: all 0.2s ease;
@@ -507,15 +574,17 @@
 .col-car .car-name {
   font-weight: 600;
   color: var(--text-primary, #e5e7eb);
+  font-size: 0.9rem;
 }
 
 .col-customer .customer-name {
   color: var(--text-primary, #e5e7eb);
+  font-size: 0.9rem;
 }
 
 .col-dates .date-range {
   color: var(--text-secondary, #9ca3af);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
 .col-days .day-count {
@@ -524,15 +593,15 @@
   padding: 4px 8px;
   border-radius: 4px;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
 .status-badge {
   display: inline-block;
-  padding: 6px 12px;
+  padding: 5px 10px;
   border-radius: 20px;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   text-transform: capitalize;
 }
 
@@ -566,13 +635,13 @@
   background: none;
   border: 1px solid var(--border-color, #3a4050);
   color: var(--text-primary, #e5e7eb);
-  padding: 6px 10px;
+  padding: 5px 9px;
   border-radius: 4px;
   cursor: pointer;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   transition: all 0.2s ease;
-  min-width: 30px;
+  min-width: 28px;
 }
 
 .action-btn:hover {
@@ -668,10 +737,6 @@
     padding: 8px;
   }
 
-  .filter-panel {
-    max-height: 200px;
-  }
-
   .list-header,
   .list-row {
     grid-template-columns: 1.2fr 1fr 1fr 0.8fr 1fr;
@@ -684,7 +749,7 @@
 
 @media (max-width: 768px) {
   .reservations-container {
-    padding: 16px;
+    padding: 12px;
   }
 
   .header-top {
@@ -694,7 +759,7 @@
 
   .reservations-content {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 12px;
   }
 
   .calendar-grid {
@@ -702,8 +767,8 @@
   }
 
   .day-cell {
-    min-height: 70px;
-    padding: 4px;
+    min-height: 60px;
+    padding: 3px;
   }
 
   .reservation-card {

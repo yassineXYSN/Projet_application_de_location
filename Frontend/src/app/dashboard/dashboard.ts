@@ -123,23 +123,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
         });
       }),
       finalize(() => {
-        console.log('[Dashboard] Request finalized');
         this.loading.set(false);
-        console.log('[Dashboard] Loading set to false in finalize');
       })
     ).subscribe({
       next: (stats) => {
-        console.log('[Dashboard] Stats received:', stats);
         this.stats = stats;
         this.loading.set(false);
-        console.log('[Dashboard] Loading set to false in next callback');
       },
       error: (err) => {
-        console.error('[Dashboard] Subscribe error:', err);
         this.loading.set(false);
       },
       complete: () => {
-        console.log('[Dashboard] Observable completed');
       }
     });
 
@@ -166,7 +160,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     
     this.carsService.getSellerCars().pipe(
       catchError((error) => {
-        console.error('[Dashboard] Error loading fleet cars:', error);
         return of<Car[]>([]);
       }),
       finalize(() => {
@@ -175,7 +168,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (cars) => {
         this.fleetCars = cars;
-        console.log('[Dashboard] Loaded fleet cars:', cars.length);
       }
     });
   }
@@ -188,7 +180,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     
     this.dashboardService.getCurrentReservations().pipe(
       catchError((error) => {
-        console.error('[Dashboard] Error loading reservations:', error);
         return of<Reservation[]>([]);
       }),
       finalize(() => {
@@ -391,7 +382,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
           this.toastService.success(`Car ${newAvailability ? 'available' : 'unavailable'} for booking`);
         },
         error: (err) => {
-          console.error('Error updating car availability:', err);
           this.toastService.error('Failed to update car availability');
         }
       });
@@ -412,13 +402,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // Add seller_id to car data
     carData.seller_id = this.user.id || this.user._id;
 
-    console.log('[Dashboard] Submitting car data:', carData);
-
     // Call service to create car
     this.dashboardService.addCar(carData).pipe(
       catchError((error) => {
-        console.error('[Dashboard] Error adding car:', error);
-        console.error('[Dashboard] Error details:', JSON.stringify(error, null, 2));
         const errorMessage = error?.error?.detail || error?.message || error?.error?.message || 'Failed to add car. Please check all fields and try again.';
         this.toastService.error(errorMessage);
         // Reset submitting state in modal
@@ -432,18 +418,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
       next: (response) => {
         // Only handle success if we actually got a valid response
         if (response && response._id) {
-          console.log('[Dashboard] Car added successfully:', response);
           this.closeAddCarModal();
           this.loadDashboardData();
           this.loadFleetCars(); // Reload fleet cars
           this.toastService.success('Car added successfully!');
         } else if (response === null) {
           // Error was caught and handled - don't show success
-          console.log('[Dashboard] Error was handled, not showing success message');
           // Modal submitting state was already reset in catchError
         } else {
           // Unexpected response format
-          console.warn('[Dashboard] Unexpected response format:', response);
           if (this.addCarModal) {
             this.addCarModal.resetSubmitting();
           }
@@ -451,7 +434,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         // This should be caught by catchError, but just in case
-        console.error('[Dashboard] Unhandled error in subscribe:', error);
         this.toastService.error('An unexpected error occurred');
         if (this.addCarModal) {
           this.addCarModal.resetSubmitting();
