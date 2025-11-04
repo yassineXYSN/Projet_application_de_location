@@ -1,9 +1,10 @@
-import { Component, signal, Input, Output, EventEmitter } from '@angular/core';
+import { Component, signal, Input, Output, EventEmitter, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { ReservationsService } from '../../services/reservations.service';
 import { ToastService } from '../../services/toast.service';
 import { Reservation } from '../../services/dashboard.service';
+import { CarsService } from '../../services/cars.service';
 
 @Component({
   selector: 'app-reservations',
@@ -12,19 +13,29 @@ import { Reservation } from '../../services/dashboard.service';
   templateUrl: './reservations.html',
   styleUrl: './reservations.css'
 })
-export class ReservationsComponent {
+export class ReservationsComponent implements OnInit {
   @Input() reservations: Reservation[] = [];
   @Output() reservationsChanged = new EventEmitter<void>();
 
   calendarMonth = signal(new Date().getMonth());
   calendarYear = signal(new Date().getFullYear());
   weekdays = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  brandsMap: Map<string, string> = new Map();
 
   constructor(
     private auth: AuthService,
     private reservationsService: ReservationsService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private carsService: CarsService
   ) { }
+
+  ngOnInit(): void {
+    this.carsService.getBrands().subscribe(brands => {
+      for (const brand of brands) {
+        this.brandsMap.set(brand._id, brand.name);
+      }
+    });
+  }
 
   updateReservationStatus(reservationId: string, status: string) {
     this.reservationsService.updateReservationStatus(reservationId, status).subscribe(() => {
@@ -95,7 +106,6 @@ export class ReservationsComponent {
   }
 
   isObjectId(s: string): boolean {
-    // Basic check for 24-character hex string.
     return /^[0-9a-fA-F]{24}$/.test(s || '');
   }
 
@@ -106,7 +116,7 @@ export class ReservationsComponent {
 
     let brand = car.brand || '';
     if (this.isObjectId(brand)) {
-      brand = ''; // Do not display the brand if it's an ID
+      brand = this.brandsMap.get(brand) || ''; // Lookup brand name
     }
 
     const model = car.model || '';

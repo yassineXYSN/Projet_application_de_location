@@ -109,4 +109,11 @@ export class CarsService {
 
     return this.http.patch<Car>(`${this.API_BASE}/cars/${carId}/availability`, { is_available: isAvailable }, { headers });
   }
+
+  /**
+   * Get all brands
+   */
+  getBrands(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.API_BASE}/api/brands`);
+  }
 }
