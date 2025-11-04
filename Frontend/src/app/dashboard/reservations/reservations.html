@@ -80,9 +80,9 @@
       <!-- Calendar View -->
       <div class="calendar-view" *ngIf="viewMode() === 'calendar'">
         <div class="calendar-header">
-          <button class="nav-btn" (click)="prevMonth()">&larr;</button>
-          <h2>{{ getMonthLabel() }}</h2>
-          <button class="nav-btn" (click)="nextMonth()">&rarr;</button>
+          <button class="nav-btn" (click)="prevWeek()">&larr;</button>
+          <h2>{{ getWeekLabel() }}</h2>
+          <button class="nav-btn" (click)="nextWeek()">&rarr;</button>
         </div>
 
         <div class="calendar-grid">
@@ -90,10 +90,10 @@
           <!-- Simplified calendar day structure with basic reservation display -->
           <div 
             class="day-cell" 
-            *ngFor="let day of getCalendarDays()" 
-            [class.empty]="!day">
-            <div class="day-number" *ngIf="day">{{ day }}</div>
-            <div class="day-reservations" *ngIf="day">
+            *ngFor="let day of getWeekDays()"
+            [class.today]="isToday(day)"> 
+            <div class="day-number">{{ day.getDate() }}</div>
+            <div class="day-reservations">
               <div 
                 class="reservation-card"
                 *ngFor="let reservation of getReservationsForDay(day)"

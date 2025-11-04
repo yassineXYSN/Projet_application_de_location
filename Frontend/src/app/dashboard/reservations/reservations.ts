@@ -23,8 +23,7 @@ export class ReservationsComponent implements OnInit {
   viewMode = signal<"calendar" | "list">("calendar")
   searchQuery = signal("")
   statusFilter = signal<string | null>(null)
-  calendarMonth = signal(new Date().getMonth())
-  calendarYear = signal(new Date().getFullYear())
+  currentDate = signal(new Date())
   brandsMap = signal<Map<string, string>>(new Map())
   weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -85,55 +84,64 @@ export class ReservationsComponent implements OnInit {
     })
   }
 
-  getCalendarDays() {
-    const firstDay = new Date(this.calendarYear(), this.calendarMonth(), 1)
-    const lastDay = new Date(this.calendarYear(), this.calendarMonth() + 1, 0)
+  getWeekDays() {
+    const startOfWeek = new Date(this.currentDate())
+    startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay())
     const days = []
-    for (let i = 0; i < firstDay.getDay(); i++) {
-      days.push(null)
-    }
-    for (let i = 1; i <= lastDay.getDate(); i++) {
-      days.push(i)
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(startOfWeek)
+      day.setDate(day.getDate() + i)
+      days.push(day)
     }
     return days
   }
 
-  prevMonth() {
-    if (this.calendarMonth() === 0) {
-      this.calendarMonth.set(11)
-      this.calendarYear.set(this.calendarYear() - 1)
+  prevWeek() {
+    const newDate = new Date(this.currentDate())
+    newDate.setDate(newDate.getDate() - 7)
+    this.currentDate.set(newDate)
+  }
+
+  nextWeek() {
+    const newDate = new Date(this.currentDate())
+    newDate.setDate(newDate.getDate() + 7)
+    this.currentDate.set(newDate)
+  }
+
+  getWeekLabel() {
+    const weekDays = this.getWeekDays()
+    const start = weekDays[0]
+    const end = weekDays[6]
+    const startMonth = start.toLocaleString("default", { month: "short" })
+    const endMonth = end.toLocaleString("default", { month: "short" })
+
+    if (start.getMonth() === end.getMonth()) {
+      return `${startMonth} ${start.getDate()} - ${end.getDate()}, ${start.getFullYear()}`
     } else {
-      this.calendarMonth.set(this.calendarMonth() - 1)
+      return `${startMonth} ${start.getDate()} - ${endMonth} ${end.getDate()}, ${end.getFullYear()}`
     }
   }
 
-  nextMonth() {
-    if (this.calendarMonth() === 11) {
-      this.calendarMonth.set(0)
-      this.calendarYear.set(this.calendarYear() + 1)
-    } else {
-      this.calendarMonth.set(this.calendarMonth() + 1)
-    }
-  }
-
-  getMonthLabel() {
-    return new Date(this.calendarYear(), this.calendarMonth(), 1).toLocaleString("default", {
-      month: "long",
-      year: "numeric",
-    })
-  }
-
-  getReservationsForDay(day: number | null): Reservation[] {
+  getReservationsForDay(day: Date | null): Reservation[] {
     if (!day) return []
-    const date = new Date(this.calendarYear(), this.calendarMonth(), day)
+    const date = new Date(day)
+    date.setHours(0, 0, 0, 0)
     return this.reservations.filter((res) => {
       const startDate = new Date(res.start_date)
       const endDate = new Date(res.end_date)
       startDate.setHours(0, 0, 0, 0)
       endDate.setHours(0, 0, 0, 0)
-      date.setHours(0, 0, 0, 0)
       return date >= startDate && date <= endDate
     })
+  }
+
+  isToday(date: Date): boolean {
+    const today = new Date()
+    return (
+      date.getFullYear() === today.getFullYear() &&
+      date.getMonth() === today.getMonth() &&
+      date.getDate() === today.getDate()
+    )
   }
 
   getStatusClass(status: string): string {

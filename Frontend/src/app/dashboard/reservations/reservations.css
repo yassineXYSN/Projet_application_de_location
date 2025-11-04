@@ -276,16 +276,11 @@
   background-color: rgba(29, 53, 87, 0.3);
 }
 
-.day-cell.empty {
-  background-color: transparent;
-  border: none;
-  cursor: default;
+.day-cell.today {
+  background-color: rgba(29, 53, 87, 0.2);
 }
 
-.day-cell.empty:hover {
-  background-color: transparent;
-  border: none;
-}
+
 
 .day-number {
   font-weight: 600;
