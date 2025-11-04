@@ -114,6 +114,6 @@ export class CarsService {
    * Get all brands
    */
   getBrands(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.API_BASE}/api/brands`);
+    return this.http.get<any[]>(`${this.API_BASE}/brands`);
   }
 }

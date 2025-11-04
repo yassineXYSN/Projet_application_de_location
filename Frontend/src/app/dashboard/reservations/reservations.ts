@@ -20,7 +20,7 @@ export class ReservationsComponent implements OnInit {
   calendarMonth = signal(new Date().getMonth());
   calendarYear = signal(new Date().getFullYear());
   weekdays = ['Su','Mo','Tu','We','Th','Fr','Sa'];
-  brandsMap: Map<string, string> = new Map();
+  brandsMap = signal<Map<string, string>>(new Map());
 
   constructor(
     private auth: AuthService,
@@ -31,9 +31,11 @@ export class ReservationsComponent implements OnInit {
 
   ngOnInit(): void {
     this.carsService.getBrands().subscribe(brands => {
+      const newMap = new Map<string, string>();
       for (const brand of brands) {
-        this.brandsMap.set(brand._id, brand.name);
+        newMap.set(brand._id, brand.name);
       }
+      this.brandsMap.set(newMap);
     });
   }
 
@@ -116,7 +118,7 @@ export class ReservationsComponent implements OnInit {
 
     let brand = car.brand || '';
     if (this.isObjectId(brand)) {
-      brand = this.brandsMap.get(brand) || ''; // Lookup brand name
+      brand = this.brandsMap().get(brand) || ''; // Lookup brand name
     }
 
     const model = car.model || '';
