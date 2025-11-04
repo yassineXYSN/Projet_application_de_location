@@ -6,12 +6,14 @@ import { DashboardService, DashboardStats, Reservation } from '../services/dashb
 import { ToastService } from '../services/toast.service';
 import { CarsService, Car } from '../services/cars.service';
 import { AddCarModalComponent } from '../components/add-car-modal/add-car-modal';
+import { FleetManagementComponent } from './fleet-management/fleet-management';
+import { DashboardMainComponent } from './dashboard-main/dashboard-main';
 import { catchError, of, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, AddCarModalComponent],
+  imports: [CommonModule, AddCarModalComponent, FleetManagementComponent, DashboardMainComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
@@ -36,7 +38,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   
   // Add Car Modal
   showAddCarModal = signal(false);
-  @ViewChild(AddCarModalComponent) addCarModal?: AddCarModalComponent;
+  @ViewChild(AddCarModalComponent) addCarModal: any;
   
   // Fleet Management
   fleetCars: Car[] = [];
@@ -362,47 +364,37 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * View car details
    */
   viewCarDetails(carId: string): void {
-    this.router.navigate(['/car-detail', carId]);
+    // Navigate to car details page
+    this.router.navigate(['/car', carId]);
   }
 
   /**
    * Toggle car availability with optimistic UI update
    */
   toggleCarAvailability(car: Car): void {
-    if (!car || this.availabilityUpdatingIds.has(car._id)) return;
-
-    const previous = car.is_available;
-    // Optimistic UI
-    car.is_available = !previous;
+    if (this.availabilityUpdatingIds.has(car._id)) return;
+    
     this.availabilityUpdatingIds.add(car._id);
-
-    this.carsService.setCarAvailability(car._id, car.is_available).pipe(
-      catchError((error) => {
-        console.error('[Dashboard] Failed to update availability:', error);
-        // Revert on error
-        car.is_available = previous;
-        const msg = error?.error?.detail || 'Failed to update availability';
-        this.toastService.error(msg);
-        return of(null);
-      }),
-      finalize(() => {
-        this.availabilityUpdatingIds.delete(car._id);
-      })
-    ).subscribe((updated) => {
-      if (updated) {
-        this.toastService.success(`Car marked as ${car.is_available ? 'Available' : 'Unavailable'}`);
-        // Update stats locally without reload
-        try {
-          if (car.is_available) {
-            this.stats.available_cars = Math.max(0, (this.stats.available_cars || 0) + 1);
-          } else {
-            this.stats.available_cars = Math.max(0, (this.stats.available_cars || 0) - 1);
-          }
-        } catch {}
-      }
-    });
+    const newAvailability = !car.is_available;
+    
+    this.carsService.setCarAvailability(car._id, newAvailability)
+      .pipe(
+        finalize(() => {
+          this.availabilityUpdatingIds.delete(car._id);
+        })
+      )
+      .subscribe({
+        next: () => {
+          car.is_available = newAvailability;
+          this.toastService.success(`Car ${newAvailability ? 'available' : 'unavailable'} for booking`);
+        },
+        error: (err) => {
+          console.error('Error updating car availability:', err);
+          this.toastService.error('Failed to update car availability');
+        }
+      });
   }
-
+  
   /**
    * Handle car form submission from modal
    */

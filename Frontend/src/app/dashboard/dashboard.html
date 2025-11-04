@@ -82,116 +82,23 @@
 
           <!-- Dashboard Content -->
           <div *ngIf="!loading() && !error() && !showFleetManagement()">
-    <div class="welcome-section">
-                  <h2>Welcome back, {{ getFirstName() }}!</h2>
-                  <p class="subtitle">Manage your fleet, reservations, and business metrics all in one place.</p>
-    </div>
-
-    <div class="stats-grid">
-      <div class="stat-card">
-                      <div class="stat-icon">
-                          <i class="fas fa-car"></i>
-                      </div>
-        <div class="stat-content">
-                          <h3>{{ stats.total_cars }}</h3>
-          <p>Total Cars</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-                      <div class="stat-icon">
-                          <i class="fas fa-clipboard-list"></i>
-                      </div>
-        <div class="stat-content">
-                          <h3>{{ stats.active_reservations }}</h3>
-          <p>Active Reservations</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-                      <div class="stat-icon">
-                          <i class="fas fa-money-bill-wave"></i>
-                      </div>
-        <div class="stat-content">
-                          <h3>{{ formatCurrency(stats.total_income) }}</h3>
-          <p>Total Income</p>
-        </div>
-      </div>
-
-      <div class="stat-card">
-                      <div class="stat-icon">
-                          <i class="fas fa-check-circle"></i>
-                      </div>
-        <div class="stat-content">
-                          <h3>{{ stats.available_cars }}</h3>
-          <p>Available Cars</p>
-        </div>
-                  </div>
-              </div>
+              <app-dashboard-main 
+                  [stats]="stats" 
+                  [reservations]="reservations" 
+                  [reservationsLoading]="reservationsLoading()" 
+                  [firstName]="getFirstName()">
+              </app-dashboard-main>
           </div>
 
           <!-- Fleet Management Section -->
-          <div class="content-section fleet-section" *ngIf="!loading() && !error() && showFleetManagement()">
-              <div class="section-header">
-                  <h3><i class="fas fa-car-side"></i>Your Fleet</h3>
-                  <button class="btn-view-all" (click)="openAddCarModal()">
-                      <i class="fas fa-plus"></i>Add Car
-                  </button>
-              </div>
-              
-              <!-- Loading fleet cars -->
-              <div *ngIf="fleetLoading()" class="fleet-loading">
-                  <i class="fas fa-spinner fa-spin"></i>
-                  <p>Loading fleet cars...</p>
-              </div>
-              
-              <!-- Fleet grid -->
-              <div *ngIf="!fleetLoading() && fleetCars.length > 0" class="fleet-grid">
-                  <div class="fleet-card" *ngFor="let car of fleetCars">
-                      <div class="fleet-card-image">
-                          <img *ngIf="car.pictures && car.pictures.length > 0" 
-                               [src]="car.pictures[0]" 
-                               [alt]="car.brand + ' ' + car.model"
-                               onerror="this.src='/aboutus/CarFleet.jpg'">
-                          <div *ngIf="!car.pictures || car.pictures.length === 0" class="no-image">
-                              <i class="fas fa-car"></i>
-                          </div>
-                          <span class="availability-badge" [ngClass]="car.is_available ? 'available' : 'unavailable'">
-                              {{ car.is_available ? 'Available' : 'Unavailable' }}
-                          </span>
-                      </div>
-                      <div class="fleet-card-info">
-                          <h4>{{ car.brand }} {{ car.model }}</h4>
-                          <p class="car-year-color">{{ car.year }} • {{ car.color }}</p>
-                          <div class="car-specs">
-                              <span><i class="fas fa-cog"></i> {{ car.transmission | titlecase }}</span>
-                              <span><i class="fas fa-gas-pump"></i> {{ car.fuel_type | titlecase }}</span>
-                              <span><i class="fas fa-tag"></i> {{ car.category }}</span>
-                          </div>
-                          <div class="car-price">
-                              <span class="price-amount">{{ car.price_per_day }} TND</span>
-                              <span class="price-period">/day</span>
-                          </div>
-                      </div>
-                      <div class="fleet-card-actions">
-                          <button class="btn-action-small" (click)="viewCarDetails(car._id)">
-                              <i class="fas fa-eye"></i>View
-                          </button>
-                          <button class="btn-action-small" [class.disabled]="availabilityUpdatingIds.has(car._id)" (click)="toggleCarAvailability(car)">
-                              <i class="fas fa-ban"></i>{{ car.is_available ? 'Mark Unavailable' : 'Mark Available' }}
-                          </button>
-                      </div>
-                  </div>
-              </div>
-              
-              <!-- Empty state -->
-              <div *ngIf="!fleetLoading() && fleetCars.length === 0" class="empty-fleet">
-                  <i class="fas fa-car"></i>
-                  <p>No cars in your fleet yet</p>
-                  <button class="btn-primary" (click)="openAddCarModal()">
-                      <i class="fas fa-plus"></i>Add Your First Car
-                  </button>
-              </div>
+          <div *ngIf="!loading() && !error() && showFleetManagement()">
+              <app-fleet-management 
+                  [fleetCars]="fleetCars" 
+                  [fleetLoading]="fleetLoading" 
+                  (addCarRequest)="openAddCarModal()" 
+                  (viewCarDetailsRequest)="viewCarDetails($event)" 
+                  (toggleAvailabilityRequest)="toggleCarAvailability($event)">
+              </app-fleet-management>
           </div>
 
           <!-- Current Reserved Cars Section -->
