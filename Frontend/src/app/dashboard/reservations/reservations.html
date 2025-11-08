@@ -1,25 +1,7 @@
+<!-- Updated with futuristic glassmorphic header and layout from dashboard -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
 <div class="reservations-container">
-  <!-- Header -->
-  <div class="reservations-header">
-    <div class="header-top">
-      <div class="view-toggle">
-        <button 
-          class="toggle-btn" 
-          [class.active]="viewMode() === 'calendar'"
-          (click)="toggleViewMode('calendar')"
-          title="Calendar View">
-          Calendar
-        </button>
-        <button 
-          class="toggle-btn" 
-          [class.active]="viewMode() === 'list'"
-          (click)="toggleViewMode('list')"
-          title="List View">
-          List
-        </button>
-      </div>
-    </div>
-  </div>
 
   <!-- Content with Sidebar -->
   <div class="reservations-content">
@@ -33,12 +15,12 @@
       <!-- List View -->
       <div class="list-view" *ngIf="viewMode() === 'list'">
         <div class="list-header">
-          <div class="col-car">Car</div>
-          <div class="col-customer">Customer</div>
-          <div class="col-dates">Dates</div>
-          <div class="col-days">Days</div>
-          <div class="col-status">Status</div>
-          <div class="col-actions">Actions</div>
+          <div class="col-car"><i class="fas fa-car"></i>Car</div>
+          <div class="col-customer"><i class="fas fa-user"></i>Customer</div>
+          <div class="col-dates"><i class="fas fa-calendar-alt"></i>Dates</div>
+          <div class="col-days"><i class="fas fa-hourglass-end"></i>Days</div>
+          <div class="col-status"><i class="fas fa-badge-check"></i>Status</div>
+          <div class="col-actions"><i class="fas fa-sliders-h"></i>Actions</div>
         </div>
 
         <div class="list-body">
@@ -58,7 +40,7 @@
               <span class="day-count">{{ getDayCount(reservation.start_date, reservation.end_date) }} days</span>
             </div>
             <div class="col-status">
-              <span class="status-badge" [ngClass]="getStatusClass(reservation.status)">
+              <span class="status-badge" [ngClass]="'status-' + getStatusClass(reservation.status)">
                 {{ getStatusLabel(reservation.status) }}
               </span>
             </div>
@@ -68,57 +50,79 @@
                   class="action-btn detail"
                   (click)="openCarDetails.emit(reservation.car)"
                   title="Car Details">
-                  Car
+                  <i class="fas fa-car"></i>
                 </button>
                 <button 
                   class="action-btn detail"
                   (click)="openUserProfile.emit(reservation.customer)"
                   title="User Profile">
-                  User
+                  <i class="fas fa-user-circle"></i>
                 </button>
                 <button 
                   *ngIf="reservation.status === 'pending'"
                   class="action-btn confirm"
                   (click)="updateReservationStatus(reservation._id, 'confirmed')"
                   title="Accept reservation">
-                  Accept
+                  <i class="fas fa-check"></i>
                 </button>
                 <button 
                   *ngIf="reservation.status === 'pending'"
                   class="action-btn refuse"
                   (click)="updateReservationStatus(reservation._id, 'canceled')"
                   title="Refuse reservation">
-                  Refuse
+                  <i class="fas fa-times"></i>
                 </button>
               </div>
             </div>
           </div>
 
           <div class="empty-state" *ngIf="filteredReservations().length === 0">
+            <i class="fas fa-inbox"></i>
             <p>No reservations found</p>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Statistics Sidebar -->
-    <div class="stats-sidebar" *ngIf="statsData()">
-      <h3>Statistics</h3>
-      <div class="stat-card">
-        <div class="stat-label">Total</div>
-        <div class="stat-value">{{ statsData().total }}</div>
+    <!-- Right column for toggle and stats -->
+    <div class="right-sidebar">
+      <div class="view-toggle">
+        <button 
+          class="toggle-btn" 
+          [class.active]="viewMode() === 'calendar'"
+          (click)="toggleViewMode('calendar')"
+          title="Calendar View">
+          <i class="fas fa-calendar-grid"></i>
+          Calendar
+        </button>
+        <button 
+          class="toggle-btn" 
+          [class.active]="viewMode() === 'list'"
+          (click)="toggleViewMode('list')"
+          title="List View">
+          <i class="fas fa-list"></i>
+          List
+        </button>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Pending</div>
-        <div class="stat-value pending">{{ statsData().pending }}</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Confirmed</div>
-        <div class="stat-value confirmed">{{ statsData().confirmed }}</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Canceled</div>
-        <div class="stat-value canceled">{{ statsData().canceled }}</div>
+      <!-- Statistics Sidebar with futuristic cards -->
+      <div class="stats-sidebar" *ngIf="statsData()">
+        <h3><i class="fas fa-chart-bar"></i>Statistics</h3>
+        <div class="stat-card">
+          <div class="stat-label">Total</div>
+          <div class="stat-value">{{ statsData().total }}</div>
+        </div>
+        <div class="stat-card pending">
+          <div class="stat-label">Pending</div>
+          <div class="stat-value pending-value">{{ statsData().pending }}</div>
+        </div>
+        <div class="stat-card confirmed">
+          <div class="stat-label">Confirmed</div>
+          <div class="stat-value confirmed-value">{{ statsData().confirmed }}</div>
+        </div>
+        <div class="stat-card canceled">
+          <div class="stat-label">Canceled</div>
+          <div class="stat-value canceled-value">{{ statsData().canceled }}</div>
+        </div>
       </div>
     </div>
   </div>
