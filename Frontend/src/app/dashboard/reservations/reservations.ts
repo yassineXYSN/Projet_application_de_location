@@ -1,19 +1,23 @@
-import { Component, signal, Input, Output, EventEmitter,  OnInit, computed } from "@angular/core"
+import { Component, signal, Input, Output, EventEmitter, OnInit, computed, ViewChild, AfterViewInit } from "@angular/core"
 import { CommonModule } from "@angular/common"
-import  { AuthService } from "../../services/auth.service"
-import  { ReservationsService } from "../../services/reservations.service"
-import  { ToastService } from "../../services/toast.service"
+import { AuthService } from "../../services/auth.service"
+import { ReservationsService } from "../../services/reservations.service"
+import { ToastService } from "../../services/toast.service"
 import type { Reservation } from "../../services/dashboard.service"
-import  { CarsService } from "../../services/cars.service"
+import { CarsService } from "../../services/cars.service"
+import { FullCalendarModule } from '@fullcalendar/angular'
+import { CalendarOptions, EventInput, EventClickArg } from '@fullcalendar/core'
+import dayGridPlugin from '@fullcalendar/daygrid'
+import interactionPlugin from '@fullcalendar/interaction'
 
 @Component({
   selector: "app-reservations",
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FullCalendarModule],
   templateUrl: "./reservations.html",
   styleUrls: ["./reservations.css"],
 })
-export class ReservationsComponent implements OnInit {
+export class ReservationsComponent implements OnInit, AfterViewInit {
   @Input() reservations: Reservation[] = []
   @Output() reservationsChanged = new EventEmitter<void>()
   @Output() openCarDetails = new EventEmitter<any>()
@@ -21,12 +25,32 @@ export class ReservationsComponent implements OnInit {
 
   // View State
   viewMode = signal<"calendar" | "list">("calendar")
-  currentDate = signal(new Date())
   brandsMap = signal<Map<string, string>>(new Map())
-  weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
-  // Expose global Math to the template so expressions like Math.floor(...) type-check
-  readonly Math = Math
+  // FullCalendar configuration
+  calendarOptions = signal<CalendarOptions>({
+    plugins: [dayGridPlugin, interactionPlugin],
+    initialView: 'dayGridMonth',
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,dayGridWeek'
+    },
+    events: [],
+    eventClick: this.handleEventClick.bind(this),
+    height: 'auto',
+    contentHeight: 'auto',
+    aspectRatio: 1.8,
+    eventDisplay: 'block',
+    displayEventTime: false,
+    eventClassNames: (arg) => {
+      const reservation = this.reservations.find(r => r._id === arg.event.id)
+      if (reservation) {
+        return ['fc-event-' + reservation.status]
+      }
+      return []
+    }
+  })
 
   // Computed statistics
   statsData = computed(() => {
@@ -58,78 +82,86 @@ export class ReservationsComponent implements OnInit {
         newMap.set(brand._id, brand.name)
       }
       this.brandsMap.set(newMap)
+      this.updateCalendarEvents()
     })
+  }
+
+  ngAfterViewInit(): void {
+    this.updateCalendarEvents()
+  }
+
+  ngOnChanges(): void {
+    this.updateCalendarEvents()
+  }
+
+  updateCalendarEvents(): void {
+    const events: EventInput[] = this.reservations
+      .filter(res => res.status === 'confirmed')
+      .map(res => ({
+        id: res._id,
+        title: this.getCarDisplay(res.car) + ' - ' + (res.customer?.name || 'N/A'),
+        start: res.start_date,
+        end: this.getEndDateForCalendar(res.end_date),
+        backgroundColor: this.getEventColor(res.status),
+        borderColor: this.getEventBorderColor(res.status),
+        extendedProps: {
+          reservation: res
+        }
+      }))
+
+    this.calendarOptions.update(options => ({
+      ...options,
+      events: events
+    }))
+  }
+
+  getEndDateForCalendar(endDate: string): string {
+    // FullCalendar uses exclusive end dates, so add one day
+    const date = new Date(endDate)
+    date.setDate(date.getDate() + 1)
+    return date.toISOString().split('T')[0]
+  }
+
+  getEventColor(status: string): string {
+    switch (status) {
+      case 'confirmed':
+        return 'rgba(16, 185, 129, 0.15)'
+      case 'pending':
+        return 'rgba(245, 158, 11, 0.15)'
+      case 'canceled':
+        return 'rgba(239, 68, 68, 0.15)'
+      default:
+        return 'rgba(96, 165, 250, 0.15)'
+    }
+  }
+
+  getEventBorderColor(status: string): string {
+    switch (status) {
+      case 'confirmed':
+        return '#10b981'
+      case 'pending':
+        return '#f59e0b'
+      case 'canceled':
+        return '#ef4444'
+      default:
+        return '#60a5fa'
+    }
+  }
+
+  handleEventClick(arg: EventClickArg): void {
+    const reservation = arg.event.extendedProps['reservation'] as Reservation
+    if (reservation) {
+      // You can add custom logic here, like opening a modal with reservation details
+      this.toastService.success(`Clicked on reservation: ${this.getCarDisplay(reservation.car)}`)
+    }
   }
 
   updateReservationStatus(reservationId: string, status: string) {
     this.reservationsService.updateReservationStatus(reservationId, status).subscribe(() => {
       this.reservationsChanged.emit()
       this.toastService.success(`Reservation ${status}`)
+      this.updateCalendarEvents()
     })
-  }
-
-  getMonthDays(): Date[] {
-    const base = new Date(this.currentDate())
-    const year = base.getFullYear()
-    const month = base.getMonth()
-    const firstOfMonth = new Date(year, month, 1)
-    const startOffset = firstOfMonth.getDay() // 0=Sun..6=Sat
-    const gridStart = new Date(year, month, 1 - startOffset)
-    const days: Date[] = []
-    for (let i = 0; i < 42; i++) {
-      const d = new Date(gridStart)
-      d.setDate(gridStart.getDate() + i)
-      days.push(d)
-    }
-    return days
-  }
-
-  prevMonth() {
-    const d = new Date(this.currentDate())
-    d.setMonth(d.getMonth() - 1)
-    this.currentDate.set(d)
-  }
-
-  nextMonth() {
-    const d = new Date(this.currentDate())
-    d.setMonth(d.getMonth() + 1)
-    this.currentDate.set(d)
-  }
-
-  getMonthLabel(): string {
-    const d = new Date(this.currentDate())
-    const month = d.toLocaleString("default", { month: "long" })
-    const year = d.getFullYear()
-    return `${month} ${year}`
-  }
-
-  getReservationsForDay(day: Date | null): Reservation[] {
-    if (!day) return []
-    const date = new Date(day)
-    date.setHours(0, 0, 0, 0)
-    // Only return reservations with status 'confirmed' for calendar use
-    return this.reservations.filter((res) => {
-      if (!res || res.status !== "confirmed") return false
-      const startDate = new Date(res.start_date)
-      const endDate = new Date(res.end_date)
-      startDate.setHours(0, 0, 0, 0)
-      endDate.setHours(0, 0, 0, 0)
-      return date >= startDate && date <= endDate
-    })
-  }
-
-  isToday(date: Date): boolean {
-    const today = new Date()
-    return (
-      date.getFullYear() === today.getFullYear() &&
-      date.getMonth() === today.getMonth() &&
-      date.getDate() === today.getDate()
-    )
-  }
-
-  isOutsideCurrentMonth(date: Date): boolean {
-    const base = new Date(this.currentDate())
-    return date.getMonth() !== base.getMonth() || date.getFullYear() !== base.getFullYear()
   }
 
   getStatusClass(status: string): string {

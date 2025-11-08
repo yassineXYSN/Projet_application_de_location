@@ -1,12 +1,53 @@
-/* Updated header styling with custom car rental brand colors */
+/* ============================================================================
+   🎨 IKRI.TN HEADER - Brand-aligned, modern, and clean.
+   ============================================================================ */
+
+/* Header with glassmorphism effect */
 .header {
-  background-color: #1d3557; /* Mediterranean Blue */
-  color: #f7f7f7; /* Off White */
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px) saturate(150%);
+  color: var(--text-primary);
   padding: 1rem 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5), inset 0 -1px 0 var(--glass-border);
   position: sticky;
   top: 0;
   z-index: 100;
+  border-bottom: 1px solid var(--glass-border);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Animated glowing background effect (subtler) */
+.header-glow {
+  position: absolute;
+  top: 0;
+  left: -50%;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(104, 194, 217, 0.08), transparent);
+  animation: headerGlowSweep 8s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes headerGlowSweep {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(50%); }
+}
+
+/* Scanning line at bottom using brand colors */
+.header-scan-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--brand-red), transparent);
+  animation: scanLine 4s linear infinite;
+}
+
+@keyframes scanLine {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
 
 .header .container {
@@ -16,36 +57,77 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  position: relative;
+  z-index: 2;
 }
 
+/* Logo with glowing ring effect */
 .logo a {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 1rem;
   text-decoration: none;
-  transition: opacity 0.3s ease;
+  transition: all 0.3s ease;
 }
 
 .logo a:hover {
-  opacity: 0.8;
+  transform: translateY(-2px);
+}
+
+.logo-icon-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .logo-image {
-  height: 45px;
+  height: 50px;
   width: auto;
   object-fit: contain;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(var(--glow-cyan));
+  transition: all 0.3s ease;
+}
+
+.logo a:hover .logo-image {
+  filter: drop-shadow(0 0 20px var(--accent-cyan));
+}
+
+/* Rotating glow ring behind logo */
+.logo-glow-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--accent-cyan), var(--brand-red), var(--accent-cyan));
+  opacity: 0.3;
+  animation: rotateLogo 4s linear infinite;
+  filter: blur(8px);
+}
+
+@keyframes rotateLogo {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .logo-text {
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: #f7f7f7; /* Off White */
+  font-size: 1.9rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--brand-red));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 1px;
+  text-shadow: var(--glow-red);
+  filter: drop-shadow(var(--glow-cyan));
 }
 
+/* Navigation */
 .nav ul {
   list-style: none;
   display: flex;
-  gap: 2rem;
+  gap: 2.5rem;
   margin: 0;
   padding: 0;
   align-items: center;
@@ -55,85 +137,125 @@
   display: inline;
 }
 
-/* Ensure auth buttons container uses flex despite .nav li inline rule */
 .nav li.auth-buttons {
   display: flex !important;
   align-items: center;
 }
 
-.nav a {
-  color: #f7f7f7; /* Off White */
+/* Navigation links */
+.nav-link {
+  color: var(--text-secondary);
   text-decoration: none;
-  font-weight: 500;
-  transition: color 0.3s ease;
+  font-weight: 600;
+  transition: all 0.3s ease;
   position: relative;
+  padding: 0.5rem 0;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-size: 0.9rem;
 }
 
-.nav a:hover {
-  color: #a8dadc; /* Mint Green */
-}
-
-.nav a::after {
+.nav-link::before {
   content: "";
   position: absolute;
-  bottom: -4px;
+  bottom: 0;
   left: 0;
   width: 0;
   height: 2px;
-  background-color: #e63946; /* Primary Red */
+  background: linear-gradient(90deg, var(--accent-cyan), var(--brand-red));
   transition: width 0.3s ease;
+  box-shadow: var(--glow-cyan);
 }
 
-.nav a:hover::after {
+.nav-link:hover {
+  color: var(--text-primary);
+  text-shadow: 0 0 8px var(--accent-cyan);
+}
+
+.nav-link:hover::before {
   width: 100%;
 }
 
-/* Auth buttons with primary red and off-white styling */
+/* Auth buttons with brand colors */
 .auth-buttons {
   display: flex;
-  gap: 3rem !important; /* farther apart */
+  gap: 1.5rem !important;
   align-items: center;
-  margin-left: 2.5rem !important; /* more space from navigation */
+  margin-left: 2rem !important;
 }
 
 .btn-login,
 .btn-signup {
-  padding: 0.45rem 0.9rem !important; /* smaller buttons */
-  border-radius: 6px;
+  padding: 0.6rem 1.5rem !important;
+  border-radius: 50px;
   transition: all 0.3s ease;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
   text-decoration: none;
   display: inline-block;
-  font-size: 0.9rem; /* smaller text */
+  font-size: 0.9rem;
   white-space: nowrap;
-  min-width: 84px; /* smaller min width */
   text-align: center;
+  position: relative;
+  overflow: hidden;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
+.btn-login span,
+.btn-signup span {
+  position: relative;
+  z-index: 2;
+}
+
+/* Login button (subtle dark blue) */
 .btn-login {
-  background-color: #e63946; /* Primary Red */
-  color: #f7f7f7; /* Off White */
+  background: var(--accent-dark-blue);
+  color: var(--text-primary);
+  box-shadow: var(--glow-cyan);
+  border: 2px solid var(--accent-dark-blue);
 }
 
 .btn-login:hover {
-  background-color: #d62828;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(230, 57, 70, 0.3);
+  transform: translateY(-3px);
+  box-shadow: 0 0 25px var(--accent-cyan);
+  background: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  color: var(--background-primary);
 }
 
+/* Signup button (brand red) */
 .btn-signup {
-  background-color: transparent;
-  border: 2px solid #a8dadc; /* Mint Green */
-  color: #a8dadc;
+  background: transparent;
+  border: 2px solid var(--brand-red);
+  color: var(--brand-red);
+  box-shadow: var(--glow-red);
 }
 
 .btn-signup:hover {
-  background-color: #a8dadc;
-  color: #1d3557; /* Mediterranean Blue */
-  transform: translateY(-2px);
+  background: var(--brand-red);
+  color: white;
+  transform: translateY(-3px);
+  box-shadow: 0 0 25px var(--brand-red);
 }
 
-/* User menu with Mediterranean Blue background and proper contrast */
+/* Button glow effect */
+.btn-glow {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  transform: rotate(45deg);
+  transition: all 0.5s ease;
+}
+
+.btn-login:hover .btn-glow,
+.btn-signup:hover .btn-glow {
+  left: 100%;
+}
+
+/* User menu */
 .user-menu {
   position: relative;
 }
@@ -141,70 +263,109 @@
 .user-button {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
   cursor: pointer;
   padding: 0.5rem 1rem;
-  border-radius: 6px;
-  transition: background-color 0.3s ease;
+  border-radius: 50px;
+  transition: all 0.3s ease;
+  background: rgba(104, 194, 217, 0.05);
+  border: 1px solid var(--glass-border);
 }
 
 .user-button:hover {
-  background-color: rgba(255, 255, 255, 0.1);
+  background: rgba(104, 194, 217, 0.1);
+  box-shadow: var(--glow-cyan);
+  border-color: var(--accent-cyan);
 }
 
+/* User avatar with brand gradient */
 .user-avatar {
-  width: 35px;
-  height: 35px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #e63946 0%, #a8dadc 100%); /* Red to Mint gradient */
+  background: linear-gradient(135deg, var(--accent-cyan), var(--brand-red));
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: #f7f7f7;
+  font-weight: 700;
+  font-size: 1rem;
+  color: white;
+  position: relative;
+  box-shadow: var(--glow-cyan);
+  transition: all 0.3s ease;
 }
 
 .user-avatar.large {
-  width: 50px;
-  height: 50px;
-  font-size: 1.3rem;
+  width: 55px;
+  height: 55px;
+  font-size: 1.4rem;
+}
+
+.user-button:hover .user-avatar {
+  transform: scale(1.1);
+  box-shadow: 0 0 25px var(--accent-cyan);
+}
+
+/* Pulsing glow behind avatar */
+.avatar-glow {
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(104, 194, 217, 0.4) 0%, transparent 70%);
+  animation: avatarPulse 2s ease-in-out infinite;
+}
+
+@keyframes avatarPulse {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.3); opacity: 0.8; }
+}
+
+.user-avatar span {
+  position: relative;
+  z-index: 2;
 }
 
 .user-name {
-  font-weight: 500;
+  font-weight: 600;
   max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #f7f7f7;
-}
-
-.dropdown-menu .user-name {
-  color: #000 !important; /* Black for maximum visibility */
-  max-width: none;
-  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .dropdown-arrow {
-  font-size: 0.8rem;
-  opacity: 0.7;
+  font-size: 0.7rem;
+  opacity: 0.8;
   transition: transform 0.3s ease;
+  color: var(--accent-cyan);
 }
 
+/* Glassmorphic dropdown menu */
 .dropdown-menu {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 15px);
   right: 0;
-  background: #f7f7f7; /* Off White */
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-  min-width: 250px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 15px;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.6), var(--glow-cyan), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  min-width: 280px;
   opacity: 0;
   visibility: hidden;
   transform: translateY(-10px);
   transition: all 0.3s ease;
   z-index: 1000;
+  border: 1px solid var(--glass-border);
+  overflow: hidden;
+}
+
+.dropdown-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.05), rgba(217, 42, 42, 0.05));
+  pointer-events: none;
 }
 
 .dropdown-menu.show {
@@ -214,47 +375,69 @@
 }
 
 .dropdown-header {
-  padding: 1.5rem;
+  padding: 1.75rem;
   display: flex;
   gap: 1rem;
-  border-bottom: 2px solid #e63946; /* Primary Red */
+  border-bottom: 1px solid var(--glass-border);
+  position: relative;
+  background: rgba(104, 194, 217, 0.05);
 }
 
 .user-info .user-name {
-  color: #000 !important; /* Black for maximum visibility */
+  color: var(--text-primary);
   font-weight: 700;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.3rem;
+  font-size: 1.1rem;
 }
 
 .user-info .user-email {
-  color: #444 !important;
+  color: var(--text-secondary);
   font-size: 0.9rem;
   font-weight: 500;
 }
 
 .dropdown-divider {
   height: 1px;
-  background-color: #e0e0e0;
+  background: linear-gradient(90deg, transparent, rgba(104, 194, 217, 0.2), transparent);
   margin: 0.5rem 0;
 }
 
+/* Dropdown items with hover glow */
 .dropdown-item {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
-  padding: 0.8rem 1.5rem;
-  color: #000 !important; /* Black for maximum visibility */
+  gap: 1rem;
+  padding: 1rem 1.75rem;
+  color: var(--text-primary);
   text-decoration: none;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
   cursor: pointer;
   font-weight: 600;
   background-color: transparent;
+  position: relative;
+  overflow: hidden;
+}
+
+.dropdown-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent-cyan), transparent);
+  transition: width 0.3s ease;
 }
 
 .dropdown-item:hover {
-  background-color: #f0f0f0;
-  color: #e63946; /* Primary Red */
-  padding-left: 1.8rem;
+  background: rgba(104, 194, 217, 0.1);
+  color: var(--accent-cyan);
+  padding-left: 2rem;
+  text-shadow: 0 0 10px var(--accent-cyan);
+}
+
+.dropdown-item:hover::before {
+  width: 4px;
 }
 
 .dropdown-item span {
@@ -262,39 +445,47 @@
 }
 
 .dropdown-item.logout {
-  color: #e63946; /* Primary Red */
+  color: var(--brand-red);
 }
 
 .dropdown-item.logout:hover {
-  background-color: rgba(230, 57, 70, 0.1);
+  background: rgba(217, 42, 42, 0.1);
+  color: var(--brand-red);
+  text-shadow: 0 0 10px var(--brand-red);
 }
 
-/* Responsive Design */
+.dropdown-item.logout:hover::before {
+  background: linear-gradient(90deg, var(--brand-red), transparent);
+}
+
+/* ============================================================================
+   📱 RESPONSIVE DESIGN
+   ============================================================================ */
 @media (max-width: 768px) {
   .header .container {
     padding: 0 1rem;
   }
 
   .logo-image {
-    height: 35px;
+    height: 40px;
   }
 
   .logo-text {
-    font-size: 1.4rem;
+    font-size: 1.5rem;
   }
 
   .nav ul {
-    gap: 1rem;
+    gap: 1.5rem;
   }
 
-  .nav a {
-    font-size: 0.9rem;
+  .nav-link {
+    font-size: 0.85rem;
   }
 
   .btn-login,
   .btn-signup {
-    padding: 0.5rem 1rem;
-    font-size: 0.9rem;
+    padding: 0.5rem 1rem !important;
+    font-size: 0.85rem;
   }
 
   .user-name {
@@ -302,6 +493,17 @@
   }
 
   .dropdown-menu {
-    right: -50px;
+    right: -20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .nav ul {
+    gap: 1rem;
+  }
+
+  .auth-buttons {
+    gap: 1rem !important;
+    margin-left: 1rem !important;
   }
 }

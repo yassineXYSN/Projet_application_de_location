@@ -1,25 +1,25 @@
-import { Component, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
-import { AuthService } from '../../services/auth.service';
+import { Component, type OnInit } from "@angular/core"
+import { RouterLink } from "@angular/router"
+import { CommonModule } from "@angular/common"
+import { AuthService } from "../../services/auth.service"
 
 interface User {
-  id: string;
-  name: string;
-  email: string;
-  avatar?: string;
+  id: string
+  name: string
+  email: string
+  avatar?: string
 }
 
 @Component({
-  selector: 'app-header',
+  selector: "app-header",
   standalone: true,
   imports: [RouterLink, CommonModule],
-  templateUrl: './header.html',
-  styleUrl: './header.css',
+  templateUrl: "./header.html",
+  styleUrl: "./header.css",
 })
 export class Header implements OnInit {
   // Use global auth service
-  showDropdown = false;
+  showDropdown = false
 
   constructor(public auth: AuthService) {}
 
@@ -31,10 +31,14 @@ export class Header implements OnInit {
   // Legacy method removed; global service handles auth
 
   toggleDropdown() {
-    this.showDropdown = !this.showDropdown;
+    this.showDropdown = !this.showDropdown
   }
 
   logout() {
-    this.auth.logout().subscribe({ complete: () => { this.showDropdown = false; } });
+    this.auth.logout().subscribe({
+      complete: () => {
+        this.showDropdown = false
+      },
+    })
   }
 }

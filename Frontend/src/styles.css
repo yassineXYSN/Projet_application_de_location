@@ -1,43 +1,72 @@
-/* You can add global styles to this file, and also import other style files */
+/* ============================================================================
+   🎨 IKRI.TN - GLOBAL BRAND THEME
+   ============================================================================
+   Inspired by the logo and Tunisian identity. A modern, professional, and
+   cohesive color palette for a premium user experience.
+   ============================================================================ */
 
-/* Global color variables */
+/* 1. Global Color Variables - IkriTN Brand Palette */
 :root {
-  --primary-red: #e63946;
-  --off-white: #f7f7f7;
-  --med-blue: #1d3557;
-  --dark-gray: #2b2d42;
-  --mint-green: #a8dadc;
-  --tunisia-red: #e70013;
-  --tunisia-green: #008000;
+  /* Brand & Accent Colors (from logo) */
+  --brand-red: #D92A2A;       /* Vibrant red from logo/Tunisian flag */
+  --accent-cyan: #68C2D9;      /* Light blue from logo */
+  --accent-dark-blue: #2E4D60; /* Dark blue from logo */
+
+  /* Backgrounds & Panels */
+  --background-primary: #121212;   /* A deep, neutral dark for focus */
+  --background-secondary: #1E1E1E; /* Slightly lighter for panels and cards */
+  --glass-bg: rgba(30, 30, 30, 0.75);
+  --glass-border: rgba(255, 255, 255, 0.1);
+
+  /* Text Colors */
+  --text-primary: #EAEAEA;     /* Clean, readable off-white */
+  --text-secondary: #A0A0A0;   /* Muted gray for secondary info */
+
+  /* Glows & Shadows (subtle and brand-aligned) */
+  --glow-cyan: 0 0 15px rgba(104, 194, 217, 0.4);
+  --glow-red: 0 0 20px rgba(217, 42, 42, 0.3);
 }
 
+/* 2. Global Resets and Base Styles */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+/* 3. Body Styles for Dark Theme */
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  color: #333;
-  background-color: #fff;
+  background: var(--background-primary);
+  color: var(--text-primary);
   line-height: 1.6;
 }
 
+/* 4. Headings */
 h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
   line-height: 1.2;
+  color: var(--text-primary);
 }
 
+/* 5. Links */
 a {
-  color: inherit;
+  color: var(--accent-cyan);
   text-decoration: none;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
 }
 
+a:hover {
+  color: #fff;
+  text-shadow: 0 0 10px var(--glow-cyan);
+}
+
+/* 6. Buttons */
 button {
   font-family: inherit;
 }
 
+/* 7. Global Container */
 .container {
   max-width: 1200px;
   margin: 0 auto;

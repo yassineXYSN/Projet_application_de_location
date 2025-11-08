@@ -3,8 +3,8 @@
         <div class="card">
             <div class="header">
                 <div class="badge" [class.success]="status==='success'" [class.error]="status==='error'">
-                    <span *ngIf="status==='success'">✅</span>
-                    <span *ngIf="status==='error'">❌</span>
+                    <span *ngIf="status==='success'">✓</span>
+                    <span *ngIf="status==='error'">✕</span>
                     <span *ngIf="status!=='success' && status!=='error'">📧</span>
                 </div>
                 <h1>Verify your email</h1>
@@ -29,6 +29,4 @@
             </div>
         </div>
     </section>
-  </main>
-
-
+</main>

@@ -10,7 +10,7 @@ import { AuthService } from './services/auth.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, Header, Footer, ToastComponent, CommonModule],
+  imports: [RouterOutlet, Footer, Header, ToastComponent, CommonModule],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })

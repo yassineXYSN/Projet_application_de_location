@@ -25,45 +25,9 @@
   <div class="reservations-content">
     <!-- Main Content: Calendar or List View -->
     <div class="main-content">
-      <!-- Calendar View -->
+      <!-- Calendar View with FullCalendar -->
       <div class="calendar-view" *ngIf="viewMode() === 'calendar'">
-        <div class="calendar-header">
-          <button class="nav-btn" (click)="prevMonth()">&larr;</button>
-          <h2>{{ getMonthLabel() }}</h2>
-          <button class="nav-btn" (click)="nextMonth()">&rarr;</button>
-        </div>
-
-        <!-- Month calendar grid with per-day reservation chips -->
-        <div class="calendar-grid-wrapper">
-          <div class="calendar-grid">
-            <div class="weekday" *ngFor="let weekday of weekdays">{{ weekday }}</div>
-
-            <!-- Day cells with visible confirmed reservations -->
-            <div 
-              class="day-cell" 
-              *ngFor="let day of getMonthDays()"
-              [class.today]="isToday(day)"
-              [class.outside-month]="isOutsideCurrentMonth(day)"> 
-              <div class="day-number">{{ day.getDate() }}</div>
-
-              <div class="day-reservations">
-                <div 
-                  class="reservation-pill confirmed"
-                  *ngFor="let res of (getReservationsForDay(day) | slice:0:3)"
-                  [title]="getCarDisplay(res.car) + ' — ' + (res.customer?.name || 'N/A') + ' | ' + formatDateRange(res.start_date, res.end_date)">
-                  <span class="pill-car">{{ getCarDisplay(res.car) }}</span>
-                  <span class="pill-sep">•</span>
-                  <span class="pill-customer">{{ res.customer?.name || 'N/A' }}</span>
-                </div>
-                <div 
-                  class="more-indicator" 
-                  *ngIf="getReservationsForDay(day).length > 3">
-                  +{{ getReservationsForDay(day).length - 3 }} more
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <full-calendar [options]="calendarOptions()"></full-calendar>
       </div>
 
       <!-- List View -->

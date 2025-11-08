@@ -1,37 +1,64 @@
-/* Color Variables */
-:root {
-  --primary-red: #e63946;
-  --off-white: #f7f7f7;
-  --med-blue: #1d3557;
-  --dark-gray: #2b2d42;
-  --mint-green: #a8dadc;
-  --tunisia-red: #e70013;
-  --tunisia-green: #008000;
+/* ============================================================================
+   🎨 IKRI.TN ABOUT PAGE - Brand-aligned, modern, and clean.
+   ============================================================================ */
+
+* {
+  box-sizing: border-box;
 }
 
 .about {
   min-height: calc(100vh - 300px);
+  background: linear-gradient(to bottom, var(--background-primary), var(--background-secondary));
+  color: var(--text-primary);
 }
 
-/* Hero Section */
+/* ============================================================================
+   🌌 HERO SECTION - Animated grid background with glowing title
+   ============================================================================ */
 .hero {
-  background: linear-gradient(135deg, #1d3557 0%, #0f1f2e 100%);
-  color: white !important;
-  padding: 8rem 2rem;
+  background: linear-gradient(135deg, var(--background-primary) 0%, var(--background-secondary) 50%, var(--background-primary) 100%);
+  color: var(--text-primary);
+  padding: 10rem 2rem 8rem;
   text-align: center;
   position: relative;
   overflow: hidden;
+  border-bottom: 2px solid var(--accent-cyan);
 }
 
-.hero::before {
-  content: "";
+.hero-background-grid {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20" viewBox="0 0 100 20"><rect width="100" height="10" fill="%23e70013"/><rect y="10" width="100" height="10" fill="white"/></svg>') repeat-x bottom;
-  opacity: 0.1;
+  background-image: linear-gradient(rgba(104, 194, 217, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(104, 194, 217, 0.08) 1px, transparent 1px);
+  background-size: 50px 50px;
+  animation: gridScroll 20s linear infinite;
+  opacity: 0.3;
+}
+
+@keyframes gridScroll {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(50px); }
+}
+
+.hero-glow-orb {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(104, 194, 217, 0.15) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: pulse 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+  50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.5; }
 }
 
 .hero-content {
@@ -39,89 +66,161 @@
   z-index: 2;
 }
 
-.hero-content h1 {
-  font-size: 3.5rem;
-  margin-bottom: 1rem;
-  font-weight: 700;
-  letter-spacing: -1px;
-  color: white !important;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.hero-content p {
-  font-size: 1.5rem;
-  opacity: 1 !important;
-  font-weight: 300;
+.glitch-text {
+  font-size: 4rem;
   margin-bottom: 1.5rem;
-  color: white !important;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+  font-weight: 900;
+  letter-spacing: -1px;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  position: relative;
+  text-shadow: 0 0 15px var(--accent-cyan);
+  animation: textGlow 2s ease-in-out infinite;
 }
 
-.tunisia-flag {
-  display: inline-flex;
-  margin-top: 1.5rem;
-  justify-content: center;
+@keyframes textGlow {
+  0%, 100% { text-shadow: 0 0 15px var(--accent-cyan); }
+  50% { text-shadow: 0 0 30px var(--accent-cyan); }
+}
+
+.neon-subtitle {
+  font-size: 1.5rem;
+  font-weight: 300;
+  margin-bottom: 2rem;
+  color: var(--text-secondary);
+  letter-spacing: 1px;
 }
 
 .tunisia-flag-img {
-  height: 48px;
+  height: 60px;
   width: auto;
   object-fit: contain;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+  filter: drop-shadow(0 0 15px var(--glow-red));
+  transition: transform 0.3s ease;
 }
 
-/* Mission Section */
+.tunisia-flag-img:hover {
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 25px var(--brand-red));
+}
+
+.scan-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  animation: scan 3s linear infinite;
+}
+
+@keyframes scan {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ============================================================================
+   💎 MISSION SECTION - Glassmorphic cards with brand accents
+   ============================================================================ */
 .mission {
-  padding: 5rem 2rem;
-  background-color: var(--off-white);
+  padding: 6rem 2rem;
+  background: var(--background-primary);
+  position: relative;
 }
 
 .content-wrapper {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4rem;
+  gap: 5rem;
   align-items: center;
   max-width: 1200px;
   margin: 0 auto;
 }
 
-.content h2 {
-  font-size: 2.5rem;
-  margin-bottom: 1.5rem;
-  color: var(--dark-gray);
-  font-weight: 700;
+.content h2.section-title {
+  font-size: 3rem;
+  margin-bottom: 2rem;
+  color: var(--text-primary);
+  font-weight: 800;
+  text-shadow: var(--glow-cyan);
+  letter-spacing: -0.5px;
 }
 
 .content p {
   font-size: 1.1rem;
-  line-height: 1.8;
-  color: #555;
+  line-height: 1.9;
+  color: var(--text-secondary);
   margin-bottom: 1.5rem;
 }
 
 .cta-button {
   display: inline-block;
-  background-color: var(--primary-red);
-  color: white;
-  padding: 0.75rem 2rem;
-  border-radius: 6px;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-dark-blue));
+  color: var(--text-primary);
+  padding: 1rem 2.5rem;
+  border-radius: 50px;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 1.1rem;
   transition: all 0.3s ease;
-  border: 2px solid var(--primary-red);
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--glow-cyan);
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
 .cta-button:hover {
-  background-color: transparent;
-  color: var(--primary-red);
+  transform: translateY(-3px);
+  box-shadow: 0 0 25px var(--accent-cyan);
+}
+
+.button-glow {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  transform: rotate(45deg);
+  animation: buttonShine 3s ease-in-out infinite;
+}
+
+@keyframes buttonShine {
+  0% { transform: translateX(-100%) rotate(45deg); }
+  100% { transform: translateX(100%) rotate(45deg); }
 }
 
 .image-frame {
-  border-radius: 15px;
-  min-height: 350px;
+  border-radius: 20px;
+  min-height: 400px;
   display: block;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  border: 2px solid var(--glass-border);
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(104, 194, 217, 0.1);
+}
+
+.holographic-border {
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(45deg, var(--accent-cyan), var(--brand-red), var(--accent-cyan));
+  border-radius: 20px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+  animation: rotateBorder 4s linear infinite;
+}
+
+@keyframes rotateBorder {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.image-frame:hover .holographic-border {
+  opacity: 0.6;
 }
 
 .image-full {
@@ -129,49 +228,62 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  position: relative;
+  z-index: 2;
 }
 
-/* Values Section */
+/* ============================================================================
+   🎯 VALUES SECTION - 3D card effects with brand icons
+   ============================================================================ */
 .values {
-  padding: 5rem 2rem;
-  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%);
+  padding: 6rem 2rem;
+  background: linear-gradient(180deg, var(--background-secondary) 0%, var(--background-primary) 100%);
+  position: relative;
 }
 
-.values h2 {
+.section-title-center {
   text-align: center;
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-  color: var(--dark-gray);
-  font-weight: 700;
+  font-size: 3rem;
+  margin-bottom: 1.5rem;
+  color: var(--text-primary);
+  font-weight: 800;
+  text-shadow: var(--glow-red);
+  letter-spacing: -0.5px;
+  position: relative;
+  display: inline-block;
+  width: 100%;
 }
 
-.values h2::after {
+.section-title-center::after {
   content: "";
   display: block;
-  width: 80px;
+  width: 120px;
   height: 4px;
-  margin: 0.75rem auto 2rem;
-  background: linear-gradient(90deg, var(--primary-red), var(--med-blue));
+  margin: 1rem auto 3rem;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--brand-red));
   border-radius: 2px;
+  box-shadow: var(--glow-cyan);
 }
 
 .values-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2.5rem;
   max-width: 1200px;
   margin: 0 auto;
 }
 
 .value-card {
-  background: #ffffff;
-  padding: 2.25rem;
-  border-radius: 14px;
+  background: var(--background-secondary);
+  backdrop-filter: blur(15px);
+  padding: 2.5rem;
+  border-radius: 20px;
   text-align: center;
-  border: 1px solid #edf2f7;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   position: relative;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition: all 0.4s ease;
+  overflow: hidden;
 }
 
 .value-card::before {
@@ -180,111 +292,114 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, var(--primary-red), var(--med-blue));
-  border-top-left-radius: 14px;
-  border-top-right-radius: 14px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-dark-blue));
+  box-shadow: var(--glow-cyan);
 }
 
 .value-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  transform: translateY(-10px) scale(1.02);
+  box-shadow: 0 10px 40px rgba(104, 194, 217, 0.2), 0 0 30px rgba(104, 194, 217, 0.1);
+  border-color: var(--accent-cyan);
+}
+
+.card-shine {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  transform: rotate(45deg);
+  transition: all 0.6s ease;
+  pointer-events: none;
+}
+
+.value-card:hover .card-shine {
+  top: 100%;
+  left: 100%;
 }
 
 .icon-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
-  border: 2px solid rgba(29, 53, 87, 0.15);
-  background-color: #f6faff;
+  width: 80px;
+  height: 80px;
+  border: 2px solid var(--accent-cyan);
+  background: radial-gradient(circle, rgba(104, 194, 217, 0.1) 0%, transparent 70%);
   border-radius: 50%;
-  margin: 0 auto 1rem;
+  margin: 0 auto 1.5rem;
+  position: relative;
+  box-shadow: var(--glow-cyan), inset 0 0 20px rgba(104, 194, 217, 0.2);
+  transition: all 0.3s ease;
+}
+
+.value-card:hover .icon-wrapper {
+  transform: scale(1.1) rotate(5deg);
+  box-shadow: 0 0 25px var(--accent-cyan), inset 0 0 25px rgba(104, 194, 217, 0.4);
+}
+
+.icon-glow {
+  position: absolute;
+  inset: -10px;
+  background: radial-gradient(circle, rgba(104, 194, 217, 0.3) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: iconPulse 2s ease-in-out infinite;
+}
+
+@keyframes iconPulse {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.2); opacity: 0.8; }
 }
 
 .value-card .icon-svg {
-  color: var(--med-blue);
+  color: var(--accent-cyan);
+  filter: drop-shadow(0 0 5px var(--accent-cyan));
+  position: relative;
+  z-index: 2;
 }
 
 .value-card h3 {
-  color: var(--dark-gray);
-  margin-bottom: 0.5rem;
-  font-size: 1.25rem;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+  font-size: 1.4rem;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
 .value-card p {
-  color: #666;
+  color: var(--text-secondary);
   margin: 0;
-  line-height: 1.6;
-  font-size: 0.95rem;
+  line-height: 1.7;
+  font-size: 1rem;
 }
 
-/* Story Section */
-.story {
-  padding: 5rem 2rem;
-  background-color: var(--off-white);
-}
-
-.story-content {
-  max-width: 800px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.story-content h2 {
-  font-size: 2.5rem;
-  margin-bottom: 2rem;
-  color: var(--dark-gray);
-  font-weight: 700;
-}
-
-.story-content p {
-  font-size: 1.1rem;
-  line-height: 1.8;
-  color: #555;
-  margin-bottom: 1.5rem;
-}
-
-/* Tunisia Focus Section */
+/* ============================================================================
+   🌍 TUNISIA FOCUS SECTION - Sleek cards with glowing borders
+   ============================================================================ */
 .tunisia-focus {
-  padding: 5rem 2rem;
-  background: linear-gradient(180deg, #ffffff 0%, #f7f7f9 100%);
-}
-
-.tunisia-focus h2 {
-  text-align: center;
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-  color: var(--dark-gray);
-  font-weight: 700;
-}
-
-.tunisia-focus h2::after {
-  content: "";
-  display: block;
-  width: 80px;
-  height: 4px;
-  margin: 0.75rem auto 2rem;
-  background: linear-gradient(90deg, var(--med-blue), var(--primary-red));
-  border-radius: 2px;
+  padding: 6rem 2rem;
+  background: var(--background-primary);
+  position: relative;
 }
 
 .focus-grid {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-  max-width: 1000px;
+  gap: 3rem;
+  max-width: 1100px;
   margin: 0 auto;
 }
 
 .focus-card {
-  background: #ffffff;
-  border-radius: 14px;
-  border: 1px solid #edf2f7;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  background: var(--background-secondary);
+  backdrop-filter: blur(15px);
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  transition: all 0.4s ease;
   position: relative;
   overflow: hidden;
   display: flex;
@@ -294,222 +409,373 @@
 .focus-card::before {
   content: "";
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 0;
-  background: linear-gradient(90deg, var(--tunisia-red), var(--med-blue));
-  border-top-left-radius: 14px;
-  border-top-right-radius: 14px;
+  inset: -2px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--brand-red));
+  border-radius: 20px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 0;
+}
+
+.focus-card:hover::before {
+  opacity: 0.5;
 }
 
 .focus-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  transform: translateY(-8px);
+  box-shadow: 0 20px 60px rgba(104, 194, 217, 0.2);
+}
+
+.focus-card-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  padding: 2px;
+  background: linear-gradient(45deg, var(--accent-cyan), var(--brand-red), var(--accent-cyan));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  animation: rotateBorder 3s linear infinite;
+  pointer-events: none;
+}
+
+.focus-card:hover .focus-card-glow {
+  opacity: 0.6;
 }
 
 .focus-image {
   display: block;
   width: 45%;
-  min-height: 220px;
+  min-height: 280px;
   object-fit: cover;
+  position: relative;
+  z-index: 1;
+  filter: brightness(0.9) saturate(1.2);
 }
 
 .focus-content {
   flex: 1;
-  padding: 1.25rem 1.5rem;
+  padding: 2rem 2.5rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  position: relative;
+  z-index: 1;
 }
 
-.focus-card:nth-child(even) .focus-image {
-  order: 2;
-}
-
-.focus-card:nth-child(even) .focus-content {
-  order: 1;
-}
-
-@media (max-width: 768px) {
-  .focus-card {
-    flex-direction: column;
-  }
-  .focus-image {
-    width: 100%;
-    min-height: 180px;
-  }
-}
-
-.focus-icon .icon-svg {
-  color: white;
-}
+.focus-card:nth-child(even) .focus-image { order: 2; }
+.focus-card:nth-child(even) .focus-content { order: 1; }
 
 .focus-card h3 {
-  color: var(--dark-gray);
-  margin-bottom: 0.5rem;
-  font-size: 1.3rem;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+  font-size: 1.6rem;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-shadow: var(--glow-red);
 }
 
 .focus-card p {
-  color: #666;
-  margin: 0;
-  line-height: 1.6;
-  font-size: 0.95rem;
+  color: var(--text-secondary);
+  margin: 0 0 1rem 0;
+  line-height: 1.7;
+  font-size: 1rem;
 }
 
-/* Stats Section */
-.stats {
-  padding: 5rem 2rem;
-  background: linear-gradient(135deg, var(--med-blue) 0%, #0f1f2e 100%);
-  color: white;
+.focus-card p:last-child {
+  margin-bottom: 0;
 }
 
-.stats h2 {
+/* ============================================================================
+   📊 STORY SECTION - Centered content with glowing accents
+   ============================================================================ */
+.story {
+  padding: 6rem 2rem;
+  background: linear-gradient(180deg, var(--background-secondary) 0%, var(--background-primary) 100%);
+}
+
+.story-content {
+  max-width: 900px;
+  margin: 0 auto;
   text-align: center;
-  font-size: 2.5rem;
-  margin-bottom: 3rem;
-  font-weight: 700;
+  padding: 3rem;
+  background: var(--glass-bg);
+  backdrop-filter: blur(15px);
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.4);
+}
+
+.story-content p {
+  font-size: 1.15rem;
+  line-height: 1.9;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+}
+
+/* ============================================================================
+   📈 STATS SECTION - Animated counters with pulsing effects
+   ============================================================================ */
+.stats {
+  padding: 6rem 2rem;
+  background: linear-gradient(135deg, var(--background-secondary) 0%, var(--background-primary) 100%);
+  color: var(--text-primary);
+  position: relative;
+  overflow: hidden;
+}
+
+.stats-background {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 20% 50%, rgba(104, 194, 217, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 80% 50%, rgba(217, 42, 42, 0.1) 0%, transparent 50%);
+  animation: statsGlow 8s ease-in-out infinite;
+}
+
+@keyframes statsGlow {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.8; }
+}
+
+.stats .container {
+  position: relative;
+  z-index: 2;
 }
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 3rem;
   max-width: 1200px;
   margin: 0 auto;
 }
 
 .stat-card {
   text-align: center;
-  padding: 2rem;
-  background-color: rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.3s ease;
+  padding: 3rem 2rem;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  border-radius: 20px;
+  border: 2px solid var(--glass-border);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
 }
 
 .stat-card:hover {
-  background-color: rgba(255, 255, 255, 0.15);
-  transform: translateY(-5px);
+  transform: translateY(-10px) scale(1.05);
+  box-shadow: 0 20px 60px rgba(104, 194, 217, 0.3);
+  border-color: var(--accent-cyan);
+}
+
+.stat-card-pulse {
+  position: absolute;
+  inset: -50%;
+  background: radial-gradient(circle, rgba(104, 194, 217, 0.2) 0%, transparent 70%);
+  animation: statPulse 3s ease-in-out infinite;
+}
+
+@keyframes statPulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.5); opacity: 0.6; }
 }
 
 .stat-number {
-  font-size: 3rem;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-  color: var(--mint-green);
+  font-size: 3.5rem;
+  font-weight: 900;
+  margin-bottom: 0.75rem;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--brand-red));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 20px var(--accent-cyan));
+  position: relative;
+  z-index: 2;
 }
 
 .stat-label {
   font-size: 1.1rem;
-  opacity: 0.95;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  position: relative;
+  z-index: 2;
 }
 
-/* Team/Benefits Section */
+/* ============================================================================
+   ✅ TEAM/BENEFITS SECTION - Brand-aligned checkmark icons
+   ============================================================================ */
 .team {
-  padding: 5rem 2rem;
-  background-color: white;
-}
-
-.team h2 {
-  text-align: center;
-  font-size: 2.5rem;
-  margin-bottom: 3rem;
-  color: var(--dark-gray);
-  font-weight: 700;
+  padding: 6rem 2rem;
+  background: var(--background-primary);
 }
 
 .benefits-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2.5rem;
   max-width: 1200px;
   margin: 0 auto;
 }
 
 .benefit-card {
-  padding: 2rem;
-  background-color: var(--off-white);
-  border-radius: 12px;
+  padding: 2.5rem;
+  background: var(--background-secondary);
+  backdrop-filter: blur(15px);
+  border-radius: 20px;
   text-align: center;
-  transition: all 0.3s ease;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
 }
 
 .benefit-card:hover {
-  background-color: white;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  transform: translateY(-8px);
+  box-shadow: 0 15px 50px var(--glow-red);
+  border-color: var(--brand-red);
+}
+
+.benefit-card-glow {
+  position: absolute;
+  inset: -50%;
+  background: radial-gradient(circle, rgba(217, 42, 42, 0.2) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  animation: benefitGlow 4s ease-in-out infinite;
+}
+
+.benefit-card:hover .benefit-card-glow {
+  opacity: 1;
+}
+
+@keyframes benefitGlow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
 }
 
 .benefit-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 50px;
-  height: 50px;
-  background-color: var(--primary-red);
+  width: 70px;
+  height: 70px;
+  background: linear-gradient(135deg, var(--brand-red), var(--accent-dark-blue));
   color: white;
   border-radius: 50%;
-  font-weight: 700;
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+  box-shadow: var(--glow-red);
+  transition: all 0.3s ease;
+}
+
+.benefit-card:hover .benefit-icon {
+  transform: scale(1.1) rotate(5deg);
+  box-shadow: 0 0 40px var(--brand-red);
+}
+
+.icon-pulse {
+  position: absolute;
+  inset: -5px;
+  background: radial-gradient(circle, rgba(217, 42, 42, 0.4) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: iconPulse 2s ease-in-out infinite;
 }
 
 .benefit-icon .icon-svg {
   color: white;
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.8));
+  position: relative;
+  z-index: 2;
 }
 
 .benefit-card h3 {
-  color: var(--dark-gray);
-  margin-bottom: 0.5rem;
-  font-size: 1.2rem;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+  font-size: 1.3rem;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .benefit-card p {
-  color: #666;
+  color: var(--text-secondary);
   margin: 0;
-  line-height: 1.6;
-  font-size: 0.95rem;
+  line-height: 1.7;
+  font-size: 1rem;
 }
 
-/* CTA Section */
+/* ============================================================================
+   🎉 CTA SECTION - Glowing gradient with animated button
+   ============================================================================ */
 .cta-section {
-  padding: 5rem 2rem;
-  background: linear-gradient(135deg, var(--primary-red) 0%, #c1303a 100%);
-  color: white;
+  padding: 6rem 2rem;
+  background: linear-gradient(135deg, var(--background-secondary) 0%, var(--background-primary) 100%);
+  color: var(--text-primary);
   text-align: center;
+  position: relative;
+  overflow: hidden;
+  border-top: 2px solid var(--brand-red);
+}
+
+.cta-background-pattern {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 30% 50%, rgba(104, 194, 217, 0.15) 0%, transparent 50%),
+    radial-gradient(circle at 70% 50%, rgba(217, 42, 42, 0.15) 0%, transparent 50%);
+  animation: ctaPattern 6s ease-in-out infinite alternate;
+}
+
+@keyframes ctaPattern {
+  0% { transform: scale(1) rotate(0deg); }
+  100% { transform: scale(1.1) rotate(5deg); }
+}
+
+.cta-section .container {
+  position: relative;
+  z-index: 2;
 }
 
 .cta-section h2 {
-  font-size: 2.5rem;
+  font-size: 3rem;
   margin-bottom: 1rem;
-  font-weight: 700;
+  font-weight: 900;
+  text-shadow: 0 0 20px var(--brand-red);
 }
 
 .cta-section p {
-  font-size: 1.2rem;
-  margin-bottom: 2rem;
-  opacity: 0.95;
+  font-size: 1.3rem;
+  margin-bottom: 2.5rem;
+  color: var(--text-secondary);
 }
 
 .cta-button-primary {
   display: inline-block;
-  background-color: white;
-  color: var(--primary-red);
-  padding: 1rem 2.5rem;
-  border-radius: 6px;
+  background: linear-gradient(135deg, var(--brand-red), var(--accent-dark-blue));
+  color: white;
+  padding: 1.25rem 3rem;
+  border-radius: 50px;
   text-decoration: none;
   font-weight: 700;
-  font-size: 1.1rem;
-  transition: all 0.3s ease;
-  border: 2px solid white;
+  font-size: 1.2rem;
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--glow-red);
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
 .cta-button-primary:hover {
-  background-color: transparent;
-  color: white;
+  transform: translateY(-5px) scale(1.05);
+  box-shadow: 0 0 50px var(--brand-red), 0 0 25px var(--brand-red);
 }
 
 /* Container */
@@ -519,39 +785,26 @@
   padding: 0 2rem;
 }
 
-/* Responsive Design */
+/* ============================================================================
+   📱 RESPONSIVE DESIGN
+   ============================================================================ */
 @media (max-width: 768px) {
-  .hero-content h1 {
-    font-size: 2.5rem;
-  }
+  .glitch-text { font-size: 2.5rem; }
+  .neon-subtitle { font-size: 1.1rem; }
+  .content-wrapper { grid-template-columns: 1fr; gap: 3rem; }
+  .section-title, .section-title-center { font-size: 2.2rem; }
+  .stat-number { font-size: 2.8rem; }
+  .values-grid, .focus-grid, .stats-grid, .benefits-grid { grid-template-columns: 1fr; }
+  .focus-card { flex-direction: column; }
+  .focus-image { width: 100%; min-height: 200px; }
+  .focus-card:nth-child(even) .focus-image { order: 1; }
+  .focus-card:nth-child(even) .focus-content { order: 2; }
+  .cta-section h2 { font-size: 2.2rem; }
+}
 
-  .hero-content p {
-    font-size: 1.1rem;
-  }
-
-  .content-wrapper {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-  }
-
-  .content h2,
-  .values h2,
-  .story-content h2,
-  .tunisia-focus h2,
-  .stats h2,
-  .team h2,
-  .cta-section h2 {
-    font-size: 2rem;
-  }
-
-  .stat-number {
-    font-size: 2.5rem;
-  }
-
-  .values-grid,
-  .focus-grid,
-  .stats-grid,
-  .benefits-grid {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 480px) {
+  .hero { padding: 6rem 1rem 5rem; }
+  .glitch-text { font-size: 2rem; }
+  .icon-wrapper { width: 65px; height: 65px; }
+  .benefit-icon { width: 60px; height: 60px; }
 }

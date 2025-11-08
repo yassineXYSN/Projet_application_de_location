@@ -1,24 +1,43 @@
+<!-- ✨ FUTURISTIC HEADER - Glassmorphic navbar with neon accents -->
 <header class="header">
+  <!-- Added animated background elements for depth -->
+  <div class="header-glow"></div>
+  <div class="header-scan-line"></div>
+  
   <div class="container">
     <div class="logo">
       <a routerLink="/">
-        <img src="/logo/LogoIkriTN.png" alt="IkriTN Logo" class="logo-image">
+        <div class="logo-icon-wrapper">
+          <img src="/logo/LogoIkriTN.png" alt="IkriTN Logo" class="logo-image">
+          <div class="logo-glow-ring"></div>
+        </div>
         <span class="logo-text">IkriTN</span>
       </a>
     </div>
     <nav class="nav">
       <ul>
-        <li><a routerLink="/home">Home</a></li>
-        <li><a routerLink="/catalogue">Cars</a></li>
-        <li><a routerLink="/about">About</a></li>
-        <li><a routerLink="/ai-helper">Ai Helper</a></li>
+        <li><a routerLink="/home" class="nav-link">Home</a></li>
+        <li><a routerLink="/catalogue" class="nav-link">Cars</a></li>
+        <li><a routerLink="/about" class="nav-link">About</a></li>
+        <li><a routerLink="/ai-helper" class="nav-link">AI Helper</a></li>
+        
+        <!-- Enhanced auth buttons with futuristic styling -->
         <li *ngIf="!auth.isAuthenticated()" class="auth-buttons">
-          <a routerLink="/login" class="btn-login">Login</a>
-          <a routerLink="/signup" class="btn-signup">Sign Up</a>
+          <a routerLink="/login" class="btn-login">
+            <span>Login</span>
+            <div class="btn-glow"></div>
+          </a>
+          <a routerLink="/signup" class="btn-signup">
+            <span>Sign Up</span>
+            <div class="btn-glow"></div>
+          </a>
         </li>
+        
+        <!-- Glassmorphic user dropdown with neon accents -->
         <li *ngIf="auth.isAuthenticated() && auth.user()" class="user-menu">
           <div class="user-button" (click)="toggleDropdown()">
             <div class="user-avatar">
+              <div class="avatar-glow"></div>
               <span>{{ (auth.user()?.name || '').charAt(0).toUpperCase() }}</span>
             </div>
             <span class="user-name">{{ auth.user()?.name }}</span>
@@ -27,6 +46,7 @@
           <div class="dropdown-menu" [class.show]="showDropdown">
             <div class="dropdown-header">
               <div class="user-avatar large">
+                <div class="avatar-glow"></div>
                 <span>{{ (auth.user()?.name || '').charAt(0).toUpperCase() }}</span>
               </div>
               <div class="user-info">

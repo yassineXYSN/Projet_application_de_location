@@ -1,7 +1,10 @@
-/* Footer styling with matching header colors */
+/* ============================================================================
+   🎨 IKRI.TN FOOTER - Brand-aligned, modern, and clean.
+   ============================================================================ */
+
 .footer {
-  background-color: #1d3557; /* Mediterranean Blue - same as header */
-  color: #f7f7f7; /* Off White - same as header */
+  background-color: var(--background-secondary);
+  color: var(--text-primary);
   padding: 3rem 0 1rem;
   margin-top: 4rem;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
@@ -15,7 +18,7 @@
 }
 
 .footer-section h3 {
-  color: #e63946; /* Primary Red - same as header */
+  color: var(--brand-red);
   margin-bottom: 1rem;
   font-size: 1.5rem;
   font-weight: 700;
@@ -24,7 +27,7 @@
 .footer-section h4 {
   margin-bottom: 0.8rem;
   font-size: 1.1rem;
-  color: #f7f7f7; /* Off White */
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -38,18 +41,18 @@
 }
 
 .footer-section a {
-  color: #a8dadc; /* Mint Green - hover color from header */
+  color: var(--accent-cyan);
   text-decoration: none;
   transition: color 0.3s ease;
   font-weight: 500;
 }
 
 .footer-section a:hover {
-  color: #e63946; /* Primary Red - same as header hover */
+  color: var(--brand-red);
 }
 
 .footer-section p {
-  color: #a8dadc; /* Mint Green */
+  color: var(--text-secondary);
   margin: 0.3rem 0;
   line-height: 1.6;
 }
@@ -57,8 +60,8 @@
 .footer-bottom {
   text-align: center;
   padding-top: 2rem;
-  border-top: 2px solid #e63946; /* Primary Red - matching header accents */
-  color: #a8dadc; /* Mint Green */
+  border-top: 2px solid var(--brand-red);
+  color: var(--text-secondary);
 }
 
 .footer-bottom p {

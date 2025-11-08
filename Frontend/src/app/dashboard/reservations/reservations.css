@@ -71,125 +71,6 @@
   overflow: hidden;
 }
 
-/* Filter Panel */
-.filter-panel {
-  background-color: var(--bg-secondary, #1f2937);
-  border: 1px solid var(--border-color, #3a4050);
-  border-radius: 10px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  height: fit-content;
-  max-height: calc(100% - 20px);
-  overflow-y: auto;
-}
-
-.filter-panel h3 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--text-primary, #e5e7eb);
-  margin: 0;
-}
-
-.search-box {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.search-input {
-  background-color: var(--bg-primary, #1a1f2e);
-  border: 1px solid var(--border-color, #3a4050);
-  color: var(--text-primary, #e5e7eb);
-  padding: 10px 12px;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  transition: border-color 0.2s ease;
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: var(--med-blue, #1d3557);
-  box-shadow: 0 0 0 2px rgba(29, 53, 87, 0.2);
-}
-
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.filter-group label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-secondary, #9ca3af);
-  text-transform: uppercase;
-}
-
-.filter-buttons {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 6px;
-}
-
-.filter-btn {
-  background-color: var(--bg-primary, #1a1f2e);
-  border: 1px solid var(--border-color, #3a4050);
-  color: var(--text-primary, #e5e7eb);
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: left;
-}
-
-.filter-btn:hover {
-  border-color: var(--text-primary, #e5e7eb);
-}
-
-.filter-btn.active {
-  background-color: var(--med-blue, #1d3557);
-  border-color: var(--accent-color, #60a5fa);
-  color: var(--accent-color, #60a5fa);
-}
-
-.filter-btn.pending.active {
-  background-color: rgba(245, 158, 11, 0.15);
-  border-color: #f59e0b;
-  color: #f59e0b;
-}
-
-.filter-btn.confirmed.active {
-  background-color: rgba(16, 185, 129, 0.15);
-  border-color: #10b981;
-  color: #10b981;
-}
-
-.filter-btn.canceled.active {
-  background-color: rgba(239, 68, 68, 0.15);
-  border-color: #ef4444;
-  color: #ef4444;
-}
-
-.clear-filters-btn {
-  background-color: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-weight: 500;
-}
-
-.clear-filters-btn:hover {
-  background-color: rgba(239, 68, 68, 0.2);
-  border-color: #ef4444;
-}
-
 /* Main Content */
 .main-content {
   background-color: var(--bg-secondary, #1f2937);
@@ -202,267 +83,146 @@
   height: 100%;
 }
 
-/* Calendar View */
+/* Calendar View with FullCalendar */
 .calendar-view {
   display: flex;
   flex-direction: column;
   gap: 10px;
   height: 100%;
+  overflow: auto;
 }
 
-.calendar-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-.calendar-header h2 {
-  font-size: 1.1rem;
-  font-weight: 600;
+/* FullCalendar Custom Styles */
+:host ::ng-deep .fc {
+  font-family: inherit;
   color: var(--text-primary, #e5e7eb);
-  margin: 0;
-  flex: 1;
-  text-align: center;
 }
 
-.nav-btn {
+:host ::ng-deep .fc-theme-standard .fc-scrollgrid {
+  border-color: var(--border-color, #3a4050);
+}
+
+:host ::ng-deep .fc-theme-standard td,
+:host ::ng-deep .fc-theme-standard th {
+  border-color: var(--border-color, #3a4050);
+}
+
+:host ::ng-deep .fc .fc-toolbar-title {
+  color: var(--text-primary, #e5e7eb);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+:host ::ng-deep .fc .fc-button {
   background-color: var(--med-blue, #1d3557);
-  border: 1px solid var(--border-color, #3a4050);
+  border-color: var(--border-color, #3a4050);
   color: var(--text-primary, #e5e7eb);
-  padding: 4px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 600;
   transition: all 0.2s ease;
 }
 
-.nav-btn:hover {
+:host ::ng-deep .fc .fc-button:hover {
   background-color: var(--accent-color, #60a5fa);
   border-color: var(--accent-color, #60a5fa);
   color: var(--bg-primary, #1a1f2e);
 }
 
-/* Optimized calendar grid to fit viewport without scrolling */
-.calendar-grid-wrapper {
-  flex: 1;
-  overflow: hidden;
-  position: relative;
-  height: 100%;
+:host ::ng-deep .fc .fc-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  grid-template-rows: auto repeat(6, 1fr);
-  gap: 4px;
-  height: 100%;
+:host ::ng-deep .fc .fc-button-primary:not(:disabled):active,
+:host ::ng-deep .fc .fc-button-primary:not(:disabled).fc-button-active {
+  background-color: var(--accent-color, #60a5fa);
+  border-color: var(--accent-color, #60a5fa);
+  color: var(--bg-primary, #1a1f2e);
 }
 
-/* Removed the overlay grid structure to eliminate empty space */
-.spanning-reservations-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-  padding: 0;
+:host ::ng-deep .fc-daygrid-day {
+  background-color: var(--bg-primary, #1a1f2e);
 }
 
-.weekday {
-  text-align: center;
-  font-weight: 600;
-  color: var(--text-secondary, #9ca3af);
-  padding: 2px 0;
-  font-size: 0.7rem;
-  text-transform: uppercase;
+:host ::ng-deep .fc-daygrid-day:hover {
+  background-color: rgba(29, 53, 87, 0.3);
+}
+
+:host ::ng-deep .fc-daygrid-day.fc-day-today {
+  background-color: rgba(29, 53, 87, 0.2) !important;
+}
+
+:host ::ng-deep .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+  background-color: var(--accent-color, #60a5fa);
+  color: var(--bg-primary, #1a1f2e);
+  border-radius: 50%;
+  width: 24px;
   height: 24px;
-  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* Updated day-cell to allow overlapping content */
-.day-cell {
-  background-color: var(--bg-primary, #1a1f2e);
-  border: 1px solid var(--border-color, #3a4050);
-  border-radius: 6px;
-  padding: 3px;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  transition: all 0.2s ease;
-  overflow: hidden;
-  position: relative;
+:host ::ng-deep .fc-col-header-cell {
+  background-color: var(--bg-secondary, #1f2937);
+  padding: 8px 0;
 }
 
-.day-cell:hover {
-  border-color: var(--med-blue, #1d3557);
-  background-color: rgba(29, 53, 87, 0.3);
-}
-
-.day-cell.today {
-  background-color: rgba(29, 53, 87, 0.2);
-  border-color: var(--accent-color, #60a5fa);
-}
-
-.day-number {
-  font-weight: 600;
-  font-size: 0.8rem;
-  color: var(--text-primary, #e5e7eb);
-  z-index: 1;
-}
-
-/* Day reservations list inside each cell */
-.day-reservations {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 2px;
-  overflow: hidden;
-}
-
-.reservation-pill {
-  background-color: rgba(96, 165, 250, 0.15);
-  border-left: 3px solid var(--accent-color, #60a5fa);
-  border-radius: 4px;
-  padding: 2px 5px;
-  font-size: 0.68rem;
-  color: var(--text-primary, #e5e7eb);
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.reservation-pill:hover {
-  background-color: rgba(96, 165, 250, 0.3);
-  transform: translateX(2px);
-}
-
-.reservation-pill .pill-sep {
-  opacity: 0.7;
-}
-
-.more-indicator {
-  font-size: 0.7rem;
+:host ::ng-deep .fc-col-header-cell-cushion {
   color: var(--text-secondary, #9ca3af);
-}
-
-/* Updated spanning card to use calculated top position instead of fixed bottom */
-.spanning-reservation-card {
-  position: absolute;
-  background-color: rgba(245, 158, 11, 0.9);
-  border-left: 4px solid #f59e0b;
-  border-radius: 6px;
-  padding: 8px 12px;
-  font-size: 0.85rem;
-  display: flex;
-  align-items: center;
-  transition: all 0.2s ease;
-  cursor: pointer;
-  z-index: 10;
-  height: 36px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  pointer-events: auto;
-  /* Removed fixed bottom positioning - will be set via inline style */
-}
-
-.spanning-reservation-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-  z-index: 20;
-}
-
-.span-card-content {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  flex-wrap: wrap;
-}
-
-.spanning-reservation-card .car-info {
   font-weight: 600;
-  color: var(--text-primary, #e5e7eb);
-  flex-shrink: 0;
-}
-
-.spanning-reservation-card .customer-info {
-  color: var(--text-secondary, #9ca3af);
-  font-size: 0.8rem;
-  flex-shrink: 0;
-}
-
-.spanning-reservation-card .res-actions {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
-.spanning-reservation-card .res-btn {
-  flex: none;
-  padding: 4px 8px;
-  border: 1px solid var(--border-color, #3a4050);
-  border-radius: 4px;
-  background-color: transparent;
-  color: var(--text-primary, #e5e7eb);
+  text-transform: uppercase;
   font-size: 0.75rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
 }
 
-.spanning-reservation-card .res-btn:hover {
-  transform: scale(1.1);
+:host ::ng-deep .fc-daygrid-day-number {
+  color: var(--text-primary, #e5e7eb);
+  font-weight: 600;
+  padding: 4px;
 }
 
-.spanning-reservation-card .res-btn.accept {
-  border-color: #10b981;
-  color: #10b981;
-}
-
-.spanning-reservation-card .res-btn.accept:hover {
-  background-color: rgba(16, 185, 129, 0.2);
-}
-
-.spanning-reservation-card .res-btn.refuse {
-  border-color: #ef4444;
-  color: #ef4444;
-}
-
-.spanning-reservation-card .res-btn.refuse:hover {
-  background-color: rgba(239, 68, 68, 0.2);
-}
-
-/* Hide old reservation card styles */
-/* Old overlay card styles are unused in month view; keeping for reference */
-
-/* Hide old style elements */
-.res-header,
-.res-info,
-.status-dot,
-.status-label,
-.info-line,
-.reservation-simple {
-  display: none;
-}
-
-/* Outside current month days */
-.day-cell.outside-month {
+:host ::ng-deep .fc-daygrid-day.fc-day-other .fc-daygrid-day-number {
   opacity: 0.5;
+}
+
+/* Custom event styles based on status */
+:host ::ng-deep .fc-event.fc-event-confirmed {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  border-left: 3px solid #10b981 !important;
+  border-top: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+}
+
+:host ::ng-deep .fc-event.fc-event-pending {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  border-left: 3px solid #f59e0b !important;
+  border-top: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+}
+
+:host ::ng-deep .fc-event.fc-event-canceled {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+  border-left: 3px solid #ef4444 !important;
+  border-top: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+}
+
+:host ::ng-deep .fc-event-title {
+  color: var(--text-primary, #e5e7eb);
+  font-weight: 500;
+  font-size: 0.75rem;
+  padding: 2px 4px;
+}
+
+:host ::ng-deep .fc-event:hover {
+  opacity: 0.85;
+  cursor: pointer;
+}
+
+:host ::ng-deep .fc-daygrid-event {
+  border-radius: 4px;
+  margin: 1px 2px;
 }
 
 /* Optimized stats sidebar to be more compact */
@@ -690,33 +450,29 @@
 }
 
 /* Scrollbar Styling */
-.day-reservations::-webkit-scrollbar,
 .list-body::-webkit-scrollbar,
-.filter-panel::-webkit-scrollbar,
-.stats-sidebar::-webkit-scrollbar {
+.stats-sidebar::-webkit-scrollbar,
+.calendar-view::-webkit-scrollbar {
   width: 6px;
 }
 
-.day-reservations::-webkit-scrollbar-track,
 .list-body::-webkit-scrollbar-track,
-.filter-panel::-webkit-scrollbar-track,
-.stats-sidebar::-webkit-scrollbar-track {
+.stats-sidebar::-webkit-scrollbar-track,
+.calendar-view::-webkit-scrollbar-track {
   background: var(--bg-primary, #1a1f2e);
   border-radius: 4px;
 }
 
-.day-reservations::-webkit-scrollbar-thumb,
 .list-body::-webkit-scrollbar-thumb,
-.filter-panel::-webkit-scrollbar-thumb,
-.stats-sidebar::-webkit-scrollbar-thumb {
+.stats-sidebar::-webkit-scrollbar-thumb,
+.calendar-view::-webkit-scrollbar-thumb {
   background: var(--med-blue, #1d3557);
   border-radius: 4px;
 }
 
-.day-reservations::-webkit-scrollbar-thumb:hover,
 .list-body::-webkit-scrollbar-thumb:hover,
-.filter-panel::-webkit-scrollbar-thumb:hover,
-.stats-sidebar::-webkit-scrollbar-thumb:hover {
+.stats-sidebar::-webkit-scrollbar-thumb:hover,
+.calendar-view::-webkit-scrollbar-thumb:hover {
   background: var(--accent-color, #60a5fa);
 }
 
@@ -760,20 +516,6 @@
   .reservations-content {
     grid-template-columns: 1fr;
     gap: 12px;
-  }
-
-  .calendar-grid {
-    gap: 4px;
-  }
-
-  .day-cell {
-    min-height: 60px;
-    padding: 3px;
-  }
-
-  .reservation-card {
-    padding: 4px;
-    font-size: 0.65rem;
   }
 
   .list-header,
