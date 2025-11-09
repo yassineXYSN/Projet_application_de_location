@@ -5,7 +5,7 @@
             <div class="hero-grid"></div>
             <div class="hero-glow"></div>
             <div class="hero-content">
-                <h1>Book Your <span class="highlight">BMW 3 Series</span></h1>
+                <h1>Book Your <span class="highlight">{{ car?.brand }} {{ car?.model }}</span></h1>
                 <p>Secure your perfect rental in seconds</p>
             </div>
         </section>
@@ -15,10 +15,10 @@
             <div class="booking-container">
                 <!-- Left: Car Info Card -->
                 <div class="car-card">
-                    <img src="/placeholder.svg?height=320&width=320" alt="BMW 3 Series" class="car-image">
+                    <img [src]="car?.image" [alt]="car?.brand + ' ' + car?.model" class="car-image" (error)="onImageError()">
                     <div class="car-info">
-                        <h2>BMW 3 Series</h2>
-                        <p class="price"><span>150</span> TND<span class="per-day">/day</span></p>
+                        <h2>{{ car?.brand }} {{ car?.model }}</h2>
+                        <p class="price"><span>{{ car?.pricePerDay }}</span> TND<span class="per-day">/day</span></p>
                         <div class="car-features">
                             <div class="feature">
                                 <span class="icon">⚡</span>
@@ -46,16 +46,16 @@
                         <h4>Your Details</h4>
                         <div class="form-group">
                             <label>Full Name</label>
-                            <input type="text" placeholder="John Doe">
+                            <input type="text" placeholder="John Doe" [(ngModel)]="booking.fullName" name="fullName">
                         </div>
                         <div class="form-row">
                             <div class="form-group">
                                 <label>Email</label>
-                                <input type="email" placeholder="john@example.com">
+                                <input type="email" placeholder="john@example.com" [(ngModel)]="booking.email" name="email">
                             </div>
                             <div class="form-group">
                                 <label>Phone</label>
-                                <input type="tel" placeholder="(+216) 12 345 678">
+                                <input type="tel" placeholder="(+216) 12 345 678" [(ngModel)]="booking.phone" name="phone">
                             </div>
                         </div>
                     </div>
@@ -66,20 +66,16 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label>Pickup Location</label>
-                                <select>
-                                    <option>Tunis-Carthage Airport</option>
-                                    <option>Sfax City Center</option>
-                                    <option>Sousse Station</option>
-                                    <option>Hammamet</option>
+                                <select [(ngModel)]="booking.pickupLocation" name="pickupLocation">
+                                    <option value="" disabled selected>Select a location</option>
+                                    <option *ngFor="let location of locations" [value]="location">{{ location }}</option>
                                 </select>
                             </div>
                             <div class="form-group">
                                 <label>Dropoff Location</label>
-                                <select>
-                                    <option>Tunis-Carthage Airport</option>
-                                    <option>Sfax City Center</option>
-                                    <option>Sousse Station</option>
-                                    <option>Hammamet</option>
+                                <select [(ngModel)]="booking.dropoffLocation" name="dropoffLocation">
+                                    <option value="" disabled selected>Select a location</option>
+                                    <option *ngFor="let location of locations" [value]="location">{{ location }}</option>
                                 </select>
                             </div>
                         </div>
@@ -92,58 +88,23 @@
                         <!-- Compact Calendar -->
                         <div class="calendar-compact">
                             <div class="calendar-header">
-                                <button class="nav-btn">‹</button>
-                                <span class="calendar-month">January 2025</span>
-                                <button class="nav-btn">›</button>
+                                <button class="nav-btn" (click)="prevMonth()">‹</button>
+                                <span class="calendar-month">{{ getMonthLabel(calendarYear, calendarMonth) }}</span>
+                                <button class="nav-btn" (click)="nextMonth()">›</button>
                             </div>
                             <div class="calendar-grid">
-                                <div class="weekday">Su</div>
-                                <div class="weekday">Mo</div>
-                                <div class="weekday">Tu</div>
-                                <div class="weekday">We</div>
-                                <div class="weekday">Th</div>
-                                <div class="weekday">Fr</div>
-                                <div class="weekday">Sa</div>
+                                <div *ngFor="let weekday of weekdays" class="weekday">{{ weekday }}</div>
                                 
-                                <button class="day empty"></button>
-                                <button class="day">1</button>
-                                <button class="day">2</button>
-                                <button class="day">3</button>
-                                <button class="day">4</button>
-                                <button class="day">5</button>
-                                <button class="day">6</button>
-                                
-                                <button class="day">7</button>
-                                <button class="day">8</button>
-                                <button class="day">9</button>
-                                <button class="day">10</button>
-                                <button class="day selected-start">11</button>
-                                <button class="day in-range">12</button>
-                                <button class="day in-range">13</button>
-                                
-                                <button class="day in-range">14</button>
-                                <button class="day in-range">15</button>
-                                <button class="day in-range">16</button>
-                                <button class="day in-range">17</button>
-                                <button class="day selected-end">18</button>
-                                <button class="day">19</button>
-                                <button class="day">20</button>
-                                
-                                <button class="day">21</button>
-                                <button class="day">22</button>
-                                <button class="day">23</button>
-                                <button class="day">24</button>
-                                <button class="day">25</button>
-                                <button class="day">26</button>
-                                <button class="day">27</button>
-                                
-                                <button class="day">28</button>
-                                <button class="day">29</button>
-                                <button class="day">30</button>
-                                <button class="day">31</button>
-                                <button class="day empty"></button>
-                                <button class="day empty"></button>
-                                <button class="day empty"></button>
+                                <button *ngFor="let dayObj of getCalendarDays(calendarYear, calendarMonth)"
+                                        class="day"
+                                        [class.empty]="!dayObj.day"
+                                        [class.selected-start]="isSelectedStart(dayObj.day)"
+                                        [class.selected-end]="isSelectedEnd(dayObj.day)"
+                                        [class.in-range]="isInRange(dayObj.day)"
+                                        [disabled]="!dayObj.day || isReserved(dayObj.day)"
+                                        (click)="selectDay(dayObj.day)">
+                                    {{ dayObj.day }}
+                                </button>
                             </div>
                         </div>
 
@@ -151,22 +112,22 @@
                         <div class="time-selection">
                             <div class="time-group">
                                 <label>Pickup Time</label>
-                                <input type="time" value="10:00">
+                                <input type="time" [(ngModel)]="pickupTimeStr" (ngModelChange)="onPickupTimeChange()" name="pickupTime">
                                 <div class="time-presets">
-                                    <button class="preset">Now</button>
-                                    <button class="preset">09:00</button>
-                                    <button class="preset">12:00</button>
-                                    <button class="preset">15:00</button>
+                                    <button class="preset" (click)="setPickupNow()">Now</button>
+                                    <button class="preset" (click)="setPickupPreset(9, 0)">09:00</button>
+                                    <button class="preset" (click)="setPickupPreset(12, 0)">12:00</button>
+                                    <button class="preset" (click)="setPickupPreset(15, 0)">15:00</button>
                                 </div>
                             </div>
                             <div class="time-group">
                                 <label>Dropoff Time</label>
-                                <input type="time" value="10:00">
+                                <input type="time" [(ngModel)]="returnTimeStr" (ngModelChange)="onReturnTimeChange()" name="returnTime">
                                 <div class="time-presets">
-                                    <button class="preset">Now</button>
-                                    <button class="preset">09:00</button>
-                                    <button class="preset">12:00</button>
-                                    <button class="preset">15:00</button>
+                                    <button class="preset" (click)="setReturnNow()">Now</button>
+                                    <button class="preset" (click)="setReturnPreset(9, 0)">09:00</button>
+                                    <button class="preset" (click)="setReturnPreset(12, 0)">12:00</button>
+                                    <button class="preset" (click)="setReturnPreset(15, 0)">15:00</button>
                                 </div>
                             </div>
                         </div>
@@ -176,22 +137,24 @@
                     <div class="price-summary">
                         <div class="summary-row">
                             <span>Rental Duration:</span>
-                            <strong>7 days</strong>
+                            <strong>{{ totalDays }} days</strong>
                         </div>
                         <div class="summary-row">
                             <span>Daily Rate:</span>
-                            <strong>150 TND</strong>
+                            <strong>{{ car?.pricePerDay }} TND</strong>
                         </div>
                         <div class="summary-divider"></div>
                         <div class="summary-row total">
                             <span>Total Price:</span>
-                            <strong>1,050 TND</strong>
+                            <strong>{{ totalPrice }} TND</strong>
                         </div>
                     </div>
 
                     <!-- Action Buttons -->
                     <div class="form-actions">
-                        <button class="btn-confirm">Confirm Booking</button>
+                        <button class="btn-confirm" (click)="submit()" [disabled]="isSubmitting()">
+                            {{ isSubmitting() ? 'Booking...' : 'Confirm Booking' }}
+                        </button>
                     </div>
                 </div>
             </div>

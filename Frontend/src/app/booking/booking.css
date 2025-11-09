@@ -329,6 +329,12 @@ body {
   backdrop-filter: blur(10px);
 }
 
+/* Style for select dropdown options for better visibility */
+.form-group select option {
+  background: white;
+  color: black;
+}
+
 .form-group input::placeholder {
   color: rgba(176, 184, 212, 0.4);
 }
@@ -438,6 +444,18 @@ body {
   background: rgba(104, 194, 217, 0.15);
   border-color: var(--accent-cyan);
   color: var(--accent-cyan);
+}
+
+.day:disabled {
+  background: rgba(217, 42, 42, 0.2);
+  color: rgba(255, 255, 255, 0.4);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.day:disabled:hover {
+  border-color: var(--glass-border);
+  box-shadow: none;
 }
 
 /* ============================================================================

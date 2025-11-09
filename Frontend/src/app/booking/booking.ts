@@ -27,6 +27,7 @@ interface BookingForm {
 	providers: [ReservationsService]
 })
 export class BookingComponent implements OnInit {
+	private readonly API_BASE = 'http://localhost:8000';
 	car: NormalizedCar | undefined;
 	booking: BookingForm = {
 		fullName: '',
@@ -78,14 +79,24 @@ export class BookingComponent implements OnInit {
 		if (isPlatformBrowser(this.platformId)) {
 			const stateCar: any = (history && history.state && history.state.carSummary) ? history.state.carSummary : null;
 			if (stateCar) {
+				let imageUrl = '/aboutus/CarFleet.jpg';
+                if (stateCar.image) {
+                    // Check if it's already a full URL
+                    if (stateCar.image.startsWith('http')) {
+                        imageUrl = stateCar.image;
+                    } else {
+                        imageUrl = `${this.API_BASE}/${stateCar.image.replace(/^\//, '')}`;
+                    }
+                }
 				this.car = {
 					id: 0,
 					brand: stateCar.brand,
 					model: stateCar.model,
-					image: stateCar.image || '/aboutus/CarFleet.jpg',
+					image: imageUrl,
 					pricePerDay: stateCar.price || 0,
 					isAvailable: true
 				};
+				console.log('Car from state:', this.car); // DEBUG
 			}
 		}
 
@@ -95,9 +106,11 @@ export class BookingComponent implements OnInit {
 			this.carsApi.getCarById(rawId).subscribe({
 				next: (car: Car) => {
 					this.car = this.normalizeApiCar(car);
+					console.log('Car from API:', this.car); // DEBUG
 					this.loadReservedDates(rawId);
 				},
-				error: () => {
+				error: (err) => {
+					console.error('Failed to get car from API:', err); // DEBUG
 					this.car = undefined;
 				}
 			});
@@ -149,6 +162,12 @@ export class BookingComponent implements OnInit {
 		return true;
 	}
 
+	onImageError(): void {
+		if (this.car) {
+			this.car.image = '/aboutus/CarFleet.jpg';
+		}
+	}
+
 	private prefillFromSignal(u: { id: string; name: string; email: string; role?: string | undefined; avatar?: string | undefined; }): void {
 		this.booking.fullName = u.name || this.booking.fullName;
 		this.booking.email = u.email || this.booking.email;
@@ -166,11 +185,15 @@ export class BookingComponent implements OnInit {
 	}
 
 	private normalizeApiCar(apiCar: Car): NormalizedCar {
+		console.log('Normalizing car, pictures:', apiCar.pictures); // DEBUG
+		const imageUrl = apiCar.pictures && apiCar.pictures.length > 0 
+            ? `${this.API_BASE}/${apiCar.pictures[0].replace(/^\//, '')}`
+            : '/aboutus/CarFleet.jpg';
 		return {
 			id: 0, // not used in booking for API path
 			brand: apiCar.brand,
 			model: apiCar.model,
-			image: apiCar.pictures && apiCar.pictures.length > 0 ? apiCar.pictures[0] : '/aboutus/CarFleet.jpg',
+			image: imageUrl,
 			pricePerDay: apiCar.price_per_day,
 			isAvailable: apiCar.is_available
 		};
@@ -398,5 +421,3 @@ export class BookingComponent implements OnInit {
 		this.router.navigate(['/catalogue']);
 	}
 }
-
-
