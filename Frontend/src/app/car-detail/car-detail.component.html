@@ -62,7 +62,16 @@
         <!-- Seller Information -->
         <div class="seller-info">
           <div class="seller-logo">
-            <img [src]="getSellerLogo(car.seller_id)" [alt]="car.seller_name || 'Seller'" class="seller-logo-img">
+            <img 
+              *ngIf="car.seller_profile_picture" 
+              [src]="car.seller_profile_picture" 
+              [alt]="car.seller_name || 'Seller'" 
+              class="seller-logo-img">
+            <img 
+              *ngIf="!car.seller_profile_picture" 
+              [src]="getSellerLogo(car.seller_id)" 
+              [alt]="car.seller_name || 'Seller'" 
+              class="seller-logo-img">
           </div>
           <div class="seller-details">
             <h4>{{ car.seller_name || 'Seller' }}</h4>

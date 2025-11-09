@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { finalize } from 'rxjs/operators';
+import { finalize, catchError } from 'rxjs/operators';
+import { of } from 'rxjs';
 
 @Component({
     selector: 'app-login',
@@ -19,7 +20,25 @@ export class LoginComponent {
     isLoading = false;
     rememberMe = false;
 
-    constructor(private auth: AuthService, private router: Router, private route: ActivatedRoute) {}
+    constructor(private auth: AuthService, private router: Router, private route: ActivatedRoute) {
+        // Check for Google OAuth errors in query params
+        this.route.queryParams.subscribe(params => {
+            const error = params['error'];
+            if (error) {
+                const errorMessages: { [key: string]: string } = {
+                    'google_not_configured': 'Google sign-in is not configured',
+                    'no_code': 'Authorization failed',
+                    'token_exchange_failed': 'Failed to complete authentication',
+                    'no_id_token': 'Authentication token not received',
+                    'invalid_token': 'Invalid authentication token',
+                    'token_mismatch': 'Token verification failed',
+                    'no_email': 'Email not provided by Google',
+                    'google_auth_failed': 'Google authentication failed'
+                };
+                this.error = errorMessages[error] || 'Google sign-in failed. Please try again.';
+            }
+        });
+    }
 
     submit() {
         if (this.isLoading) { return; }
@@ -74,6 +93,34 @@ export class LoginComponent {
         });
     }
 
+    signInWithGoogle() {
+        if (this.isLoading) { return; }
+        this.isLoading = true;
+        this.error = '';
+
+        // Get Google OAuth URL from backend and redirect
+        this.auth.getGoogleAuthUrl().pipe(
+            catchError((err) => {
+                const errorDetail = err?.error?.detail || err?.message || 'Failed to initialize Google sign-in';
+                if (errorDetail.includes('not configured') || errorDetail.includes('GOOGLE_CLIENT_ID')) {
+                    this.error = 'Google sign-in is not configured on the server. Please use email and password to sign in.';
+                } else {
+                    this.error = errorDetail;
+                }
+                this.isLoading = false;
+                return of(null);
+            })
+        ).subscribe({
+            next: (response) => {
+                if (response?.auth_url) {
+                    window.location.href = response.auth_url;
+                } else {
+                    this.isLoading = false;
+                    this.error = 'Failed to get Google authorization URL';
+                }
+            }
+        });
+    }
 }
 
 

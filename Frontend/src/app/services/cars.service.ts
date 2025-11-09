@@ -12,6 +12,7 @@ export interface Car {
   color: string;
   seller_id: string;
   seller_name?: string;
+  seller_profile_picture?: string;
   fuel_type: string;
   transmission: string;
   price_per_day: number;

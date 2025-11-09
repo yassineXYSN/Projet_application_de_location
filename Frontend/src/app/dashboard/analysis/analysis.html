@@ -1,7 +1,43 @@
 <div class="analysis-container">
-    <div class="analysis-header">
-        <h2><i class="fas fa-chart-line"></i> Analytics & Insights</h2>
-        <p class="subtitle">Comprehensive analysis of your car rental business performance</p>
+    <!-- Quick Insights Panel -->
+    <div class="insights-panel">
+        <div class="insight-item">
+            <div class="insight-icon">
+                <i class="fas fa-lightbulb"></i>
+            </div>
+            <div class="insight-content">
+                <h4>Quick Insight</h4>
+                <p *ngIf="getUtilizationRate() > 80">Your fleet utilization is excellent! Consider adding more cars to meet demand.</p>
+                <p *ngIf="getUtilizationRate() <= 80 && getUtilizationRate() > 50">Good fleet utilization. Monitor trends to optimize availability.</p>
+                <p *ngIf="getUtilizationRate() <= 50 && getUtilizationRate() > 0">Fleet utilization is low. Consider promotional strategies to increase bookings.</p>
+                <p *ngIf="getUtilizationRate() === 0">No active reservations. Start promoting your fleet to attract customers.</p>
+            </div>
+        </div>
+        <div class="insight-item">
+            <div class="insight-icon">
+                <i class="fas fa-arrow-trend-up"></i>
+            </div>
+            <div class="insight-content">
+                <h4>Performance Summary</h4>
+                <p>
+                    <span class="highlight">{{ stats.total_cars }}</span> total cars • 
+                    <span class="highlight">{{ stats.available_cars }}</span> available • 
+                    <span class="highlight">{{ stats.active_reservations }}</span> active reservations
+                </p>
+            </div>
+        </div>
+        <div class="insight-item">
+            <div class="insight-icon">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="insight-content">
+                <h4>Revenue Overview</h4>
+                <p>
+                    Total income: <span class="highlight">{{ formatCurrency(stats.total_income) }}</span> • 
+                    Avg per reservation: <span class="highlight">{{ formatCurrency(getAverageReservationValue()) }}</span>
+                </p>
+            </div>
+        </div>
     </div>
 
     <!-- Key Metrics Grid -->

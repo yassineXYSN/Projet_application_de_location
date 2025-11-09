@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, date
 import os
-from typing import Optional
+from typing import Optional, List
+import urllib.parse
+import httpx
 
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from fastapi.security import OAuth2PasswordRequestForm, HTTPBearer, HTTPAuthorizationCredentials
@@ -74,6 +76,203 @@ Please verify your email.
         server.send_message(msg)
 
 
+def create_profile_update_email(user_name: str, changed_fields: List[str]) -> str:
+    """Create HTML email template for profile update notification."""
+    fields_list = ""
+    for field in changed_fields:
+        field_display = field.replace("_", " ").title()
+        fields_list += f"<li>{field_display}</li>"
+    
+    html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <style>
+            body {{
+                font-family: Arial, sans-serif;
+                line-height: 1.6;
+                color: #333;
+                max-width: 600px;
+                margin: 0 auto;
+                padding: 20px;
+            }}
+            .container {{
+                background-color: #f9f9f9;
+                border-radius: 10px;
+                padding: 30px;
+                border: 1px solid #e0e0e0;
+            }}
+            .header {{
+                background: linear-gradient(135deg, #68c2d9 0%, #4a9eff 100%);
+                color: white;
+                padding: 20px;
+                border-radius: 10px 10px 0 0;
+                margin: -30px -30px 20px -30px;
+                text-align: center;
+            }}
+            .header h1 {{
+                margin: 0;
+                font-size: 24px;
+            }}
+            .content {{
+                background-color: white;
+                padding: 20px;
+                border-radius: 8px;
+                margin: 20px 0;
+            }}
+            .info-box {{
+                background-color: #f0f7ff;
+                border-left: 4px solid #68c2d9;
+                padding: 15px;
+                margin: 20px 0;
+                border-radius: 4px;
+            }}
+            ul {{
+                margin: 10px 0;
+                padding-left: 20px;
+            }}
+            .footer {{
+                text-align: center;
+                color: #666;
+                font-size: 12px;
+                margin-top: 30px;
+                padding-top: 20px;
+                border-top: 1px solid #e0e0e0;
+            }}
+            .button {{
+                display: inline-block;
+                background-color: #68c2d9;
+                color: white;
+                padding: 12px 24px;
+                text-decoration: none;
+                border-radius: 5px;
+                margin-top: 20px;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>🔔 Profile Update Notification</h1>
+            </div>
+            <div class="content">
+                <p>Hello {user_name},</p>
+                <p>This is to confirm that your account profile has been successfully updated.</p>
+                
+                <div class="info-box">
+                    <strong>Updated Information:</strong>
+                    <ul>
+                        {fields_list}
+                    </ul>
+                </div>
+                
+                <p>If you did not make these changes, please contact our support team immediately to secure your account.</p>
+                
+                <p>Thank you for using our service!</p>
+            </div>
+            <div class="footer">
+                <p>This is an automated notification. Please do not reply to this email.</p>
+                <p>&copy; 2024 CarRent. All rights reserved.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    return html
+
+
+def create_password_change_email(user_name: str) -> str:
+    """Create HTML email template for password change notification."""
+    html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <style>
+            body {{
+                font-family: Arial, sans-serif;
+                line-height: 1.6;
+                color: #333;
+                max-width: 600px;
+                margin: 0 auto;
+                padding: 20px;
+            }}
+            .container {{
+                background-color: #f9f9f9;
+                border-radius: 10px;
+                padding: 30px;
+                border: 1px solid #e0e0e0;
+            }}
+            .header {{
+                background: linear-gradient(135deg, #d92a2a 0%, #b91c1c 100%);
+                color: white;
+                padding: 20px;
+                border-radius: 10px 10px 0 0;
+                margin: -30px -30px 20px -30px;
+                text-align: center;
+            }}
+            .header h1 {{
+                margin: 0;
+                font-size: 24px;
+            }}
+            .content {{
+                background-color: white;
+                padding: 20px;
+                border-radius: 8px;
+                margin: 20px 0;
+            }}
+            .warning-box {{
+                background-color: #fff3cd;
+                border-left: 4px solid #d92a2a;
+                padding: 15px;
+                margin: 20px 0;
+                border-radius: 4px;
+            }}
+            .footer {{
+                text-align: center;
+                color: #666;
+                font-size: 12px;
+                margin-top: 30px;
+                padding-top: 20px;
+                border-top: 1px solid #e0e0e0;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>🔒 Password Changed</h1>
+            </div>
+            <div class="content">
+                <p>Hello {user_name},</p>
+                <p>This is to confirm that your account password has been successfully changed.</p>
+                
+                <div class="warning-box">
+                    <strong>⚠️ Security Notice:</strong>
+                    <p>If you did not make this change, please contact our support team immediately to secure your account.</p>
+                </div>
+                
+                <p>For your security, we recommend:</p>
+                <ul>
+                    <li>Using a strong, unique password</li>
+                    <li>Not sharing your password with anyone</li>
+                    <li>Enabling two-factor authentication if available</li>
+                </ul>
+                
+                <p>Thank you for keeping your account secure!</p>
+            </div>
+            <div class="footer">
+                <p>This is an automated notification. Please do not reply to this email.</p>
+                <p>&copy; 2024 CarRent. All rights reserved.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    return html
+
+
 # ----- Schemas -----
 class TokenResponse(BaseModel):
     access_token: str
@@ -102,6 +301,8 @@ class PublicUser(BaseModel):
     last_name: Optional[str] = None  # For customers
     company_name: Optional[str] = None  # For sellers
     phone_number: Optional[str] = None
+    address: Optional[str] = None
+    profile_picture: Optional[str] = None
 
 
 class AuthResponse(BaseModel):
@@ -278,7 +479,9 @@ def me(credentials: HTTPAuthorizationCredentials | None = Depends(auth_scheme)):
             "_id": user["_id"],
             "email": user.get("email", ""),
             "role": role,
-            "phone_number": user.get("phone_number", "")
+            "phone_number": user.get("phone_number", ""),
+            "address": user.get("address", ""),
+            "profile_picture": user.get("profile_picture")
         }
         
         # Add role-specific fields
@@ -309,6 +512,271 @@ def me(credentials: HTTPAuthorizationCredentials | None = Depends(auth_scheme)):
         )
 
 
+class UpdateProfileRequest(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    company_name: Optional[str] = None
+    address: Optional[str] = None
+    phone_number: Optional[str] = None
+    profile_picture: Optional[str] = None
+    # Note: email and password are updated separately
+
+
+@router.patch("/me", response_model=PublicUser)
+def update_profile(
+    payload: UpdateProfileRequest,
+    background: BackgroundTasks,
+    credentials: HTTPAuthorizationCredentials | None = Depends(auth_scheme)
+):
+    """
+    Update user profile information.
+    Users can update all fields except email.
+    """
+    try:
+        if not credentials or credentials.scheme.lower() != "bearer":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Not authenticated. Please provide a valid bearer token."
+            )
+
+        claims = _decode_token(credentials.credentials)
+        user_id = claims.get("sub")
+        if not user_id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token. User ID not found in token."
+            )
+
+        try:
+            from bson import ObjectId
+            user_obj_id = ObjectId(user_id)
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid user ID format: {str(e)}"
+            )
+
+        user = users_col.find_one({"_id": user_obj_id})
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+
+        # Build update document with only provided fields
+        update_doc = {"updated_at": datetime.utcnow()}
+        
+        role = user.get("role", "customer")
+        
+        # Update role-specific fields
+        if role == "customer":
+            if payload.first_name is not None:
+                update_doc["first_name"] = payload.first_name
+            if payload.last_name is not None:
+                update_doc["last_name"] = payload.last_name
+        elif role == "seller":
+            if payload.company_name is not None:
+                update_doc["company_name"] = payload.company_name
+        
+        # Update common fields
+        if payload.address is not None:
+            update_doc["address"] = payload.address
+        if payload.phone_number is not None:
+            update_doc["phone_number"] = payload.phone_number
+        if payload.profile_picture is not None:
+            # Allow setting to None to clear profile picture
+            if payload.profile_picture == "":
+                update_doc["profile_picture"] = None
+            else:
+                update_doc["profile_picture"] = payload.profile_picture
+
+        # Track which fields were changed for email notification
+        changed_fields = []
+        if len(update_doc) > 1:  # More than just updated_at
+            # Only update if there are fields to update
+            users_col.update_one({"_id": user_obj_id}, {"$set": update_doc})
+            
+            # Track changed fields (excluding updated_at)
+            if payload.first_name is not None:
+                changed_fields.append("first_name")
+            if payload.last_name is not None:
+                changed_fields.append("last_name")
+            if payload.company_name is not None:
+                changed_fields.append("company_name")
+            if payload.address is not None:
+                changed_fields.append("address")
+            if payload.phone_number is not None:
+                changed_fields.append("phone_number")
+            if payload.profile_picture is not None:
+                changed_fields.append("profile_picture")
+        
+        # Fetch updated user
+        updated_user = users_col.find_one({"_id": user_obj_id})
+        if not updated_user:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to retrieve updated user"
+            )
+
+        updated_user["_id"] = str(updated_user["_id"])
+        
+        # Build response based on role
+        role = updated_user.get("role", "customer")
+        response = {
+            "_id": updated_user["_id"],
+            "email": updated_user.get("email", ""),
+            "role": role,
+            "phone_number": updated_user.get("phone_number", ""),
+            "address": updated_user.get("address", ""),
+            "profile_picture": updated_user.get("profile_picture")
+        }
+        
+        if role == "customer":
+            response["first_name"] = updated_user.get("first_name", "")
+            response["last_name"] = updated_user.get("last_name", "")
+        elif role == "seller":
+            response["company_name"] = updated_user.get("company_name", "")
+            response["first_name"] = updated_user.get("company_name", "")
+            response["last_name"] = ""
+        elif role == "admin":
+            email = updated_user.get("email", "")
+            email_username = email.split("@")[0] if email else "Admin"
+            response["first_name"] = email_username
+            response["last_name"] = ""
+        
+        # Send email notification if fields were changed
+        if changed_fields:
+            user_email = updated_user.get("email", "")
+            if user_email:
+                # Get user display name for email
+                if role == "seller" and updated_user.get("company_name"):
+                    user_display_name = updated_user.get("company_name")
+                elif role == "customer":
+                    first_name = updated_user.get("first_name", "")
+                    last_name = updated_user.get("last_name", "")
+                    user_display_name = f"{first_name} {last_name}".strip() or "User"
+                else:
+                    user_display_name = user_email.split("@")[0] if user_email else "User"
+                
+                # Send email in background
+                email_body = create_profile_update_email(user_display_name, changed_fields)
+                background.add_task(
+                    send_email,
+                    user_email,
+                    "Profile Updated - CarRent",
+                    email_body
+                )
+        
+        return response
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred while updating profile: {str(e)}"
+        )
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    background: BackgroundTasks,
+    credentials: HTTPAuthorizationCredentials | None = Depends(auth_scheme)
+):
+    """
+    Change user password.
+    Requires current password for verification.
+    """
+    try:
+        if not credentials or credentials.scheme.lower() != "bearer":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Not authenticated. Please provide a valid bearer token."
+            )
+
+        claims = _decode_token(credentials.credentials)
+        user_id = claims.get("sub")
+        if not user_id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token. User ID not found in token."
+            )
+
+        try:
+            from bson import ObjectId
+            user_obj_id = ObjectId(user_id)
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid user ID format: {str(e)}"
+            )
+
+        user = users_col.find_one({"_id": user_obj_id})
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+
+        # Verify current password
+        if not verify_password(payload.current_password, user.get("password_hash", "")):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Current password is incorrect"
+            )
+
+        # Validate new password
+        if len(payload.new_password) < 6:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="New password must be at least 6 characters long"
+            )
+
+        # Update password
+        new_password_hash = hash_password(payload.new_password)
+        users_col.update_one(
+            {"_id": user_obj_id},
+            {"$set": {"password_hash": new_password_hash, "updated_at": datetime.utcnow()}}
+        )
+
+        # Send email notification
+        user_email = user.get("email", "")
+        if user_email:
+            # Get user display name for email
+            role = user.get("role", "customer")
+            if role == "seller" and user.get("company_name"):
+                user_display_name = user.get("company_name")
+            elif role == "customer":
+                first_name = user.get("first_name", "")
+                last_name = user.get("last_name", "")
+                user_display_name = f"{first_name} {last_name}".strip() or "User"
+            else:
+                user_display_name = user_email.split("@")[0] if user_email else "User"
+            
+            # Send email in background
+            email_body = create_password_change_email(user_display_name)
+            background.add_task(
+                send_email,
+                user_email,
+                "Password Changed - CarRent",
+                email_body
+            )
+
+        return {"detail": "Password changed successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred while changing password: {str(e)}"
+        )
+
+
 @router.get("/verify-email")
 def verify_email(token: str, accept: Optional[str] = None):
     try:
@@ -325,5 +793,309 @@ def verify_email(token: str, accept: Optional[str] = None):
     except JWTError:
         frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
         return RedirectResponse(url=f"{frontend_base}/verify-email?error=1", status_code=302)
+
+
+# Google OAuth endpoints
+class GoogleAuthRequest(BaseModel):
+    id_token: str
+
+
+@router.get("/google/authorize")
+def google_authorize():
+    """
+    Get Google OAuth authorization URL.
+    """
+    try:
+        google_client_id = os.getenv("GOOGLE_CLIENT_ID")
+        backend_base = os.getenv("BACKEND_BASE_URL", "http://localhost:8000")
+        redirect_uri = f"{backend_base}/auth/google/callback"
+        
+        if not google_client_id:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Google OAuth is not configured. Please set GOOGLE_CLIENT_ID environment variable."
+            )
+        
+        # Google OAuth 2.0 authorization endpoint
+        params = {
+            "client_id": google_client_id,
+            "redirect_uri": redirect_uri,
+            "response_type": "code",
+            "scope": "openid email profile",
+            "access_type": "offline",
+            "prompt": "consent"
+        }
+        
+        auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(params)
+        return {"auth_url": auth_url}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred while generating Google OAuth URL: {str(e)}"
+        )
+
+
+@router.get("/google/callback")
+async def google_oauth_callback(code: str, state: Optional[str] = None):
+    """
+    Handle Google OAuth callback with authorization code.
+    Exchanges code for ID token, then creates or logs in user.
+    """
+    try:
+        google_client_id = os.getenv("GOOGLE_CLIENT_ID")
+        google_client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+        backend_base = os.getenv("BACKEND_BASE_URL", "http://localhost:8000")
+        frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
+        redirect_uri = f"{backend_base}/auth/google/callback"
+        
+        if not google_client_id or not google_client_secret:
+            frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
+            return RedirectResponse(url=f"{frontend_base}/login?error=google_not_configured", status_code=302)
+        
+        if not code:
+            return RedirectResponse(url=f"{frontend_base}/login?error=no_code", status_code=302)
+        
+        # Exchange authorization code for tokens
+        async with httpx.AsyncClient() as client:
+            token_response = await client.post(
+                "https://oauth2.googleapis.com/token",
+                data={
+                    "code": code,
+                    "client_id": google_client_id,
+                    "client_secret": google_client_secret,
+                    "redirect_uri": redirect_uri,
+                    "grant_type": "authorization_code"
+                }
+            )
+            
+            if token_response.status_code != 200:
+                return RedirectResponse(url=f"{frontend_base}/login?error=token_exchange_failed", status_code=302)
+            
+            token_data = token_response.json()
+            id_token = token_data.get("id_token")
+            
+            if not id_token:
+                return RedirectResponse(url=f"{frontend_base}/login?error=no_id_token", status_code=302)
+            
+            # Verify ID token
+            token_info_response = await client.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": id_token}
+            )
+            
+            if token_info_response.status_code != 200:
+                return RedirectResponse(url=f"{frontend_base}/login?error=invalid_token", status_code=302)
+            
+            token_info = token_info_response.json()
+            
+            # Verify audience matches our client ID
+            if token_info.get("aud") != google_client_id:
+                return RedirectResponse(url=f"{frontend_base}/login?error=token_mismatch", status_code=302)
+        
+        # Extract user information from token
+        email = token_info.get("email")
+        email_verified = token_info.get("email_verified", False)
+        given_name = token_info.get("given_name", "")
+        family_name = token_info.get("family_name", "")
+        picture = token_info.get("picture")
+        google_id = token_info.get("sub")
+        
+        if not email:
+            return RedirectResponse(url=f"{frontend_base}/login?error=no_email", status_code=302)
+        
+        # Check if user exists
+        user = users_col.find_one({"email": email})
+        
+        if user:
+            # User exists - log them in
+            user_id = str(user["_id"])
+            
+            # Update user with Google info if needed
+            update_doc = {
+                "updated_at": datetime.utcnow(),
+                "is_email_verified": True if email_verified else user.get("is_email_verified", False)
+            }
+            
+            # Update profile picture if not set
+            if picture and not user.get("profile_picture"):
+                update_doc["profile_picture"] = picture
+            
+            # Update name if not set
+            if not user.get("first_name") and given_name:
+                update_doc["first_name"] = given_name
+            if not user.get("last_name") and family_name:
+                update_doc["last_name"] = family_name
+            
+            # Store Google ID for future reference
+            if not user.get("google_id"):
+                update_doc["google_id"] = google_id
+            
+            if len(update_doc) > 1:  # More than just updated_at
+                users_col.update_one({"_id": user["_id"]}, {"$set": update_doc})
+        else:
+            # New user - create account
+            now = datetime.utcnow()
+            user_doc = {
+                "email": email,
+                "first_name": given_name or "",
+                "last_name": family_name or "",
+                "role": "customer",
+                "password_hash": "",  # No password for Google users
+                "google_id": google_id,
+                "profile_picture": picture,
+                "is_email_verified": email_verified,
+                "rental_history": [],
+                "created_at": now,
+                "updated_at": now
+            }
+            
+            result = users_col.insert_one(user_doc)
+            user_id = str(result.inserted_id)
+        
+        # Generate JWT token
+        token = create_access_token({"sub": user_id, "email": email})
+        
+        # Redirect to frontend with token
+        # In production, consider using httpOnly cookies instead
+        return RedirectResponse(
+            url=f"{frontend_base}/auth/google/success?token={token}",
+            status_code=302
+        )
+        
+    except Exception as e:
+        frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
+        return RedirectResponse(
+            url=f"{frontend_base}/login?error=google_auth_failed",
+            status_code=302
+        )
+
+
+@router.post("/google/callback")
+async def google_callback(payload: GoogleAuthRequest):
+    """
+    Handle Google OAuth callback with ID token.
+    Creates or logs in user based on Google account.
+    """
+    try:
+        google_client_id = os.getenv("GOOGLE_CLIENT_ID")
+        if not google_client_id:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Google OAuth not configured"
+            )
+        
+        # Verify Google ID token
+        async with httpx.AsyncClient() as client:
+            # Get Google's public keys to verify token
+            # For production, you should cache these keys
+            certs_response = await client.get("https://www.googleapis.com/oauth2/v1/certs")
+            if certs_response.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="Failed to verify Google token"
+                )
+            
+            # Verify token with Google
+            token_info_response = await client.get(
+                f"https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": payload.id_token}
+            )
+            
+            if token_info_response.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid Google token"
+                )
+            
+            token_info = token_info_response.json()
+            
+            # Verify audience matches our client ID
+            if token_info.get("aud") != google_client_id:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Token audience mismatch"
+                )
+        
+        # Extract user information from token
+        email = token_info.get("email")
+        email_verified = token_info.get("email_verified", False)
+        given_name = token_info.get("given_name", "")
+        family_name = token_info.get("family_name", "")
+        picture = token_info.get("picture")
+        google_id = token_info.get("sub")
+        
+        if not email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email not provided by Google"
+            )
+        
+        # Check if user exists
+        user = users_col.find_one({"email": email})
+        
+        if user:
+            # User exists - log them in
+            user_id = str(user["_id"])
+            
+            # Update user with Google info if needed
+            update_doc = {
+                "updated_at": datetime.utcnow(),
+                "is_email_verified": True if email_verified else user.get("is_email_verified", False)
+            }
+            
+            # Update profile picture if not set
+            if picture and not user.get("profile_picture"):
+                update_doc["profile_picture"] = picture
+            
+            # Update name if not set
+            if not user.get("first_name") and given_name:
+                update_doc["first_name"] = given_name
+            if not user.get("last_name") and family_name:
+                update_doc["last_name"] = family_name
+            
+            # Store Google ID for future reference
+            if not user.get("google_id"):
+                update_doc["google_id"] = google_id
+            
+            if len(update_doc) > 1:  # More than just updated_at
+                users_col.update_one({"_id": user["_id"]}, {"$set": update_doc})
+        else:
+            # New user - create account
+            now = datetime.utcnow()
+            user_doc = {
+                "email": email,
+                "first_name": given_name or "",
+                "last_name": family_name or "",
+                "role": "customer",
+                "password_hash": "",  # No password for Google users
+                "google_id": google_id,
+                "profile_picture": picture,
+                "is_email_verified": email_verified,
+                "rental_history": [],
+                "created_at": now,
+                "updated_at": now
+            }
+            
+            result = users_col.insert_one(user_doc)
+            user_id = str(result.inserted_id)
+        
+        # Generate JWT token
+        token = create_access_token({"sub": user_id, "email": email})
+        
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+            "is_new_user": user is None
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred during Google authentication: {str(e)}"
+        )
 
 

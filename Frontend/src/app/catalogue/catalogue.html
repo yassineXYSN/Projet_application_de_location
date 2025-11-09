@@ -245,7 +245,16 @@
 
             <!-- Seller Info -->
             <div class="seller-badge">
-              <img [src]="getSellerLogo(car.seller_id)" [alt]="car.seller_name || 'Seller'" class="seller-logo">
+              <img 
+                *ngIf="car.seller_profile_picture" 
+                [src]="car.seller_profile_picture" 
+                [alt]="car.seller_name || 'Seller'" 
+                class="seller-logo">
+              <img 
+                *ngIf="!car.seller_profile_picture" 
+                [src]="getSellerLogo(car.seller_id)" 
+                [alt]="car.seller_name || 'Seller'" 
+                class="seller-logo">
               <span class="seller-name">{{ car.seller_name || 'Seller' }}</span>
             </div>
 

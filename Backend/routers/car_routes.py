@@ -158,8 +158,9 @@ def get_seller_cars(user_id: str = Depends(get_current_user_id)):
             except:
                 pass  # Keep original category_id if lookup fails
             
-            # Resolve seller display name
+            # Resolve seller display name and profile picture
             seller_display_name = car_doc.get("seller_id", "")
+            seller_profile_picture = None
             try:
                 seller_id = car_doc.get("seller_id")
                 if seller_id:
@@ -171,6 +172,7 @@ def get_seller_cars(user_id: str = Depends(get_current_user_id)):
                         else:
                             email = seller_doc.get("email", "")
                             seller_display_name = email.split("@")[0] if email else str(seller_id)
+                        seller_profile_picture = seller_doc.get("profile_picture")
             except:
                 pass
 
@@ -184,6 +186,7 @@ def get_seller_cars(user_id: str = Depends(get_current_user_id)):
                 "color": car_doc.get("color", ""),
                 "seller_id": car_doc.get("seller_id", ""),
                 "seller_name": seller_display_name,
+                "seller_profile_picture": seller_profile_picture,
                 "fuel_type": car_doc.get("fuel_type", ""),
                 "transmission": car_doc.get("transmission", ""),
                 "price_per_day": car_doc.get("price_per_day", 0.0),
@@ -254,8 +257,9 @@ def get_cars(
             except:
                 pass  # Keep original category_id if lookup fails
             
-            # Resolve seller display name for public listing
+            # Resolve seller display name and profile picture for public listing
             seller_display_name = car_doc.get("seller_id", "")
+            seller_profile_picture = None
             try:
                 seller_id = car_doc.get("seller_id")
                 if seller_id:
@@ -267,6 +271,7 @@ def get_cars(
                         else:
                             email = seller_doc.get("email", "")
                             seller_display_name = email.split("@")[0] if email else str(seller_id)
+                        seller_profile_picture = seller_doc.get("profile_picture")
             except:
                 pass
 
@@ -280,6 +285,7 @@ def get_cars(
                 "color": car_doc.get("color", ""),
                 "seller_id": car_doc.get("seller_id", ""),
                 "seller_name": seller_display_name,
+                "seller_profile_picture": seller_profile_picture,
                 "fuel_type": car_doc.get("fuel_type", ""),
                 "transmission": car_doc.get("transmission", ""),
                 "price_per_day": car_doc.get("price_per_day", 0.0),
@@ -351,8 +357,9 @@ def get_car(car_id: str):
             pass  # Keep original category_id if lookup fails
         
         # Convert ObjectId to string and create detailed response
-        # Resolve seller display name
+        # Resolve seller display name and profile picture
         seller_display_name = car_doc.get("seller_id", "")
+        seller_profile_picture = None
         try:
             seller_id = car_doc.get("seller_id")
             if seller_id:
@@ -364,6 +371,7 @@ def get_car(car_id: str):
                     else:
                         email = seller_doc.get("email", "")
                         seller_display_name = email.split("@")[0] if email else str(seller_id)
+                    seller_profile_picture = seller_doc.get("profile_picture")
         except:
             pass
 
@@ -377,6 +385,7 @@ def get_car(car_id: str):
             "color": car_doc.get("color", ""),
             "seller_id": car_doc.get("seller_id", ""),
             "seller_name": seller_display_name,
+            "seller_profile_picture": seller_profile_picture,
             "fuel_type": car_doc.get("fuel_type", ""),
             "transmission": car_doc.get("transmission", ""),
             "price_per_day": car_doc.get("price_per_day", 0.0),

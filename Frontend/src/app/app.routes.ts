@@ -8,6 +8,7 @@ import { BookingComponent } from './booking/booking';
 import { LoginComponent } from './auth/login';
 import { SignupComponent } from './auth/signup';
 import { VerifyEmailComponent } from './auth/verify-email';
+import { GoogleCallbackComponent } from './auth/google-callback';
 import { DashboardComponent } from './dashboard/dashboard';
 import { authGuard } from './services/auth.guard';
 import { guestGuard } from './services/guest.guard';
@@ -24,5 +25,6 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
   { path: 'signup', component: SignupComponent, canActivate: [guestGuard] },
   { path: 'verify-email', component: VerifyEmailComponent },
+  { path: 'auth/google/success', component: GoogleCallbackComponent },
   { path: '**', redirectTo: '' }
 ];

@@ -39,7 +39,9 @@ export class App implements OnInit {
   }
 
   ngOnInit() {
-    // Don't restore session here - let guards handle it
-    // This prevents race conditions and duplicate API calls
+    // Restore session on initial load
+    // The restoreSession method in AuthService is idempotent, so it's safe to call here.
+    // It will only make an API call if a token exists and a session is not already restored.
+    this.auth.restoreSession().subscribe();
   }
 }

@@ -23,6 +23,8 @@ export interface PublicUser {
 	email: string;
 	role: string;
 	phone_number?: string | null;
+	address?: string | null;
+	profile_picture?: string | null;
 }
 
 export interface SignupResponse {
@@ -315,6 +317,127 @@ export class AuthService {
 			tap(() => this.clearUser())
 		);
 	}
+
+	updateProfile(profileData: {
+		first_name?: string;
+		last_name?: string;
+		company_name?: string;
+		address?: string;
+		phone_number?: string;
+		profile_picture?: string;
+	}): Observable<PublicUser> {
+		const token = this.getToken();
+		if (!token) {
+			throw new Error('No token available');
+		}
+		const headers = new HttpHeaders({ 
+			Authorization: `Bearer ${token}`,
+			'Content-Type': 'application/json'
+		});
+		return this.http.patch<PublicUser>(`${this.API_BASE}/auth/me`, profileData, { headers }).pipe(
+			tap((user) => {
+				// Update the user in the signal
+				let displayName = '';
+				if (user.role === 'seller' && user.company_name) {
+					displayName = user.company_name;
+				} else if (user.first_name || user.last_name) {
+					displayName = `${user.first_name || ''} ${user.last_name || ''}`.trim();
+				}
+				if (!displayName) {
+					displayName = user.email.split('@')[0] || 'User';
+				}
+				this.setUser({ id: user._id, name: displayName, email: user.email, role: user.role });
+			})
+		);
+	}
+
+	changePassword(currentPassword: string, newPassword: string): Observable<{ detail: string }> {
+		const token = this.getToken();
+		if (!token) {
+			throw new Error('No token available');
+		}
+		const headers = new HttpHeaders({ 
+			Authorization: `Bearer ${token}`,
+			'Content-Type': 'application/json'
+		});
+		return this.http.post<{ detail: string }>(`${this.API_BASE}/auth/change-password`, {
+			current_password: currentPassword,
+			new_password: newPassword
+		}, { headers });
+	}
+
+	/**
+	 * Get Google OAuth authorization URL
+	 */
+	getGoogleAuthUrl(): Observable<{ auth_url: string }> {
+		return this.http.get<{ auth_url: string }>(`${this.API_BASE}/auth/google/authorize`);
+	}
+
+	/**
+	 * Authenticate with Google ID token
+	 */
+	authenticateWithGoogle(idToken: string): Observable<TokenResponse & { is_new_user?: boolean }> {
+		return this.http.post<TokenResponse & { is_new_user?: boolean }>(
+			`${this.API_BASE}/auth/google/callback`,
+			{ id_token: idToken },
+			{ headers: new HttpHeaders({ 'Content-Type': 'application/json' }) }
+		).pipe(
+			tap((response) => {
+				if (response.access_token) {
+					this.storeToken(response.access_token, true);
+					// Fetch user data after authentication
+					this.getMe().subscribe({
+						next: (user) => {
+							let displayName = '';
+							if (user.role === 'seller' && user.company_name) {
+								displayName = user.company_name;
+							} else if (user.first_name || user.last_name) {
+								displayName = `${user.first_name || ''} ${user.last_name || ''}`.trim();
+							}
+							if (!displayName) {
+								displayName = user.email.split('@')[0] || 'User';
+							}
+							this.setUser({ 
+								id: user._id, 
+								name: displayName, 
+								email: user.email, 
+								role: user.role 
+							});
+						}
+					});
+				}
+			})
+		);
+	}
+
+    /**
+     * Stores an access token and then fetches the user's profile.
+     * Used when an access token is directly obtained (e.g., from OAuth callback query params).
+     * @param accessToken The access token to store.
+     * @returns An Observable of the PublicUser.
+     */
+    loginWithAccessToken(accessToken: string): Observable<PublicUser> {
+        this.storeToken(accessToken, true); // Store the token
+        return this.getMe().pipe( // Then fetch the user
+            tap((user) => {
+                let displayName = '';
+                if (user.role === 'seller' && user.company_name) {
+                    displayName = user.company_name;
+                } else if (user.first_name || user.last_name) {
+                    displayName = `${user.first_name || ''} ${user.last_name || ''}`.trim();
+                }
+                if (!displayName) {
+                    displayName = user.email.split('@')[0] || 'User';
+                }
+                this.setUser({ 
+                    id: user._id, 
+                    name: displayName, 
+                    email: user.email, 
+                    role: user.role 
+                });
+            })
+        );
+    }
 }
 
 

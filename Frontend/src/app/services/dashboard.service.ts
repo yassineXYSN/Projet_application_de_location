@@ -95,6 +95,24 @@ export class DashboardService {
   }
 
   /**
+   * Fetch all reservations (all statuses) for analytics
+   * Expected endpoint: GET /dashboard/reservations/all
+   */
+  getAllReservations(): Observable<Reservation[]> {
+    const headers = this.getAuthHeaders();
+    return this.http.get<Reservation[]>(`${this.API_BASE}/dashboard/reservations/all`, { headers });
+  }
+
+  /**
+   * Fetch comprehensive analytics
+   * Expected endpoint: GET /dashboard/analytics
+   */
+  getAnalytics(): Observable<AnalyticsData> {
+    const headers = this.getAuthHeaders();
+    return this.http.get<AnalyticsData>(`${this.API_BASE}/dashboard/analytics`, { headers });
+  }
+
+  /**
    * Add a new car
    * Expected endpoint: POST /cars or POST /dashboard/cars
    */
@@ -157,5 +175,14 @@ export interface Reservation {
   status: 'pending' | 'confirmed' | 'canceled' | 'completed';
   total_price: number;
   created_at?: string;
+}
+
+export interface AnalyticsData {
+  reservations_by_status: { [key: string]: number };
+  total_reservations: number;
+  average_reservation_value: number;
+  utilization_rate: number;
+  availability_rate: number;
+  revenue_per_car: number;
 }
 

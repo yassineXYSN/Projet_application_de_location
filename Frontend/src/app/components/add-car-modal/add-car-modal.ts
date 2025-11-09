@@ -69,7 +69,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
       })
     ).subscribe({
       next: (categories) => {
-        console.log('[AddCarModal] Loaded categories (raw from API):', categories);
         
         // Ensure _id is a string for all categories
         const normalizedCategories = categories.map((c: any) => {
@@ -83,10 +82,8 @@ export class AddCarModalComponent implements OnChanges, OnInit {
             categoryId = String(c['_id']);
           }
           
-          console.log('[AddCarModal] Category:', c.name, 'all fields:', Object.keys(c), '_id value:', c._id, 'normalized _id:', categoryId);
           
           if (!categoryId || categoryId === '') {
-            console.warn('[AddCarModal] WARNING: Category', c.name, 'has no _id!');
           }
           
           return {
@@ -96,7 +93,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
           };
         }).filter(c => c._id && c._id !== ''); // Filter out categories without IDs
         
-        console.log('[AddCarModal] Normalized categories:', normalizedCategories);
         this.categories.set(normalizedCategories);
       }
     });
@@ -108,11 +104,7 @@ export class AddCarModalComponent implements OnChanges, OnInit {
         return of([]);
       })
     ).subscribe({
-      next: (brands) => {
-        console.log('[AddCarModal] Loaded brands (raw from API):', brands);
-        console.log('[AddCarModal] First brand structure:', brands.length > 0 ? brands[0] : 'No brands');
-        console.log('[AddCarModal] First brand keys:', brands.length > 0 ? Object.keys(brands[0]) : 'No brands');
-        
+      next: (brands) => {        
         // Ensure _id is a string for all brands
         const normalizedBrands = brands.map((b: any) => {
           // Try multiple possible field names
@@ -125,7 +117,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
             brandId = String(b['_id']);
           }
           
-          console.log('[AddCarModal] Brand:', b.name, 'all fields:', Object.keys(b), '_id value:', b._id, 'normalized _id:', brandId);
           
           if (!brandId || brandId === '') {
             console.warn('[AddCarModal] WARNING: Brand', b.name, 'has no _id!');
@@ -138,7 +129,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
           };
         }).filter(b => b._id && b._id !== ''); // Filter out brands without IDs
         
-        console.log('[AddCarModal] Normalized brands:', normalizedBrands);
         this.brands.set(normalizedBrands);
       }
     });
@@ -146,12 +136,10 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     // Load all models
     this.dashboardService.getModels().pipe(
       catchError((error) => {
-        console.error('[AddCarModal] Error loading models:', error);
         return of([]);
       })
     ).subscribe({
       next: (models) => {
-        console.log('[AddCarModal] Loaded models:', models);
         // Ensure brand_id is a string for all models
         const normalizedModels = models.map(m => ({
           ...m,
@@ -169,29 +157,19 @@ export class AddCarModalComponent implements OnChanges, OnInit {
   }
   
   onBrandChange(): void {
-    // Debug logging
-    console.log('[AddCarModal] onBrandChange called');
-    console.log('[AddCarModal] carForm.brand value:', this.carForm.brand);
-    console.log('[AddCarModal] carForm object:', this.carForm);
-    console.log('[AddCarModal] Available brands:', this.brands());
-    
+    // Debug logging    
     // Filter models based on selected brand
     const selectedBrand = this.carForm.brand;
     if (selectedBrand) {
       const selectedBrandId = String(selectedBrand);
-      console.log('[AddCarModal] Brand changed to:', selectedBrandId);
-      console.log('[AddCarModal] All models:', this.allModels());
       
       // Filter models where brand_id matches the selected brand _id
       const filtered = this.allModels().filter(m => {
         const modelBrandId = String(m.brand_id || '');
         const matches = modelBrandId === selectedBrandId;
-        console.log(`[AddCarModal] Checking model "${m.name}": brand_id="${modelBrandId}" vs selected="${selectedBrandId}" => ${matches}`);
         return matches;
       });
       
-      console.log('[AddCarModal] Filtered models count:', filtered.length);
-      console.log('[AddCarModal] Filtered models:', filtered);
       this.filteredModels.set(filtered);
       
       // Reset model if it doesn't belong to selected brand
@@ -199,7 +177,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
         this.carForm.model = '';
       }
     } else {
-      console.log('[AddCarModal] No brand selected');
       this.filteredModels.set([]);
       this.carForm.model = '';
     }
@@ -420,7 +397,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     }
     
     if (this.submittingCar()) {
-      console.log('[AddCarModal] Submission already in progress, ignoring duplicate submission');
       return;
     }
     
@@ -490,15 +466,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
       pictures: pictures
     };
     
-    // Debug: Log form values before submission
-    console.log('[AddCarModal] Form values:', {
-      brand: this.carForm.brand,
-      model: this.carForm.model,
-      category_id: this.carForm.category_id,
-      category_id_type: typeof this.carForm.category_id,
-      available_categories: this.categories(),
-      selected_category: this.categories().find(c => c._id === this.carForm.category_id)
-    });
 
     // Add optional fields if provided (use !== null and !== undefined to allow 0 values)
     if (this.carForm.horsepower !== null && this.carForm.horsepower !== undefined && this.carForm.horsepower !== '') {
@@ -515,7 +482,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     }
     
     // Log car data for debugging
-    console.log('[AddCarModal] Submitting car data:', carData);
 
     this.submit.emit(carData);
     // Don't reset submittingCar here - let parent handle success/failure

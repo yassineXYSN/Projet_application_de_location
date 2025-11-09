@@ -376,6 +376,16 @@ body {
   animation: avatarPulse 2s ease-in-out infinite;
 }
 
+.user-avatar-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: var(--glow-cyan);
+  animation: avatarPulse 2s ease-in-out infinite;
+  border: 2px solid var(--accent-cyan);
+}
+
 @keyframes avatarPulse {
   0%,
   100% {

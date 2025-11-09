@@ -2,24 +2,27 @@ import { Component, OnInit, OnDestroy, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { DashboardService, DashboardStats, Reservation } from '../services/dashboard.service';
+import { DashboardService, DashboardStats, Reservation, AnalyticsData } from '../services/dashboard.service';
 import { ToastService } from '../services/toast.service';
 import { CarsService, Car } from '../services/cars.service';
 import { AddCarModalComponent } from '../components/add-car-modal/add-car-modal';
 import { FleetManagementComponent } from './fleet-management/fleet-management';
 import { DashboardMainComponent } from './dashboard-main/dashboard-main';
 import { ReservationsComponent } from './reservations/reservations';
+import { AnalysisComponent } from './analysis/analysis';
+import { SettingsComponent } from './settings/settings';
 import { catchError, of, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, AddCarModalComponent, FleetManagementComponent, DashboardMainComponent, ReservationsComponent],
+  imports: [CommonModule, AddCarModalComponent, FleetManagementComponent, DashboardMainComponent, ReservationsComponent, AnalysisComponent, SettingsComponent],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css']
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   user: any = null;
+  userProfile = signal<any>(null); // Full user profile with profile_picture
   
   // Dashboard statistics
   stats: DashboardStats = {
@@ -32,6 +35,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Current reservations
   reservations: Reservation[] = [];
   reservationsLoading = signal(false);
+  
+  // All reservations for analytics
+  allReservations: Reservation[] = [];
+  allReservationsLoading = signal(false);
+  
+  // Analytics data from backend
+  analyticsData: AnalyticsData | null = null;
+  analyticsLoading = signal(false);
   
   // Use signals for reactive properties with zoneless change detection
   loading = signal(true);
@@ -46,6 +57,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   fleetLoading = signal(false);
   showFleetManagement = signal(false);
   showReservations = signal(false);
+  showAnalysis = signal(false);
+  showSettings = signal(false);
   availabilityUpdatingIds = new Set<string>();
 
   constructor(
@@ -65,6 +78,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     
     // Auth guard handles authentication check - get user data
     this.user = this.auth.user();
+    
+    // Load full user profile to get profile picture
+    this.loadUserProfile();
     
     // If user is not available yet (shouldn't happen after guard, but just in case)
     if (!this.user) {
@@ -193,6 +209,43 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Load all reservations for analytics
+   */
+  loadAllReservations(): void {
+    this.allReservationsLoading.set(true);
+    this.analyticsLoading.set(true);
+    
+    // Load both all reservations and analytics data
+    this.dashboardService.getAllReservations().pipe(
+      catchError((error) => {
+        return of<Reservation[]>([]);
+      }),
+      finalize(() => {
+        this.allReservationsLoading.set(false);
+      })
+    ).subscribe({
+      next: (reservations) => {
+        this.allReservations = reservations;
+      }
+    });
+    
+    // Load analytics data from backend
+    this.dashboardService.getAnalytics().pipe(
+      catchError((error) => {
+        console.error('Error loading analytics:', error);
+        return of<AnalyticsData | null>(null);
+      }),
+      finalize(() => {
+        this.analyticsLoading.set(false);
+      })
+    ).subscribe({
+      next: (analytics) => {
+        this.analyticsData = analytics;
+      }
+    });
+  }
+
+  /**
    * Format date for display
    */
   formatDate(dateString: string): string {
@@ -315,6 +368,42 @@ export class DashboardComponent implements OnInit, OnDestroy {
       return (names[0][0] + names[1][0]).toUpperCase();
     }
     return names[0][0].toUpperCase();
+  }
+
+  /**
+   * Load full user profile to get profile picture
+   */
+  loadUserProfile(): void {
+    this.auth.getMe().pipe(
+      catchError(() => of(null))
+    ).subscribe({
+      next: (profile) => {
+        this.userProfile.set(profile);
+      }
+    });
+  }
+
+  /**
+   * Get user profile picture
+   */
+  getUserProfilePicture(): string | null {
+    const profile = this.userProfile();
+    const picture = profile?.profile_picture;
+    // Return picture if it exists and is not empty
+    return picture && picture.trim() !== '' ? picture : null;
+  }
+
+  /**
+   * Handle profile picture load error
+   */
+  onProfilePictureError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    img.style.display = 'none';
+    // Clear the profile picture so initials show instead
+    const currentProfile = this.userProfile();
+    if (currentProfile) {
+      this.userProfile.set({ ...currentProfile, profile_picture: null });
+    }
   }
 
   /**

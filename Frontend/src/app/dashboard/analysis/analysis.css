@@ -28,58 +28,86 @@
   /* Updated to glassmorphic dark theme */
 }
 
-.analysis-header {
+/* Insights Panel */
+.insights-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
   margin-bottom: 2rem;
+}
+
+.insight-item {
   background: var(--glass-bg);
   backdrop-filter: blur(12px) saturate(150%);
   border: 1px solid var(--glass-border);
-  border-radius: 15px;
-  padding: 2rem;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), var(--glow-cyan);
+  border-radius: 12px;
+  padding: 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  transition: var(--transition);
   position: relative;
   overflow: hidden;
-  /* Added glass morphism and glow effects */
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
-.analysis-header::after {
+.insight-item::before {
   content: "";
   position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--brand-red), transparent);
-  animation: scanLine 4s linear infinite;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.08), rgba(217, 42, 42, 0.02));
+  pointer-events: none;
+  border-radius: 12px;
 }
 
-@keyframes scanLine {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
+.insight-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-cyan);
+  box-shadow: var(--glow-cyan), 0 12px 40px rgba(0, 0, 0, 0.3);
 }
 
-.analysis-header h2 {
-  font-size: 2rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-  color: var(--text-primary);
+.insight-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-}
-
-.analysis-header h2 i {
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  background: rgba(104, 194, 217, 0.2);
   color: var(--accent-cyan);
-  filter: drop-shadow(var(--glow-cyan));
-  /* Updated icon color and added glow */
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glow-cyan);
 }
 
-.analysis-header .subtitle {
-  color: var(--text-secondary);
+.insight-content {
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.insight-content h4 {
   font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem 0;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 8px rgba(104, 194, 217, 0.2);
+}
+
+.insight-content p {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.insight-content .highlight {
+  color: var(--accent-cyan);
+  font-weight: 700;
+  text-shadow: 0 0 6px rgba(104, 194, 217, 0.3);
 }
 
 /* Metrics Grid */
@@ -404,6 +432,10 @@
   border: 1px solid var(--border-color);
   border-radius: 12px;
   transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .performance-item:hover {
@@ -432,15 +464,18 @@
   width: 120px;
   height: 120px;
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
 }
 
 .progress-svg {
-  position: absolute;
   width: 100%;
   height: 100%;
   transform: rotate(-90deg);
+  position: absolute;
+  left: 55%;
+  top: 45%;
+  transform: translate(-50%, -50%) rotate(-90deg);
 }
 
 .progress-bg {
@@ -462,10 +497,16 @@
 }
 
 .progress-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--accent-cyan);
   text-shadow: 0 0 10px rgba(104, 194, 217, 0.4);
+  line-height: 1; /* Added line-height: 1 to eliminate extra spacing */
+  /* Updated to cyan with glow */
 }
 
 .revenue-value {
@@ -501,6 +542,10 @@
 @media (max-width: 768px) {
   .analysis-container {
     padding: 1rem;
+  }
+
+  .insights-panel {
+    grid-template-columns: 1fr;
   }
 
   .metrics-grid {

@@ -38,7 +38,13 @@
           <div class="user-button" (click)="toggleDropdown()">
             <div class="user-avatar">
               <div class="avatar-glow"></div>
-              <span>{{ (auth.user()?.name || '').charAt(0).toUpperCase() }}</span>
+              <img 
+                *ngIf="profilePicture()" 
+                [src]="profilePicture()" 
+                [alt]="auth.user()?.name || 'User'" 
+                class="user-avatar-img"
+                (error)="onProfilePictureError($event)">
+              <span *ngIf="!profilePicture()">{{ getUserInitials() }}</span>
             </div>
             <span class="user-name">{{ auth.user()?.name }}</span>
             <span class="dropdown-arrow">{{ showDropdown ? '▲' : '▼' }}</span>
@@ -47,7 +53,13 @@
             <div class="dropdown-header">
               <div class="user-avatar large">
                 <div class="avatar-glow"></div>
-                <span>{{ (auth.user()?.name || '').charAt(0).toUpperCase() }}</span>
+                <img 
+                  *ngIf="profilePicture()" 
+                  [src]="profilePicture()" 
+                  [alt]="auth.user()?.name || 'User'" 
+                  class="user-avatar-img"
+                  (error)="onProfilePictureError($event)">
+                <span *ngIf="!profilePicture()">{{ getUserInitials() }}</span>
               </div>
               <div class="user-info">
                 <div class="user-name">{{ auth.user()?.name }}</div>
