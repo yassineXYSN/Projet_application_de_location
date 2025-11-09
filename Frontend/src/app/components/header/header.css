@@ -11,10 +11,19 @@
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5), inset 0 -1px 0 var(--glass-border);
   position: sticky;
   top: 0;
-  z-index: 100 !important;
+  z-index: 100;
   border-bottom: 1px solid var(--glass-border);
   position: relative;
+}
+
+.header-animation-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
+  pointer-events: none;
 }
 
 /* Animated glowing background effect (subtler) */
@@ -430,7 +439,7 @@
   transition: all 0.3s ease;
   cursor: pointer;
   font-weight: 600;
-  background: rgba(104, 194, 217, 0.05);
+  background: rgb(48, 48, 48);
 
   position: relative;
   overflow: hidden;
