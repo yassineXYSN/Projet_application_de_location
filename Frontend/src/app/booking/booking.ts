@@ -7,16 +7,7 @@ import { CarsService, Car } from '../services/cars.service';
 import { AuthService, PublicUser } from '../services/auth.service';
 import { ReservationsService, ReservationResponse } from '../services/reservations.service';
 import { ToastService } from '../services/toast.service';
-
-interface BookingForm {
-	fullName: string;
-	email: string;
-	phone: string;
-	pickupDateTime: Date | null;
-	returnDateTime: Date | null;
-	pickupLocation: string;
-	dropoffLocation: string;
-}
+import { BookingStateService, BookingForm } from '../services/booking-state.service';
 
 @Component({
 	selector: 'app-booking',
@@ -72,6 +63,7 @@ export class BookingComponent implements OnInit {
 		private auth: AuthService,
 		private reservationsService: ReservationsService,
 		private toastService: ToastService,
+		private bookingStateService: BookingStateService,
 		@Inject(PLATFORM_ID) private platformId: Object
 	) {}
 
@@ -81,7 +73,6 @@ export class BookingComponent implements OnInit {
 			if (stateCar) {
 				let imageUrl = '/aboutus/CarFleet.jpg';
                 if (stateCar.image) {
-                    // Check if it's already a full URL
                     if (stateCar.image.startsWith('http')) {
                         imageUrl = stateCar.image;
                     } else {
@@ -96,21 +87,20 @@ export class BookingComponent implements OnInit {
 					pricePerDay: stateCar.price || 0,
 					isAvailable: true
 				};
-				console.log('Car from state:', this.car); // DEBUG
+				console.log('Car from state:', this.car);
 			}
 		}
 
 		const rawId = this.route.snapshot.paramMap.get('id');
 		if (rawId) {
-			// Always treat as backend ObjectId
 			this.carsApi.getCarById(rawId).subscribe({
 				next: (car: Car) => {
 					this.car = this.normalizeApiCar(car);
-					console.log('Car from API:', this.car); // DEBUG
+					console.log('Car from API:', this.car);
 					this.loadReservedDates(rawId);
 				},
 				error: (err) => {
-					console.error('Failed to get car from API:', err); // DEBUG
+					console.error('Failed to get car from API:', err);
 					this.car = undefined;
 				}
 			});
@@ -119,7 +109,6 @@ export class BookingComponent implements OnInit {
 		this.calendarMonth = now.getMonth();
 		this.calendarYear = now.getFullYear();
 
-		// Prefill user data if available
 		const userSignal = this.auth.user();
 		if (userSignal) {
 			this.prefillFromSignal(userSignal);
@@ -129,6 +118,27 @@ export class BookingComponent implements OnInit {
 					this.prefillFromPublicUser(u);
 				}
 			});
+		}
+
+		// Try to restore state
+        const savedState = this.bookingStateService.loadState();
+        if (savedState) {
+            this.booking = { ...this.booking, ...savedState };
+            if (savedState.pickupDateTime) {
+                this.booking.pickupDateTime = new Date(savedState.pickupDateTime);
+                this.pickupTimeStr = `${this.booking.pickupDateTime.getHours().toString().padStart(2,'0')}:${this.booking.pickupDateTime.getMinutes().toString().padStart(2,'0')}`;
+            }
+            if (savedState.returnDateTime) {
+                this.booking.returnDateTime = new Date(savedState.returnDateTime);
+                this.returnTimeStr = `${this.booking.returnDateTime.getHours().toString().padStart(2,'0')}:${this.booking.returnDateTime.getMinutes().toString().padStart(2,'0')}`;
+            }
+            this.onDatesChange(); // Recalculate price
+        }
+	}
+
+	onImageError(): void {
+		if (this.car) {
+			this.car.image = '/aboutus/CarFleet.jpg';
 		}
 	}
 
@@ -162,12 +172,6 @@ export class BookingComponent implements OnInit {
 		return true;
 	}
 
-	onImageError(): void {
-		if (this.car) {
-			this.car.image = '/aboutus/CarFleet.jpg';
-		}
-	}
-
 	private prefillFromSignal(u: { id: string; name: string; email: string; role?: string | undefined; avatar?: string | undefined; }): void {
 		this.booking.fullName = u.name || this.booking.fullName;
 		this.booking.email = u.email || this.booking.email;
@@ -185,12 +189,11 @@ export class BookingComponent implements OnInit {
 	}
 
 	private normalizeApiCar(apiCar: Car): NormalizedCar {
-		console.log('Normalizing car, pictures:', apiCar.pictures); // DEBUG
 		const imageUrl = apiCar.pictures && apiCar.pictures.length > 0 
             ? `${this.API_BASE}/${apiCar.pictures[0].replace(/^\//, '')}`
             : '/aboutus/CarFleet.jpg';
 		return {
-			id: 0, // not used in booking for API path
+			id: 0,
 			brand: apiCar.brand,
 			model: apiCar.model,
 			image: imageUrl,
@@ -262,11 +265,9 @@ export class BookingComponent implements OnInit {
 		if (!day || this.isReserved(day)) return;
 		const clickedDate = this.buildDate(this.calendarYear, this.calendarMonth, day, 0, 0);
 		if (!this.booking.pickupDateTime || (this.booking.pickupDateTime && this.booking.returnDateTime)) {
-			// start a new selection or reset if both set
 			this.booking.pickupDateTime = this.buildDate(this.calendarYear, this.calendarMonth, day, this.pickupHour, this.pickupMinute);
 			this.booking.returnDateTime = null;
 		} else {
-			// set return; ensure it is after pickup; if before, swap
 			const start = this.buildDate(
 				this.booking.pickupDateTime.getFullYear(),
 				this.booking.pickupDateTime.getMonth(),
@@ -275,7 +276,6 @@ export class BookingComponent implements OnInit {
 				0
 			);
 			if (clickedDate.getTime() < start.getTime()) {
-				// clicked before pickup: make it new pickup
 				this.booking.pickupDateTime = this.buildDate(this.calendarYear, this.calendarMonth, day, this.pickupHour, this.pickupMinute);
 				this.booking.returnDateTime = null;
 			} else {
@@ -366,6 +366,27 @@ export class BookingComponent implements OnInit {
 	}
 
 	submit(): void {
+		this.auth.getMe().subscribe({
+			next: (user) => {
+				const customer = user as any;
+
+				if (customer.role === 'customer' && !customer.national_id) {
+					this.toastService.info('Please complete your profile before booking.');
+                    this.bookingStateService.saveState(this.booking);
+					const carId = this.route.snapshot.paramMap.get('id');
+					this.router.navigate(['/signup-step2'], { queryParams: { fromBooking: carId } });
+				} else {
+					this.processBooking();
+				}
+			},
+			error: (err) => {
+				this.toastService.error('Could not verify your profile. Please try again.');
+				console.error('Failed to fetch user profile:', err);
+			}
+		});
+	}
+
+	private processBooking(): void {
 		if (!this.car) return;
 		if (!this.booking.fullName || !this.booking.email || !this.booking.phone || !this.booking.pickupDateTime || !this.booking.returnDateTime || !this.booking.pickupLocation || !this.booking.dropoffLocation) {
 			this.toastService.error('Please fill in all fields.');

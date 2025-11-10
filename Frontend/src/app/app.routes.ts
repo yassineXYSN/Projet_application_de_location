@@ -7,6 +7,7 @@ import { CarDetailComponent } from './car-detail/car-detail.component';
 import { BookingComponent } from './booking/booking';
 import { LoginComponent } from './auth/login';
 import { SignupComponent } from './auth/signup';
+import { SignupStep2Component } from './auth/signup-step2/signup-step2';
 import { VerifyEmailComponent } from './auth/verify-email';
 import { GoogleCallbackComponent } from './auth/google-callback';
 import { DashboardComponent } from './dashboard/dashboard';
@@ -24,6 +25,7 @@ export const routes: Routes = [
   { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
   { path: 'signup', component: SignupComponent, canActivate: [guestGuard] },
+  { path: 'signup-step2', component: SignupStep2Component, canActivate: [authGuard] },
   { path: 'verify-email', component: VerifyEmailComponent },
   { path: 'auth/google/success', component: GoogleCallbackComponent },
   { path: '**', redirectTo: '' }

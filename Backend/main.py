@@ -8,7 +8,11 @@ import traceback
 import logging
 
 # Configure logging
+# Keep app logs at INFO, but suppress noisy Uvicorn access logs
 logging.basicConfig(level=logging.INFO)
+logging.getLogger("uvicorn.access").disabled = True
+logging.getLogger("uvicorn").setLevel(logging.WARNING)
+logging.getLogger("fastapi").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 app = FastAPI()

@@ -1,0 +1,65 @@
+<div class="signup-step2-container">
+    <!-- Animated Background Elements -->
+    <div class="background-grid"></div>
+    <div class="glow-orb"></div>
+    <div class="glow-orb-secondary"></div>
+
+    <!-- Form Container -->
+    <div class="form-container">
+        <h2>Complete Your Profile</h2>
+        <p class="form-subtitle">Please provide your national ID details to continue your journey with Tunisia CarRent.</p>
+        
+        <form (ngSubmit)="onSubmit()" #profileForm="ngForm">
+            <div class="form-group">
+                <label for="nationalId">National ID / Passport Number *</label>
+                <input
+                    type="text"
+                    id="nationalId"
+                    name="national_id"
+                    [(ngModel)]="formData.national_id"
+                    required
+                    placeholder="Enter your ID number"
+                />
+            </div>
+            
+            <div class="form-group">
+                <label for="nationalIdType">ID Type *</label>
+                <select
+                    id="nationalIdType"
+                    name="national_id_type"
+                    [(ngModel)]="formData.national_id_type"
+                    required
+                >
+                    <option value="national_id">National ID</option>
+                    <option value="passport">Passport</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="frontImage">ID Front Image *</label>
+                <input
+                    type="file"
+                    id="frontImage"
+                    accept="image/*"
+                    (change)="onFileChange($event, 'front')"
+                />
+            </div>
+            
+            <div class="form-group">
+                <label for="backImage">ID Back Image *</label>
+                <input
+                    type="file"
+                    id="backImage"
+                    accept="image/*"
+                    (change)="onFileChange($event, 'back')"
+                />
+            </div>
+            
+            <button type="submit" class="btn-submit" [disabled]="isSubmitting || !profileForm.form.valid">
+                <span>{{ isSubmitting ? 'Submitting...' : 'Submit Profile' }}</span>
+                <div class="button-glow"></div>
+            </button>
+        </form>
+    </div>
+</div>
+<!-- Angular handles form submission and feedback via component logic -->

@@ -16,15 +16,20 @@ export interface TokenResponse {
 }
 
 export interface PublicUser {
-	_id: string;
-	first_name?: string | null;
-	last_name?: string | null;
-	company_name?: string | null;
-	email: string;
-	role: string;
-	phone_number?: string | null;
-	address?: string | null;
-	profile_picture?: string | null;
+    _id: string;
+    first_name?: string | null;
+    last_name?: string | null;
+    company_name?: string | null;
+    email: string;
+    role: string;
+    phone_number?: string | null;
+    address?: string | null;
+    profile_picture?: string | null;
+    // National ID fields (for customers)
+    national_id?: string | null;
+    national_id_type?: 'passport' | 'national_id' | null;
+    national_id_front_image?: string | null;
+    national_id_back_image?: string | null;
 }
 
 export interface SignupResponse {
@@ -325,6 +330,10 @@ export class AuthService {
 		address?: string;
 		phone_number?: string;
 		profile_picture?: string;
+		national_id?: string;
+		national_id_type?: 'passport' | 'national_id';
+		national_id_front_image?: string | null; // Allow null
+		national_id_back_image?: string | null; // Allow null
 	}): Observable<PublicUser> {
 		const token = this.getToken();
 		if (!token) {

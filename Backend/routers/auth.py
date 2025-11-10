@@ -303,6 +303,11 @@ class PublicUser(BaseModel):
     phone_number: Optional[str] = None
     address: Optional[str] = None
     profile_picture: Optional[str] = None
+    # National ID fields (customers)
+    national_id: Optional[str] = None
+    national_id_type: Optional[str] = None
+    national_id_front_image: Optional[str] = None
+    national_id_back_image: Optional[str] = None
 
 
 class AuthResponse(BaseModel):
@@ -488,6 +493,11 @@ def me(credentials: HTTPAuthorizationCredentials | None = Depends(auth_scheme)):
         if role == "customer":
             response["first_name"] = user.get("first_name", "")
             response["last_name"] = user.get("last_name", "")
+            # Include national ID fields to allow booking eligibility checks
+            response["national_id"] = user.get("national_id")
+            response["national_id_type"] = user.get("national_id_type")
+            response["national_id_front_image"] = user.get("national_id_front_image")
+            response["national_id_back_image"] = user.get("national_id_back_image")
         elif role == "seller":
             response["company_name"] = user.get("company_name", "")
             # For sellers, also include company_name as name for compatibility
@@ -519,6 +529,11 @@ class UpdateProfileRequest(BaseModel):
     address: Optional[str] = None
     phone_number: Optional[str] = None
     profile_picture: Optional[str] = None
+    # Allow updating national ID fields for customers after signup step 2
+    national_id: Optional[str] = None
+    national_id_type: Optional[str] = None
+    national_id_front_image: Optional[str] = None
+    national_id_back_image: Optional[str] = None
     # Note: email and password are updated separately
 
 
@@ -574,6 +589,15 @@ def update_profile(
                 update_doc["first_name"] = payload.first_name
             if payload.last_name is not None:
                 update_doc["last_name"] = payload.last_name
+            # Update national ID fields when provided
+            if payload.national_id is not None:
+                update_doc["national_id"] = payload.national_id
+            if payload.national_id_type is not None:
+                update_doc["national_id_type"] = payload.national_id_type
+            if payload.national_id_front_image is not None:
+                update_doc["national_id_front_image"] = payload.national_id_front_image
+            if payload.national_id_back_image is not None:
+                update_doc["national_id_back_image"] = payload.national_id_back_image
         elif role == "seller":
             if payload.company_name is not None:
                 update_doc["company_name"] = payload.company_name
@@ -609,6 +633,14 @@ def update_profile(
                 changed_fields.append("phone_number")
             if payload.profile_picture is not None:
                 changed_fields.append("profile_picture")
+            if payload.national_id is not None:
+                changed_fields.append("national_id")
+            if payload.national_id_type is not None:
+                changed_fields.append("national_id_type")
+            if payload.national_id_front_image is not None:
+                changed_fields.append("national_id_front_image")
+            if payload.national_id_back_image is not None:
+                changed_fields.append("national_id_back_image")
         
         # Fetch updated user
         updated_user = users_col.find_one({"_id": user_obj_id})
@@ -634,6 +666,10 @@ def update_profile(
         if role == "customer":
             response["first_name"] = updated_user.get("first_name", "")
             response["last_name"] = updated_user.get("last_name", "")
+            response["national_id"] = updated_user.get("national_id")
+            response["national_id_type"] = updated_user.get("national_id_type")
+            response["national_id_front_image"] = updated_user.get("national_id_front_image")
+            response["national_id_back_image"] = updated_user.get("national_id_back_image")
         elif role == "seller":
             response["company_name"] = updated_user.get("company_name", "")
             response["first_name"] = updated_user.get("company_name", "")

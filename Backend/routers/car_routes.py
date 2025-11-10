@@ -433,7 +433,6 @@ def create_car(car_data: CarCreateRequest, user_id: str = Depends(get_current_us
     """
     try:
         # Log received data for debugging
-        print(f"[CarRoutes] Received car data: {car_data.model_dump() if hasattr(car_data, 'model_dump') else car_data}")
         # Check user role
         user_role = get_current_user_role(user_id)
         
@@ -568,7 +567,6 @@ def create_car(car_data: CarCreateRequest, user_id: str = Depends(get_current_us
         car_doc_log = {k: v for k, v in car_doc.items() if k != "pictures" or len(v) == 0}
         if "pictures" in car_doc:
             car_doc_log["pictures"] = f"[{len(car_doc['pictures'])} image(s)]"
-        print(f"[CarRoutes] Creating car with data: {car_doc_log}")
         
         # Insert car into database
         result = cars_col.insert_one(car_doc)
