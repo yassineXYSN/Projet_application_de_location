@@ -96,9 +96,6 @@ export class Header implements OnInit {
           })
           this.userProfile.set(profile)
           // Force change detection by logging the computed value
-          console.log('[Header] After setting profile, profilePicture() =', this.profilePicture())
-        } else {
-          console.warn('[Header] No profile returned')
         }
       }
     })
