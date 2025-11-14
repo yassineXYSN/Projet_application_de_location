@@ -4,15 +4,46 @@ from datetime import date, datetime
 from enum import Enum
 from typing import List, Optional
 
+from bson import ObjectId
 from pydantic import BaseModel, Field, ConfigDict
 
 
+class PyObjectId(ObjectId):
+    @classmethod
+    def __get_validators__(cls):
+        yield cls.validate
+
+    @classmethod
+    def validate(cls, v):
+        if not ObjectId.is_valid(v):
+            raise ValueError("Invalid objectid")
+        return ObjectId(v)
+
+    @classmethod
+    def __get_pydantic_json_schema__(cls, core_schema, handler):
+        # Pydantic v2 compatibility
+        from pydantic.json_schema import JsonSchemaValue
+        def validate_from_str(v: str) -> ObjectId:
+            return ObjectId(v)
+        
+        return JsonSchemaValue(
+            {
+                "type": "string",
+                "examples": ["5e8f8f8f8f8f8f8f8f8f8f8f"],
+            }
+        )
+
+
 class BaseDocument(BaseModel):
-    """Common Mongo-style base with string `_id` alias."""
+    """Common Mongo-style base with PyObjectId `_id`."""
 
-    id: Optional[str] = Field(default=None, alias="_id")
+    id: Optional[PyObjectId] = Field(default=None, alias="_id")
 
-    model_config = ConfigDict(populate_by_name=True, from_attributes=True)
+    model_config = ConfigDict(
+        populate_by_name=True,
+        from_attributes=True,
+        json_encoders={ObjectId: str},
+    )
 
 
 # ===== Enums =====
@@ -108,7 +139,7 @@ class CarCategory(BaseDocument):
 
 # ===== Cars =====
 class CarReview(BaseModel):
-    user_id: str
+    user_id: PyObjectId
     rating: float
     comment: Optional[str] = None
     created_at: Optional[datetime] = None
@@ -121,12 +152,12 @@ class CarExpense(BaseModel):
 
 
 class Car(BaseDocument):
-    brand: str  # references Brand._id
+    brand: PyObjectId  # references Brand._id
     model: str
-    category_id: str  # references CarCategory._id
+    category_id: PyObjectId  # references CarCategory._id
     year: int
     color: str
-    seller_id: str
+    seller_id: PyObjectId
     fuel_type: FuelType
     transmission: Transmission
     torque: Optional[float] = None
@@ -148,12 +179,12 @@ class Car(BaseDocument):
 
 # ===== Reservations =====
 class Reservation(BaseDocument):
-    user_id: str
-    car_id: str
+    user_id: PyObjectId
+    car_id: PyObjectId
     start_date: date
     end_date: date
-    pickup_location_id: str
-    dropoff_location_id: str
+    pickup_location: str
+    dropoff_location: str
     status: ReservationStatus = ReservationStatus.pending
     total_price: float
     created_at: Optional[datetime] = None

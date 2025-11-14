@@ -1,3 +1,4 @@
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
@@ -138,14 +139,9 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
     """
     try:
         from bson import ObjectId
-        from datetime import datetime, time
+        from datetime import datetime, time, timezone
         
-        print(f"=== COMPREHENSIVE DEBUG START ===")
-        print(f"user_id: {user_id}")
-        
-        # Get user role
         user_role = get_current_user_role(user_id)
-        print(f"user_role: {user_role}")
         
         if not user_role:
             raise HTTPException(
@@ -155,73 +151,42 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
         
         reservations_col = db["reservations"]
         cars_col = db["cars"]
-        users_col = db["users"]
         
-        # Get seller's car IDs if user is seller
         seller_car_ids = []
         if user_role == "seller":
-            seller_cars = list(cars_col.find({"seller_id": user_id}, {"_id": 1}))
-            # Convert ObjectId to string to match reservations car_id format
-            seller_car_ids = [str(car["_id"]) for car in seller_cars]
-            print(f"Seller car IDs: {seller_car_ids}")
+            # Find cars belonging to the seller and get their ObjectIds
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(user_id)}, {"_id": 1}))
+            seller_car_ids = [car["_id"] for car in seller_cars]
         
-        # Build the query with proper date comparison
-        today_start = datetime.combine(datetime.now().date(), time.min)
-        print(f"Today start (for comparison): {today_start}")
-        
+        utc_now = datetime.now(timezone.utc)
+        today_start = datetime.combine(utc_now.date(), time.min, tzinfo=timezone.utc)
+        today_end = datetime.combine(utc_now.date(), time.max, tzinfo=timezone.utc)
+
         match_query = {
             "status": {"$in": ["confirmed", "pending"]},
+            "start_date": {"$lte": today_end},
             "end_date": {"$gte": today_start}
         }
         
         if user_role == "seller":
             match_query["car_id"] = {"$in": seller_car_ids}
         
-        print(f"Final match_query: {match_query}")
-        
-        # Use pipeline lookup to handle the data type conversion
         pipeline = [
             {"$match": match_query},
             {
                 "$lookup": {
                     "from": "cars",
-                    "let": {"reservation_car_id": "$car_id"},
-                    "pipeline": [
-                        {
-                            "$addFields": {
-                                "car_id_str": {"$toString": "$_id"}
-                            }
-                        },
-                        {
-                            "$match": {
-                                "$expr": {
-                                    "$eq": ["$car_id_str", "$$reservation_car_id"]
-                                }
-                            }
-                        }
-                    ],
+                    "localField": "car_id",
+                    "foreignField": "_id",
                     "as": "car"
                 }
             },
             {"$unwind": "$car"},
             {
                 "$lookup": {
-                    "from": "users", 
-                    "let": {"reservation_user_id": "$user_id"},
-                    "pipeline": [
-                        {
-                            "$addFields": {
-                                "user_id_str": {"$toString": "$_id"}
-                            }
-                        },
-                        {
-                            "$match": {
-                                "$expr": {
-                                    "$eq": ["$user_id_str", "$$reservation_user_id"]
-                                }
-                            }
-                        }
-                    ],
+                    "from": "users",
+                    "localField": "user_id",
+                    "foreignField": "_id",
                     "as": "user"
                 }
             },
@@ -255,11 +220,8 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
             }
         ]
         
-        print(f"Executing pipeline...")
         reservations = list(reservations_col.aggregate(pipeline))
-        print(f"Found {len(reservations)} reservations")
         
-        # Convert ObjectIds to strings
         for res in reservations:
             res["_id"] = str(res["_id"])
             res["car_id"] = str(res["car_id"])
@@ -270,7 +232,6 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
     except HTTPException:
         raise
     except Exception as e:
-        print(f"ERROR: {str(e)}")
         import traceback
         traceback.print_exc()
         raise HTTPException(
@@ -289,7 +250,6 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
     try:
         from bson import ObjectId
         
-        # Get user role
         user_role = get_current_user_role(user_id)
         
         if not user_role:
@@ -300,62 +260,32 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
         
         reservations_col = db["reservations"]
         cars_col = db["cars"]
-        users_col = db["users"]
         
-        # Get seller's car IDs if user is seller
         seller_car_ids = []
         if user_role == "seller":
-            seller_cars = list(cars_col.find({"seller_id": user_id}, {"_id": 1}))
-            seller_car_ids = [str(car["_id"]) for car in seller_cars]
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(user_id)}, {"_id": 1}))
+            seller_car_ids = [car["_id"] for car in seller_cars]
         
-        # Build the match query
         match_query = {}
         if user_role == "seller":
             match_query["car_id"] = {"$in": seller_car_ids}
         
-        # Use pipeline lookup to handle the data type conversion
         pipeline = [
             {"$match": match_query},
             {
                 "$lookup": {
                     "from": "cars",
-                    "let": {"reservation_car_id": "$car_id"},
-                    "pipeline": [
-                        {
-                            "$addFields": {
-                                "car_id_str": {"$toString": "$_id"}
-                            }
-                        },
-                        {
-                            "$match": {
-                                "$expr": {
-                                    "$eq": ["$car_id_str", "$$reservation_car_id"]
-                                }
-                            }
-                        }
-                    ],
+                    "localField": "car_id",
+                    "foreignField": "_id",
                     "as": "car"
                 }
             },
             {"$unwind": "$car"},
             {
                 "$lookup": {
-                    "from": "users", 
-                    "let": {"reservation_user_id": "$user_id"},
-                    "pipeline": [
-                        {
-                            "$addFields": {
-                                "user_id_str": {"$toString": "$_id"}
-                            }
-                        },
-                        {
-                            "$match": {
-                                "$expr": {
-                                    "$eq": ["$user_id_str", "$$reservation_user_id"]
-                                }
-                            }
-                        }
-                    ],
+                    "from": "users",
+                    "localField": "user_id",
+                    "foreignField": "_id",
                     "as": "user"
                 }
             },
