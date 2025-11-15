@@ -281,8 +281,8 @@ def main():
         print("📧 Sending invitation email...")
         
         verification_token = seller.get('verification_token', '')
-        frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
-        backend_base = os.getenv("BACKEND_BASE_URL", "http://localhost:8000")
+        frontend_base = os.getenv("FRONTEND_BASE_URL")
+        backend_base = os.getenv("BACKEND_BASE_URL")
         
         # Verification URL (even though already verified, include it for reference)
         verification_url = f"{backend_base}/auth/verify-email?token={verification_token}"
