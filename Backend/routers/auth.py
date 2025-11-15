@@ -366,7 +366,7 @@ def signup(payload: SignupRequest, background: BackgroundTasks):
 
         # Create email verification token (short-lived)
         verify_token = create_access_token({"sub": str(result.inserted_id), "email": payload.email, "scope": "email_verify"}, timedelta(hours=24))
-        backend_base = os.getenv("BACKEND_BASE_URL", "http://localhost:8000")
+        backend_base = os.getenv("BACKEND_BASE_URL")
         verification_url = f"{backend_base}/auth/verify-email?token={verify_token}"
 
         # Fire-and-forget email sending (if SMTP env is configured)
@@ -824,10 +824,10 @@ def verify_email(token: str, accept: Optional[str] = None):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token")
         users_col.update_one({"_id": __import__("bson").ObjectId(user_id)}, {"$set": {"is_email_verified": True, "updated_at": datetime.utcnow()}})
         # Prefer redirect to frontend for user experience
-        frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
+        frontend_base = os.getenv("FRONTEND_BASE_URL")
         return RedirectResponse(url=f"{frontend_base}/login?verified=1", status_code=302)
     except JWTError:
-        frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
+        frontend_base = os.getenv("FRONTEND_BASE_URL")
         return RedirectResponse(url=f"{frontend_base}/verify-email?error=1", status_code=302)
 
 
@@ -843,8 +843,8 @@ def google_authorize():
     """
     try:
         google_client_id = os.getenv("GOOGLE_CLIENT_ID")
-        backend_base = os.getenv("BACKEND_BASE_URL", "http://localhost:8000")
-        redirect_uri = f"{backend_base}/auth/google/callback"
+        backend_base = os.getenv("BACKEND_BASE_URL")
+        redirect_uri = f"{backend_base}auth/google/callback"
         
         if not google_client_id:
             raise HTTPException(
@@ -882,12 +882,12 @@ async def google_oauth_callback(code: str, state: Optional[str] = None):
     try:
         google_client_id = os.getenv("GOOGLE_CLIENT_ID")
         google_client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
-        backend_base = os.getenv("BACKEND_BASE_URL", "http://localhost:8000")
-        frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
-        redirect_uri = f"{backend_base}/auth/google/callback"
+        backend_base = os.getenv("BACKEND_BASE_URL")
+        frontend_base = os.getenv("FRONTEND_BASE_URL")
+        redirect_uri = f"{backend_base}auth/google/callback"
         
         if not google_client_id or not google_client_secret:
-            frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
+            frontend_base = os.getenv("FRONTEND_BASE_URL")
             return RedirectResponse(url=f"{frontend_base}/login?error=google_not_configured", status_code=302)
         
         if not code:
@@ -1001,7 +1001,7 @@ async def google_oauth_callback(code: str, state: Optional[str] = None):
         )
         
     except Exception as e:
-        frontend_base = os.getenv("FRONTEND_BASE_URL", "http://localhost:4200")
+        frontend_base = os.getenv("FRONTEND_BASE_URL")
         return RedirectResponse(
             url=f"{frontend_base}/login?error=google_auth_failed",
             status_code=302
