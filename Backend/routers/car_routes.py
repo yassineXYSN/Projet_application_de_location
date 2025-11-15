@@ -128,7 +128,7 @@ def get_seller_cars(user_id: str = Depends(get_current_user_id)):
     """
     try:
         # Build query for cars belonging to this seller
-        query = {"seller_id": user_id}
+        query = {"seller_id": ObjectId(user_id)}
         
         # Fetch cars
         cars_cursor = cars_col.find(query)
@@ -181,10 +181,10 @@ def get_seller_cars(user_id: str = Depends(get_current_user_id)):
                 "brand": brand_name,
                 "model": car_doc.get("model", ""),
                 "category": category_name,  # Return category name instead of ID
-                "category_id": car_doc.get("category_id", ""),  # Keep ID for reference
+                "category_id": str(car_doc.get("category_id", "")),  # Keep ID for reference
                 "year": car_doc.get("year", 0),
                 "color": car_doc.get("color", ""),
-                "seller_id": car_doc.get("seller_id", ""),
+                "seller_id": str(car_doc.get("seller_id", "")),
                 "seller_name": seller_display_name,
                 "seller_profile_picture": seller_profile_picture,
                 "fuel_type": car_doc.get("fuel_type", ""),
@@ -280,10 +280,10 @@ def get_cars(
                 "brand": brand_name,
                 "model": car_doc.get("model", ""),
                 "category": category_name,  # Return category name instead of ID
-                "category_id": car_doc.get("category_id", ""),  # Keep ID for reference
+                "category_id": str(car_doc.get("category_id", "")),  # Keep ID for reference
                 "year": car_doc.get("year", 0),
                 "color": car_doc.get("color", ""),
-                "seller_id": car_doc.get("seller_id", ""),
+                "seller_id": str(car_doc.get("seller_id", "")),
                 "seller_name": seller_display_name,
                 "seller_profile_picture": seller_profile_picture,
                 "fuel_type": car_doc.get("fuel_type", ""),
@@ -380,10 +380,10 @@ def get_car(car_id: str):
             "brand": brand_name,
             "model": car_doc.get("model", ""),
             "category": category_name,  # Return category name instead of ID
-            "category_id": car_doc.get("category_id", ""),  # Keep ID for reference
+            "category_id": str(car_doc.get("category_id", "")),  # Keep ID for reference
             "year": car_doc.get("year", 0),
             "color": car_doc.get("color", ""),
-            "seller_id": car_doc.get("seller_id", ""),
+            "seller_id": str(car_doc.get("seller_id", "")),
             "seller_name": seller_display_name,
             "seller_profile_picture": seller_profile_picture,
             "fuel_type": car_doc.get("fuel_type", ""),
@@ -533,9 +533,9 @@ def create_car(car_data: CarCreateRequest, user_id: str = Depends(get_current_us
         # Prepare car document
         now = datetime.utcnow()
         car_doc = {
-            "brand": car_data.brand,
+            "brand": ObjectId(car_data.brand),
             "model": car_data.model,  # Store as string (model name or ID)
-            "category_id": car_data.category_id,
+            "category_id": ObjectId(car_data.category_id),
             "year": car_data.year,
             "color": car_data.color,
             "seller_id": ObjectId(car_data.seller_id),
@@ -598,13 +598,13 @@ def create_car(car_data: CarCreateRequest, user_id: str = Depends(get_current_us
         
         # Create response dictionary with only the fields expected by CarResponse
         response_data = {
-            "_id": created_car["_id"],
-            "brand": created_car.get("brand", ""),
+            "_id": str(created_car["_id"]),
+            "brand": str(created_car.get("brand")),
             "model": created_car.get("model", ""),
-            "category_id": created_car.get("category_id", ""),
+            "category_id": str(created_car.get("category_id")),
             "year": created_car.get("year", 0),
             "color": created_car.get("color", ""),
-            "seller_id": created_car.get("seller_id", ""),
+            "seller_id": str(created_car.get("seller_id")),
             "fuel_type": created_car.get("fuel_type", ""),
             "transmission": created_car.get("transmission", ""),
             "price_per_day": created_car.get("price_per_day", 0.0),
@@ -650,7 +650,7 @@ def update_car_availability(
         if not role:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-        if role != "admin" and car_doc.get("seller_id") != user_id:
+        if role != "admin" and str(car_doc.get("seller_id")) != user_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to update this car")
 
         # Perform update
@@ -663,12 +663,12 @@ def update_car_availability(
         updated = cars_col.find_one({"_id": obj_id})
         return {
             "_id": str(updated["_id"]),
-            "brand": updated.get("brand", ""),
+            "brand": str(updated.get("brand", "")),
             "model": updated.get("model", ""),
-            "category_id": updated.get("category_id", ""),
+            "category_id": str(updated.get("category_id", "")),
             "year": updated.get("year", 0),
             "color": updated.get("color", ""),
-            "seller_id": updated.get("seller_id", ""),
+            "seller_id": str(updated.get("seller_id", "")),
             "fuel_type": updated.get("fuel_type", ""),
             "transmission": updated.get("transmission", ""),
             "price_per_day": updated.get("price_per_day", 0.0),
