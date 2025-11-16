@@ -5,10 +5,8 @@ import os
 load_dotenv()  # Load from .env file
 
 DB_USER = os.getenv("DB_USER")
-DB_PASS = os.getenv("DB_PASS")
-DB_CLUSTER = os.getenv("DB_CLUSTER")
 
-MONGODB_URI = f"mongodb+srv://{DB_USER}:{DB_PASS}@{DB_CLUSTER}.mongodb.net/"
+MONGODB_URI = f"{DB_USER}"
 
 def connect_to_db():
     client = MongoClient(MONGODB_URI)
