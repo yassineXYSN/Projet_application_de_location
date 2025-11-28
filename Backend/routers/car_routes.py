@@ -3,6 +3,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
+from collections import Counter
 import os
 from jose import JWTError, jwt
 from bson import ObjectId
@@ -118,6 +119,9 @@ class CarDetailResponse(CarResponse):
 
 class AvailabilityUpdate(BaseModel):
     is_available: bool
+
+class PicturesOrderUpdate(BaseModel):
+    pictures: List[str]
 
 
 @router.get("/seller")
@@ -235,34 +239,38 @@ def get_cars(
         
         # Convert ObjectId to string and create response dictionaries with populated brand and category names
         for car_doc in cars_cursor:
-            # Fetch brand name
-            brand_name = car_doc.get("brand", "")
-            try:
-                brand_id = car_doc.get("brand")
-                if brand_id:
+            # Safely fetch brand name
+            brand_name = ""
+            brand_id = car_doc.get("brand")
+            if brand_id:
+                try:
                     brand_doc = brands_col.find_one({"_id": ObjectId(brand_id)})
-                    if brand_doc:
-                        brand_name = brand_doc.get("name", brand_id)
-            except:
-                pass  # Keep original brand value if lookup fails
-            
-            # Fetch category name
-            category_name = car_doc.get("category_id", "")
-            try:
-                category_id = car_doc.get("category_id")
-                if category_id:
+                    if brand_doc and brand_doc.get("name"):
+                        brand_name = brand_doc["name"]
+                    else:
+                        brand_name = str(brand_id)
+                except Exception:
+                    brand_name = str(brand_id)
+
+            # Safely fetch category name
+            category_name = ""
+            category_id = car_doc.get("category_id")
+            if category_id:
+                try:
                     category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
-                    if category_doc:
-                        category_name = category_doc.get("name", category_id)
-            except:
-                pass  # Keep original category_id if lookup fails
-            
-            # Resolve seller display name and profile picture for public listing
-            seller_display_name = car_doc.get("seller_id", "")
+                    if category_doc and category_doc.get("name"):
+                        category_name = category_doc["name"]
+                    else:
+                        category_name = str(category_id)
+                except Exception:
+                    category_name = str(category_id)
+
+            # Safely resolve seller display name and profile picture
+            seller_display_name = ""
             seller_profile_picture = None
-            try:
-                seller_id = car_doc.get("seller_id")
-                if seller_id:
+            seller_id = car_doc.get("seller_id")
+            if seller_id:
+                try:
                     seller_doc = users_col.find_one({"_id": ObjectId(seller_id)})
                     if seller_doc:
                         role = seller_doc.get("role")
@@ -272,8 +280,10 @@ def get_cars(
                             email = seller_doc.get("email", "")
                             seller_display_name = email.split("@")[0] if email else str(seller_id)
                         seller_profile_picture = seller_doc.get("profile_picture")
-            except:
-                pass
+                    else:
+                        seller_display_name = str(seller_id)
+                except Exception:
+                    seller_display_name = str(seller_id)
 
             car_dict = {
                 "_id": str(car_doc["_id"]),
@@ -335,34 +345,37 @@ def get_car(car_id: str):
             )
         
         # Fetch brand name
-        brand_name = car_doc.get("brand", "")
-        try:
-            brand_id = car_doc.get("brand")
-            if brand_id:
+        brand_name = ""
+        brand_id = car_doc.get("brand")
+        if brand_id:
+            try:
                 brand_doc = brands_col.find_one({"_id": ObjectId(brand_id)})
-                if brand_doc:
-                    brand_name = brand_doc.get("name", brand_id)
-        except:
-            pass  # Keep original brand value if lookup fails
+                if brand_doc and brand_doc.get("name"):
+                    brand_name = brand_doc["name"]
+                else:
+                    brand_name = str(brand_id)
+            except Exception:
+                brand_name = str(brand_id)
         
         # Fetch category name
-        category_name = car_doc.get("category_id", "")
-        try:
-            category_id = car_doc.get("category_id")
-            if category_id:
+        category_name = ""
+        category_id = car_doc.get("category_id")
+        if category_id:
+            try:
                 category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
-                if category_doc:
-                    category_name = category_doc.get("name", category_id)
-        except:
-            pass  # Keep original category_id if lookup fails
+                if category_doc and category_doc.get("name"):
+                    category_name = category_doc["name"]
+                else:
+                    category_name = str(category_id)
+            except Exception:
+                category_name = str(category_id)
         
-        # Convert ObjectId to string and create detailed response
         # Resolve seller display name and profile picture
-        seller_display_name = car_doc.get("seller_id", "")
+        seller_display_name = ""
         seller_profile_picture = None
-        try:
-            seller_id = car_doc.get("seller_id")
-            if seller_id:
+        seller_id = car_doc.get("seller_id")
+        if seller_id:
+            try:
                 seller_doc = users_col.find_one({"_id": ObjectId(seller_id)})
                 if seller_doc:
                     role = seller_doc.get("role")
@@ -372,15 +385,17 @@ def get_car(car_id: str):
                         email = seller_doc.get("email", "")
                         seller_display_name = email.split("@")[0] if email else str(seller_id)
                     seller_profile_picture = seller_doc.get("profile_picture")
-        except:
-            pass
+                else:
+                    seller_display_name = str(seller_id)
+            except Exception:
+                seller_display_name = str(seller_id)
 
         car_dict = {
             "_id": str(car_doc["_id"]),
             "brand": brand_name,
             "model": car_doc.get("model", ""),
-            "category": category_name,  # Return category name instead of ID
-            "category_id": str(car_doc.get("category_id", "")),  # Keep ID for reference
+            "category": category_name,
+            "category_id": str(car_doc.get("category_id", "")),
             "year": car_doc.get("year", 0),
             "color": car_doc.get("color", ""),
             "seller_id": str(car_doc.get("seller_id", "")),
@@ -406,14 +421,35 @@ def get_car(car_id: str):
             car_dict["purchase_price"] = car_doc["purchase_price"]
         if car_doc.get("likes") is not None:
             car_dict["likes"] = car_doc["likes"]
+        
+        # Manually process reviews to convert ObjectIds and datetimes
         if car_doc.get("reviews") is not None:
-            car_dict["reviews"] = car_doc["reviews"]
+            reviews_list = []
+            for review in car_doc["reviews"]:
+                if 'user_id' in review and isinstance(review['user_id'], ObjectId):
+                    review['user_id'] = str(review['user_id'])
+                if 'created_at' in review and isinstance(review['created_at'], datetime):
+                    review['created_at'] = review['created_at'].isoformat()
+                reviews_list.append(review)
+            car_dict["reviews"] = reviews_list
+        else:
+            car_dict["reviews"] = []
+
         if car_doc.get("reservations_count") is not None:
             car_dict["reservations_count"] = car_doc["reservations_count"]
         if car_doc.get("total_income") is not None:
             car_dict["total_income"] = car_doc["total_income"]
+
+        # Manually process expenses to convert datetimes
         if car_doc.get("expenses") is not None:
-            car_dict["expenses"] = car_doc["expenses"]
+            expenses_list = []
+            for expense in car_doc["expenses"]:
+                if 'date' in expense and isinstance(expense['date'], datetime):
+                    expense['date'] = expense['date'].isoformat()
+                expenses_list.append(expense)
+            car_dict["expenses"] = expenses_list
+        else:
+            car_dict["expenses"] = []
         
         return car_dict
     except HTTPException:
@@ -680,4 +716,60 @@ def update_car_availability(
         raise
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Error updating availability: {str(e)}")
+
+
+@router.patch("/{car_id}/pictures-order")
+def update_car_pictures_order(
+    car_id: str,
+    payload: PicturesOrderUpdate = Body(...),
+    user_id: str = Depends(get_current_user_id)
+):
+    """
+    Update the order of pictures for a car.
+    Only the car owner (seller) or an admin may update.
+    """
+    try:
+        try:
+            obj_id = ObjectId(car_id)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid car ID")
+
+        car_doc = cars_col.find_one({"_id": obj_id})
+        if not car_doc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Car not found")
+
+        role = get_current_user_role(user_id)
+        if not role:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        if role != "admin" and str(car_doc.get("seller_id")) != user_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to update this car")
+
+        pictures = payload.pictures or []
+        if any(not isinstance(pic, str) for pic in pictures):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="All pictures must be strings")
+
+        original_pictures = car_doc.get("pictures", [])
+        if Counter(original_pictures) != Counter(pictures):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Pictures order must contain the same images as the original gallery"
+            )
+
+        now = datetime.utcnow()
+        cars_col.update_one(
+            {"_id": obj_id},
+            {"$set": {"pictures": pictures, "updated_at": now}}
+        )
+
+        updated = cars_col.find_one({"_id": obj_id})
+        return {
+            "_id": str(updated["_id"]),
+            "pictures": updated.get("pictures", []),
+            "updated_at": updated.get("updated_at").isoformat() if updated.get("updated_at") else None
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Error updating gallery order: {str(e)}")
 

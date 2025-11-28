@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { CarsService, Car } from '../services/cars.service';
+import { DashboardService } from '../services/dashboard.service';
 import { catchError, of } from 'rxjs';
 
 interface Review {
@@ -18,6 +19,10 @@ interface Expense {
   date: Date;
 }
 
+interface CarDetailDisplay extends Car {
+  categoryName: string;
+}
+
 @Component({
   selector: 'app-car-detail',
   standalone: true,
@@ -26,7 +31,7 @@ interface Expense {
   styleUrl: './car-detail.component.css'
 })
 export class CarDetailComponent implements OnInit {
-  car: Car | undefined;
+  car: CarDetailDisplay | undefined;
   loading = signal(true);
   error = signal<string | null>(null);
   currentMainPhoto: string = '';
@@ -35,17 +40,29 @@ export class CarDetailComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private carsService: CarsService,
-    private auth: AuthService
+    private auth: AuthService,
+    private dashboardService: DashboardService
   ) {}
 
+  private categoriesData: { _id: string; name: string }[] = [];
+
   ngOnInit() {
-    const carId = this.route.snapshot.paramMap.get('id');
-    if (carId) {
-      this.loadCar(carId);
-    } else {
-      this.error.set('Invalid car ID');
-      this.loading.set(false);
-    }
+    this.loading.set(true);
+    this.dashboardService.getCategories().subscribe((categories) => {
+      this.categoriesData = categories.map((c: any) => ({ ...c, _id: String(c._id) }));
+      const carId = this.route.snapshot.paramMap.get('id');
+      if (carId) {
+        this.loadCar(carId);
+      } else {
+        this.error.set('Invalid car ID');
+        this.loading.set(false);
+      }
+    });
+  }
+
+  getCategoryName(categoryId: string): string {
+    const category = this.categoriesData.find((c) => c._id === categoryId);
+    return category ? category.name : 'Unknown';
   }
   
   loadCar(carId: string) {
@@ -61,14 +78,18 @@ export class CarDetailComponent implements OnInit {
     ).subscribe({
       next: (car: Car | null) => {
         if (car) {
-          this.car = car;
+          const carDetailDisplay: CarDetailDisplay = {
+            ...car,
+            categoryName: this.getCategoryName(String(car.category_id!)),
+            category: car.category_id!, // Assign category_id to category with non-null assertion
+          };
+          this.car = carDetailDisplay;
           // Set first picture as main photo or use placeholder
-          if (car.pictures && car.pictures.length > 0) {
-            this.currentMainPhoto = car.pictures[0];
+          if (this.car.pictures && this.car.pictures.length > 0) {
+            this.currentMainPhoto = this.car.pictures[0];
           } else {
             this.currentMainPhoto = '/aboutus/CarFleet.jpg';
           }
-          console.log('[CarDetail] Loaded car:', car);
         } else {
           this.error.set('Car not found');
         }

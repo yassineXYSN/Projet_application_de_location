@@ -4,6 +4,7 @@ import { FormsModule } from "@angular/forms"
 import { Router } from "@angular/router"
 import { AuthService } from "../services/auth.service"
 import { CarsService, type Car } from "../services/cars.service"
+import { DashboardService } from "../services/dashboard.service"
 import { catchError, of } from "rxjs"
 
 interface CarDisplay extends Car {
@@ -13,6 +14,7 @@ interface CarDisplay extends Car {
   fuelType: string
   price: number
   image: string
+  categoryName: string
 }
 
 @Component({
@@ -27,8 +29,10 @@ export class Catalogue implements OnInit {
     private router: Router,
     private auth: AuthService,
     private carsService: CarsService,
+    private dashboardService: DashboardService,
   ) {}
 
+  private categoriesData: { _id: string; name: string }[] = []
   allCars: CarDisplay[] = []
   loading = signal(true)
 
@@ -61,11 +65,19 @@ export class Catalogue implements OnInit {
   totalPages = 1
 
   ngOnInit() {
-    this.loadCars()
+    this.loading.set(true)
+    this.dashboardService.getCategories().subscribe((categories) => {
+      this.categoriesData = categories.map((c: any) => ({ ...c, _id: String(c._id) }))
+      this.loadCars()
+    })
+  }
+
+  getCategoryName(categoryId: string): string {
+    const category = this.categoriesData.find((c) => c._id === categoryId)
+    return category ? category.name : "Unknown"
   }
 
   loadCars() {
-    this.loading.set(true)
     this.carsService
       .getAllCars()
       .pipe(
@@ -78,7 +90,9 @@ export class Catalogue implements OnInit {
         next: (cars: Car[]) => {
           // Map API car data to display format with defaults
           this.allCars = cars.map((car, index) => {
-            const categoryLower = car.category ? car.category.toLowerCase() : "economy"
+            const categoryName = this.getCategoryName(String(car.category_id))
+            const categoryLower = categoryName.toLowerCase()
+
             const displayCar: CarDisplay = {
               ...car,
               id: index + 1, // Create sequential ID for compatibility
@@ -88,18 +102,19 @@ export class Catalogue implements OnInit {
               seats: this.getSeatingCapacity(categoryLower),
               bags: this.getLuggageCapacity(categoryLower),
               transmission: this.capitalizeFirst(car.transmission),
-              category: categoryLower,
+              category: car.category_id!, // This is now the ID
+              categoryName: categoryName,
             }
             return displayCar
           })
 
           // Initialize brands and other filters
           this.brands = ["all", ...new Set(this.allCars.map((car) => car.brand))]
-          this.categories = ["all", ...new Set(this.allCars.map((car) => car.category))]
+          this.categories = ["all", ...new Set(this.allCars.map((car) => car.categoryName.toLowerCase()))]
           this.availableCategories = this.categories
           this.availableBrands = this.brands
           this.availableModels = ["all", ...new Set(this.allCars.map((car) => car.model))]
-          this.availableSellers = ["all", ...new Set(this.allCars.map((car) => car.seller_name || "Unknown seller"))]
+          this.availableSellers = ["all", ...new Set(this.allCars.map((car) => car.seller_id))]
 
           // Initialize price range to actual car prices
           this.minPrice = this.getMinPrice()
@@ -162,7 +177,7 @@ export class Catalogue implements OnInit {
     const availableCars = this.allCars.filter((car) => {
       const matchesSearch =
         this.searchQuery === "" || `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase())
-      const matchesCategory = this.selectedCategory === "all" || car.category === this.selectedCategory
+      const matchesCategory = this.selectedCategory === "all" || car.categoryName.toLowerCase() === this.selectedCategory
       const matchesBrand = this.selectedBrand === "all" || car.brand === this.selectedBrand
       const matchesModel = this.selectedModel === "all" || car.model === this.selectedModel
       const matchesTransmission = this.selectedTransmission === "all" || car.transmission === this.selectedTransmission
@@ -183,13 +198,13 @@ export class Catalogue implements OnInit {
     })
 
     // Update available categories based on filtered cars
-    this.availableCategories = ["all", ...new Set(availableCars.map((car) => car.category))]
+    this.availableCategories = ["all", ...new Set(availableCars.map((car) => car.categoryName.toLowerCase()))]
 
     // Update available brands based on filtered cars (only if category is selected)
     if (this.selectedCategory === "all") {
       this.availableBrands = ["all", ...new Set(this.allCars.map((car) => car.brand))]
     } else {
-      const categoryCars = this.allCars.filter((car) => car.category === this.selectedCategory)
+      const categoryCars = this.allCars.filter((car) => car.categoryName.toLowerCase() === this.selectedCategory)
       this.availableBrands = ["all", ...new Set(categoryCars.map((car) => car.brand))]
     }
 
@@ -209,7 +224,7 @@ export class Catalogue implements OnInit {
         this.searchQuery === "" || `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase())
 
       // Category filter
-      const matchesCategory = this.selectedCategory === "all" || car.category === this.selectedCategory
+      const matchesCategory = this.selectedCategory === "all" || car.categoryName.toLowerCase() === this.selectedCategory
 
       // Brand filter
       const matchesBrand = this.selectedBrand === "all" || car.brand === this.selectedBrand

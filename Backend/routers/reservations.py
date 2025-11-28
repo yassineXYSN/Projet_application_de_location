@@ -72,6 +72,18 @@ def get_current_user_id(credentials: HTTPAuthorizationCredentials | None = Depen
     return user_id
 
 
+def get_current_user_role(user_id: str) -> Optional[str]:
+    """Get the role of the current user."""
+    try:
+        from bson import ObjectId
+        user = users_col.find_one({"_id": ObjectId(user_id)}, {"role": 1})
+        if user:
+            return user.get("role")
+        return None
+    except Exception:
+        return None
+
+
 @router.patch("/{reservation_id}")
 def update_reservation_status(reservation_id: str, payload: dict, user_id: str = Depends(get_current_user_id)):
     """Update the status of a reservation."""
@@ -157,10 +169,25 @@ def get_reservations_by_car(car_id: str):
 def create_reservation(payload: dict, user_id: str = Depends(get_current_user_id)):
     """
     Create a reservation for a car. Status defaults to pending.
+    Only customers can create reservations.
     Expected payload: { car_id, start_date, end_date, pickup_location, dropoff_location }
     Dates as ISO strings YYYY-MM-DD.
     """
     try:
+        # Check user role - only customers can create reservations
+        user_role = get_current_user_role(user_id)
+        if not user_role:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+        
+        if user_role != "customer":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied. Only customers can create reservations."
+            )
+        
         car_id = payload.get("car_id")
         start_date_str = payload.get("start_date")
         end_date_str = payload.get("end_date")

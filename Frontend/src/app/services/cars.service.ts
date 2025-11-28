@@ -112,6 +112,26 @@ export class CarsService {
   }
 
   /**
+   * Update the pictures order for a car
+   */
+  updateCarPicturesOrder(carId: string, pictures: string[]): Observable<Car> {
+    let token: string | null = null;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        token = localStorage.getItem('auth_token');
+      }
+    } catch {
+      token = null;
+    }
+
+    const headers: HttpHeaders | undefined = token
+      ? new HttpHeaders({ Authorization: `Bearer ${token}` })
+      : undefined;
+
+    return this.http.patch<Car>(`${this.API_BASE}/cars/${carId}/pictures-order`, { pictures }, { headers });
+  }
+
+  /**
    * Get all brands
    */
   getBrands(): Observable<any[]> {

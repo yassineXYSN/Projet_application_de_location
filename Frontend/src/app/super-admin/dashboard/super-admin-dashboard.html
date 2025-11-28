@@ -1,0 +1,344 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<div class="super-admin-dashboard">
+  <div class="dashboard-header">
+    <div class="header-content">
+      <h1><i class="fas fa-shield-alt"></i> Super Admin Dashboard</h1>
+      <button class="logout-btn" (click)="logout()">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </button>
+    </div>
+  </div>
+
+  <div class="dashboard-content">
+    <div class="tabs">
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'brands'"
+        (click)="setActiveTab('brands')">
+        <i class="fas fa-tags"></i> Brands
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'models'"
+        (click)="setActiveTab('models')">
+        <i class="fas fa-car"></i> Models
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'sellers'"
+        (click)="setActiveTab('sellers')">
+        <i class="fas fa-store"></i> Sellers
+      </button>
+    </div>
+
+    <!-- Brands Tab -->
+    <div class="tab-content" *ngIf="activeTab === 'brands'">
+      <div class="content-section">
+        <h2><i class="fas fa-plus-circle"></i> Add New Brand</h2>
+        <form [formGroup]="brandForm" (ngSubmit)="onSubmitBrand()" class="admin-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="brand-name">
+                <i class="fas fa-tag"></i> Brand Name *
+              </label>
+              <input
+                type="text"
+                id="brand-name"
+                formControlName="name"
+                placeholder="e.g., Toyota"
+                [class.error]="brandForm.get('name')?.invalid && brandForm.get('name')?.touched"
+              />
+              <span class="error-message" *ngIf="brandForm.get('name')?.invalid && brandForm.get('name')?.touched">
+                Brand name is required
+              </span>
+            </div>
+
+            <div class="form-group">
+              <label for="brand-country">
+                <i class="fas fa-globe"></i> Country *
+              </label>
+              <input
+                type="text"
+                id="brand-country"
+                formControlName="country"
+                placeholder="e.g., Japan"
+                [class.error]="brandForm.get('country')?.invalid && brandForm.get('country')?.touched"
+              />
+              <span class="error-message" *ngIf="brandForm.get('country')?.invalid && brandForm.get('country')?.touched">
+                Country is required
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="submit-btn"
+            [disabled]="brandForm.invalid || submittingBrand">
+            <i class="fas" [ngClass]="submittingBrand ? 'fa-circle-notch fa-spin' : 'fa-check'"></i>
+            {{ submittingBrand ? 'Creating...' : 'Create Brand' }}
+          </button>
+        </form>
+      </div>
+
+      <div class="content-section">
+        <h2><i class="fas fa-list"></i> Existing Brands ({{ brands.length }})</h2>
+        <div class="data-list" *ngIf="!loadingBrands && brands.length > 0">
+          <div class="data-item" *ngFor="let brand of brands">
+            <div class="data-info">
+              <strong>{{ brand.name }}</strong>
+              <span class="data-meta">{{ brand.country }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="empty-state" *ngIf="!loadingBrands && brands.length === 0">
+          <i class="fas fa-inbox"></i>
+          <p>No brands found</p>
+        </div>
+        <div class="loading-state" *ngIf="loadingBrands">
+          <i class="fas fa-circle-notch fa-spin"></i>
+          <p>Loading brands...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Models Tab -->
+    <div class="tab-content" *ngIf="activeTab === 'models'">
+      <div class="content-section">
+        <h2><i class="fas fa-plus-circle"></i> Add New Model</h2>
+        <form [formGroup]="modelForm" (ngSubmit)="onSubmitModel()" class="admin-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="model-name">
+                <i class="fas fa-car"></i> Model Name *
+              </label>
+              <input
+                type="text"
+                id="model-name"
+                formControlName="name"
+                placeholder="e.g., Camry"
+                [class.error]="modelForm.get('name')?.invalid && modelForm.get('name')?.touched"
+              />
+              <span class="error-message" *ngIf="modelForm.get('name')?.invalid && modelForm.get('name')?.touched">
+                Model name is required
+              </span>
+            </div>
+
+            <div class="form-group">
+              <label for="model-brand">
+                <i class="fas fa-tags"></i> Brand *
+              </label>
+              <select
+                id="model-brand"
+                formControlName="brand_id"
+                [class.error]="modelForm.get('brand_id')?.invalid && modelForm.get('brand_id')?.touched">
+                <option value="">Select a brand</option>
+                <option *ngFor="let brand of brands" [value]="brand._id">
+                  {{ brand.name }}
+                </option>
+              </select>
+              <span class="error-message" *ngIf="modelForm.get('brand_id')?.invalid && modelForm.get('brand_id')?.touched">
+                Brand is required
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="submit-btn"
+            [disabled]="modelForm.invalid || submittingModel">
+            <i class="fas" [ngClass]="submittingModel ? 'fa-circle-notch fa-spin' : 'fa-check'"></i>
+            {{ submittingModel ? 'Creating...' : 'Create Model' }}
+          </button>
+        </form>
+      </div>
+
+      <div class="content-section">
+        <div class="section-header">
+          <h2><i class="fas fa-list"></i> Existing Models ({{ filteredModels.length }})</h2>
+          <div class="filter-control">
+            <label for="brand-filter">
+              <i class="fas fa-filter"></i> Filter by Brand:
+            </label>
+            <select
+              id="brand-filter"
+              [(ngModel)]="selectedBrandFilter"
+              (ngModelChange)="onBrandFilterChange()"
+              class="filter-select">
+              <option value="">All Brands</option>
+              <option *ngFor="let brand of brands" [value]="brand._id">
+                {{ brand.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+        <div class="data-list" *ngIf="!loadingModels && filteredModels.length > 0">
+          <div class="data-item" *ngFor="let model of filteredModels">
+            <div class="data-info">
+              <strong>{{ model.name }}</strong>
+              <span class="data-meta">{{ model.brand_name || 'Unknown Brand' }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="empty-state" *ngIf="!loadingModels && filteredModels.length === 0">
+          <i class="fas fa-inbox"></i>
+          <p *ngIf="selectedBrandFilter">No models found for selected brand</p>
+          <p *ngIf="!selectedBrandFilter">No models found</p>
+        </div>
+        <div class="loading-state" *ngIf="loadingModels">
+          <i class="fas fa-circle-notch fa-spin"></i>
+          <p>Loading models...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sellers Tab -->
+    <div class="tab-content" *ngIf="activeTab === 'sellers'">
+      <div class="content-section">
+        <h2><i class="fas fa-plus-circle"></i> Create Seller Account</h2>
+        <form [formGroup]="sellerForm" (ngSubmit)="onSubmitSeller()" class="admin-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="seller-company">
+                <i class="fas fa-building"></i> Company Name *
+              </label>
+              <input
+                type="text"
+                id="seller-company"
+                formControlName="company_name"
+                placeholder="e.g., ABC Car Rentals"
+                [class.error]="sellerForm.get('company_name')?.invalid && sellerForm.get('company_name')?.touched"
+              />
+              <span class="error-message" *ngIf="sellerForm.get('company_name')?.invalid && sellerForm.get('company_name')?.touched">
+                Company name is required
+              </span>
+            </div>
+
+            <div class="form-group">
+              <label for="seller-email">
+                <i class="fas fa-envelope"></i> Email *
+              </label>
+              <input
+                type="email"
+                id="seller-email"
+                formControlName="email"
+                placeholder="seller@example.com"
+                [class.error]="sellerForm.get('email')?.invalid && sellerForm.get('email')?.touched"
+              />
+              <span class="error-message" *ngIf="sellerForm.get('email')?.invalid && sellerForm.get('email')?.touched">
+                Valid email is required
+              </span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="seller-password">
+                <i class="fas fa-lock"></i> Password *
+              </label>
+              <input
+                type="password"
+                id="seller-password"
+                formControlName="password"
+                placeholder="Minimum 6 characters"
+                [class.error]="sellerForm.get('password')?.invalid && sellerForm.get('password')?.touched"
+              />
+              <span class="error-message" *ngIf="sellerForm.get('password')?.invalid && sellerForm.get('password')?.touched">
+                Password must be at least 6 characters
+              </span>
+            </div>
+
+            <div class="form-group">
+              <label for="seller-phone">
+                <i class="fas fa-phone"></i> Phone Number *
+              </label>
+              <input
+                type="text"
+                id="seller-phone"
+                formControlName="phone_number"
+                placeholder="+216 12 345 678"
+                [class.error]="sellerForm.get('phone_number')?.invalid && sellerForm.get('phone_number')?.touched"
+              />
+              <span class="error-message" *ngIf="sellerForm.get('phone_number')?.invalid && sellerForm.get('phone_number')?.touched">
+                Phone number is required
+              </span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="seller-address">
+              <i class="fas fa-map-marker-alt"></i> Address *
+            </label>
+            <input
+              type="text"
+              id="seller-address"
+              formControlName="address"
+              placeholder="123 Main St, City"
+              [class.error]="sellerForm.get('address')?.invalid && sellerForm.get('address')?.touched"
+            />
+            <span class="error-message" *ngIf="sellerForm.get('address')?.invalid && sellerForm.get('address')?.touched">
+              Address is required
+            </span>
+          </div>
+
+          <div class="form-group">
+            <label>
+              <i class="fas fa-image"></i> Profile Picture (Optional)
+            </label>
+            <input 
+              type="file" 
+              #profilePictureInput
+              id="seller-picture" 
+              name="profilePicture"
+              accept="image/*"
+              (change)="onFileSelected($event)"
+              class="file-input-hidden">
+            
+            <!-- Upload Area -->
+            <div class="file-upload-container">
+              <div class="file-upload-area" 
+                   *ngIf="!profilePicturePreview"
+                   (click)="triggerFileInput()"
+                   (dragover)="onDragOver($event)"
+                   (dragleave)="onDragLeave($event)"
+                   (drop)="onDrop($event)"
+                   [class.drag-over]="isDragOver">
+                <div class="file-upload-content">
+                  <i class="fas fa-cloud-upload-alt"></i>
+                  <p class="upload-text">
+                    <span class="upload-link">Click to upload</span> or drag and drop
+                  </p>
+                  <p class="upload-hint">PNG, JPG, GIF up to 5MB</p>
+                </div>
+              </div>
+              
+              <!-- Preview Section -->
+              <div class="profile-picture-preview" *ngIf="profilePicturePreview">
+                <div class="preview-wrapper">
+                  <img [src]="profilePicturePreview" alt="Profile picture preview">
+                  <div class="preview-overlay">
+                    <button type="button" class="preview-btn" (click)="triggerFileInput()" title="Change picture">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <button type="button" class="preview-btn remove" (click)="removeProfilePicture()" title="Remove picture">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="submit-btn"
+            [disabled]="sellerForm.invalid || submittingSeller">
+            <i class="fas" [ngClass]="submittingSeller ? 'fa-circle-notch fa-spin' : 'fa-check'"></i>
+            {{ submittingSeller ? 'Creating...' : 'Create Seller Account' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+

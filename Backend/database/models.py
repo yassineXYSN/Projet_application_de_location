@@ -5,33 +5,40 @@ from enum import Enum
 from typing import List, Optional
 
 from bson import ObjectId
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, GetCoreSchemaHandler
+from pydantic_core import core_schema
+from typing import List, Optional, Any
 
 
 class PyObjectId(ObjectId):
     @classmethod
-    def __get_validators__(cls):
-        yield cls.validate
+    def __get_pydantic_core_schema__(
+        cls, source_type: Any, handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        
+        str_schema = core_schema.chain_schema(
+            [
+                core_schema.str_schema(),
+                core_schema.no_info_plain_validator_function(cls.validate),
+            ]
+        )
+
+        return core_schema.json_or_python_schema(
+            json_schema=str_schema,
+            python_schema=core_schema.union_schema(
+                [
+                    core_schema.is_instance_schema(ObjectId),
+                    str_schema,
+                ]
+            ),
+            serialization=core_schema.plain_serializer_function_ser_schema(str),
+        )
 
     @classmethod
     def validate(cls, v):
         if not ObjectId.is_valid(v):
             raise ValueError("Invalid objectid")
         return ObjectId(v)
-
-    @classmethod
-    def __get_pydantic_json_schema__(cls, core_schema, handler):
-        # Pydantic v2 compatibility
-        from pydantic.json_schema import JsonSchemaValue
-        def validate_from_str(v: str) -> ObjectId:
-            return ObjectId(v)
-        
-        return JsonSchemaValue(
-            {
-                "type": "string",
-                "examples": ["5e8f8f8f8f8f8f8f8f8f8f8f"],
-            }
-        )
 
 
 class BaseDocument(BaseModel):
@@ -42,7 +49,6 @@ class BaseDocument(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
         from_attributes=True,
-        json_encoders={ObjectId: str},
     )
 
 
@@ -143,6 +149,12 @@ class CarReview(BaseModel):
     rating: float
     comment: Optional[str] = None
     created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(
+        populate_by_name=True,
+        from_attributes=True,
+        arbitrary_types_allowed=True,
+    )
 
 
 class CarExpense(BaseModel):

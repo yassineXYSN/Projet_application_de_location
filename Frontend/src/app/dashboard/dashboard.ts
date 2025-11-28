@@ -447,7 +447,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
    */
   viewCarDetails(carId: string): void {
     // Navigate to car details page
-    this.router.navigate(['/car', carId]);
+    this.router.navigate(['/dashboard/cars', carId]);
   }
 
   /**

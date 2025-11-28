@@ -399,6 +399,18 @@ def signup(payload: SignupRequest, background: BackgroundTasks):
 @router.post("/login", response_model=TokenResponse)
 def login(form_data: OAuth2PasswordRequestForm = Depends()):
     try:
+        # Validate environment variables
+        if not SECRET_KEY:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Server configuration error: JWT_SECRET is not set"
+            )
+        if not ALGORITHM:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Server configuration error: JWT_ALGORITHM is not set"
+            )
+        
         if not form_data.username or not form_data.password:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -407,23 +419,40 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
 
         user = users_col.find_one({"email": form_data.username})
         if not user:
+            # Log for debugging (without exposing sensitive info)
+            print(f"[Auth] Login attempt failed: User not found for email: {form_data.username}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password"
             )
         
-        if not verify_password(form_data.password, user.get("password_hash", "")):
+        # Check if user has a password hash (Google OAuth users might not have one)
+        password_hash = user.get("password_hash", "")
+        if not password_hash:
+            print(f"[Auth] Login attempt failed: User {form_data.username} has no password set (possibly Google OAuth user)")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid email or password. This account may require Google sign-in."
+            )
+        
+        if not verify_password(form_data.password, password_hash):
+            print(f"[Auth] Login attempt failed: Invalid password for email: {form_data.username}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password"
             )
         
         token = create_access_token({"sub": str(user["_id"]), "email": user["email"]})
+        print(f"[Auth] Login successful for email: {form_data.username}")
         return {"access_token": token, "token_type": "bearer"}
     except HTTPException:
         # Re-raise HTTP exceptions as-is
         raise
     except Exception as e:
+        # Log the full error for debugging
+        print(f"[Auth] Login error: {type(e).__name__}: {str(e)}")
+        import traceback
+        traceback.print_exc()
         # Catch all other exceptions and return proper error
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

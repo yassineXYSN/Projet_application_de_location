@@ -156,7 +156,7 @@
         <label>Seller</label>
         <select [(ngModel)]="selectedSeller" (change)="onFilterChange()">
           <option *ngFor="let seller of availableSellers" [value]="seller">
-            {{ seller === 'all' ? 'All Sellers' : seller }}
+            {{ seller === 'all' ? 'All Sellers' : getSellerName(seller) }}
           </option>
         </select>
       </div>
@@ -193,7 +193,7 @@
         <div class="car-card" *ngFor="let car of displayedCars">
           <div class="car-image-wrapper">
             <img [src]="car.image" [alt]="car.brand + ' ' + car.model" class="car-image">
-            <div class="car-badge" [ngClass]="getCategoryBadgeClass(car.category)">{{ car.category }}</div>
+            <div class="car-badge" [ngClass]="getCategoryBadgeClass(car.categoryName)">{{ car.categoryName }}</div>
             <div class="car-overlay">
               <button class="quick-view-btn" (click)="viewCarDetails(car.id)">Quick View</button>
             </div>
@@ -203,7 +203,7 @@
             <div class="car-header">
               <div>
                 <h3>{{ car.brand }} {{ car.model }}</h3>
-                <p class="car-category-label">{{ car.category | titlecase }}</p>
+                <p class="car-category-label">{{ car.categoryName | titlecase }}</p>
               </div>
               <div class="price-tag">
                 <span class="amount">{{ car.price }}</span>
@@ -248,14 +248,14 @@
               <img 
                 *ngIf="car.seller_profile_picture" 
                 [src]="car.seller_profile_picture" 
-                [alt]="car.seller_name || 'Seller'" 
+                [alt]="getSellerName(car.seller_id)" 
                 class="seller-logo">
               <img 
                 *ngIf="!car.seller_profile_picture" 
                 [src]="getSellerLogo(car.seller_id)" 
-                [alt]="car.seller_name || 'Seller'" 
+                [alt]="getSellerName(car.seller_id)" 
                 class="seller-logo">
-              <span class="seller-name">{{ car.seller_name || 'Seller' }}</span>
+              <span class="seller-name">{{ getSellerName(car.seller_id) }}</span>
             </div>
 
             <!-- Action Buttons -->

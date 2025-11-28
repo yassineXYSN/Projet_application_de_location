@@ -25,7 +25,7 @@
         Return
       </button>
       <h1>{{ car?.brand }} {{ car?.model }}</h1>
-      <p>Experience premium comfort and performance with our {{ car?.category }} vehicle</p>
+      <p>Experience premium comfort and performance with our {{ car?.categoryName }} vehicle</p>
     </div>
   </div>
 </section>
@@ -52,7 +52,7 @@
             <p class="car-year">{{ car.year }} • {{ car.color }}</p>
           </div>
           <div class="car-badges">
-            <span class="car-badge" [ngClass]="getCategoryBadgeClass(car.category || 'economy')">{{ car.category || 'Economy' }}</span>
+            <span class="car-badge" [ngClass]="getCategoryBadgeClass(car.categoryName || 'economy')">{{ car.categoryName || 'Economy' }}</span>
             <span class="availability-badge" [ngClass]="car.is_available ? 'available' : 'unavailable'">
               {{ car.is_available ? 'Available' : 'Unavailable' }}
             </span>
@@ -65,17 +65,17 @@
             <img 
               *ngIf="car.seller_profile_picture" 
               [src]="car.seller_profile_picture" 
-              [alt]="car.seller_name || 'Seller'" 
+              [alt]="getSellerName(car.seller_id)" 
               class="seller-logo-img">
             <img 
               *ngIf="!car.seller_profile_picture" 
               [src]="getSellerLogo(car.seller_id)" 
-              [alt]="car.seller_name || 'Seller'" 
+              [alt]="getSellerName(car.seller_id)" 
               class="seller-logo-img">
           </div>
           <div class="seller-details">
-            <h4>{{ car.seller_name || 'Seller' }}</h4>
-            <p class="seller-type">Official Partner</p>
+            <h4>{{ getSellerName(car.seller_id) }}</h4>
+            <p class="seller-type">{{ getSellerType(car.seller_id) }}</p>
             <div class="seller-rating">
               <span class="rating-stars">⭐⭐⭐⭐⭐</span>
               <span class="rating-text">4.8/5</span>
@@ -119,11 +119,11 @@
               </div>
               <div class="spec-item">
                 <span class="spec-label">Seating Capacity:</span>
-                <span class="spec-value">{{ car.seats || getSeatingCapacity(car.category) }} passengers</span>
+                <span class="spec-value">{{ car.seats || getSeatingCapacity(car.categoryName) }} passengers</span>
               </div>
               <div class="spec-item">
                 <span class="spec-label">Luggage Capacity:</span>
-                <span class="spec-value">{{ car.bags || getLuggageCapacity(car.category) }} bags</span>
+                <span class="spec-value">{{ car.bags || getLuggageCapacity(car.categoryName) }} bags</span>
               </div>
             </div>
           </div>

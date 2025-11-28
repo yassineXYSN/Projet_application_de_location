@@ -61,6 +61,14 @@ export class LoginComponent {
             },
             error: (err) => {
                 console.error('Login error:', err);
+                console.error('Login error details:', {
+                    status: err?.status,
+                    statusText: err?.statusText,
+                    error: err?.error,
+                    message: err?.message,
+                    url: err?.url
+                });
+                
                 // Extract error message from backend response
                 let errorMessage = 'Login failed';
                 
@@ -72,6 +80,9 @@ export class LoginComponent {
                         errorMessage = err.error.detail;
                     } else if (err.error.message) {
                         errorMessage = err.error.message;
+                    } else if (Array.isArray(err.error.errors)) {
+                        // Handle validation errors
+                        errorMessage = err.error.errors.map((e: any) => e.msg || e.message).join('; ');
                     }
                 }
                 
@@ -83,11 +94,11 @@ export class LoginComponent {
                 } else if (err?.status === 422) {
                     this.error = errorMessage || 'Invalid input. Please check your information.';
                 } else if (err?.status === 0) {
-                    this.error = 'Network error. Please check your connection.';
+                    this.error = 'Network error. Please check your connection and ensure the backend server is running.';
                 } else if (err?.status === 500) {
                     this.error = errorMessage || 'Server error. Please try again later.';
                 } else {
-                    this.error = errorMessage || 'Login failed. Please try again.';
+                    this.error = errorMessage || `Login failed (Status: ${err?.status || 'unknown'}). Please try again.`;
                 }
             }
         });

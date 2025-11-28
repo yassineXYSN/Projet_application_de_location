@@ -307,10 +307,16 @@ export class AuthService {
 				console.error('Auth service login error:', err);
 				console.error('Auth service error details:', {
 					status: err?.status,
+					statusText: err?.statusText,
 					error: err?.error,
 					message: err?.message,
-					url: err?.url
+					url: err?.url,
+					headers: err?.headers
 				});
+				// Log the full error response if available
+				if (err?.error) {
+					console.error('Error response body:', JSON.stringify(err.error, null, 2));
+				}
 				// Ensure errors are properly propagated with all error details
 				return throwError(() => err);
 			})

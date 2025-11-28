@@ -11,8 +11,14 @@ import { SignupStep2Component } from './auth/signup-step2/signup-step2';
 import { VerifyEmailComponent } from './auth/verify-email';
 import { GoogleCallbackComponent } from './auth/google-callback';
 import { DashboardComponent } from './dashboard/dashboard';
+import { AdminCarDetailComponent } from './dashboard/admin-car-detail/admin-car-detail.component';
+import { SuperAdminLoginComponent } from './super-admin/login/super-admin-login';
+import { SuperAdminDashboardComponent } from './super-admin/dashboard/super-admin-dashboard';
 import { authGuard } from './services/auth.guard';
 import { guestGuard } from './services/guest.guard';
+import { adminGuard } from './services/admin.guard';
+import { customerGuard } from './services/customer.guard';
+import { superAdminGuard } from './services/super-admin.guard';
 
 export const routes: Routes = [
   { path: '', component: Home, pathMatch: 'full' },
@@ -21,12 +27,20 @@ export const routes: Routes = [
   { path: 'catalogue', component: Catalogue },
   { path: 'ai-helper', component: AiHelper },
   { path: 'car-detail/:id', component: CarDetailComponent },
-  { path: 'booking/:id', component: BookingComponent, canActivate: [authGuard] },
-  { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
+  // Customer-only pages - only customers can access booking
+  { path: 'booking/:id', component: BookingComponent, canActivate: [customerGuard] },
+  // Admin/Seller-only pages - only admin/seller can access dashboard
+  { path: 'dashboard', component: DashboardComponent, canActivate: [adminGuard] },
+  { path: 'dashboard/cars/:id', component: AdminCarDetailComponent, canActivate: [adminGuard] },
+  // Auth pages - require guest status
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
   { path: 'signup', component: SignupComponent, canActivate: [guestGuard] },
+  // Signup step 2 requires authentication (any role)
   { path: 'signup-step2', component: SignupStep2Component, canActivate: [authGuard] },
   { path: 'verify-email', component: VerifyEmailComponent },
   { path: 'auth/google/success', component: GoogleCallbackComponent },
+  // Super Admin pages
+  { path: 'super-admin/login', component: SuperAdminLoginComponent },
+  { path: 'super-admin', component: SuperAdminDashboardComponent, canActivate: [superAdminGuard] },
   { path: '**', redirectTo: '' }
 ];

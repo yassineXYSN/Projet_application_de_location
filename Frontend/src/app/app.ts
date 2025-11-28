@@ -19,8 +19,8 @@ export class App implements OnInit {
   protected readonly currentUrl = signal<string>('');
   protected readonly showHeaderFooter = computed(() => {
     const url = this.currentUrl();
-    // Hide header/footer for dashboard routes
-    return !url.startsWith('/dashboard');
+    // Hide header/footer for dashboard and super-admin routes
+    return !url.startsWith('/dashboard') && !url.startsWith('/super-admin');
   });
 
   constructor(

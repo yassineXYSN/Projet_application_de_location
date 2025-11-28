@@ -35,6 +35,11 @@
           </a>
         </li>
         
+        <!-- Dashboard link for admin/seller only -->
+        <li *ngIf="auth.isAuthenticated() && auth.user() && (auth.user()?.role === 'admin' || auth.user()?.role === 'seller')">
+          <a routerLink="/dashboard" class="nav-link">Dashboard</a>
+        </li>
+        
         <!-- Glassmorphic user dropdown with neon accents -->
         <li *ngIf="auth.isAuthenticated() && auth.user()" class="user-menu">
           <div class="user-button" (click)="toggleDropdown()">
@@ -66,13 +71,26 @@
               <div class="user-info">
                 <div class="user-name">{{ auth.user()?.name }}</div>
                 <div class="user-email">{{ auth.user()?.email }}</div>
+                <div class="user-role" *ngIf="auth.user()?.role">
+                  <span class="role-badge" [class.role-admin]="auth.user()?.role === 'admin'" 
+                        [class.role-seller]="auth.user()?.role === 'seller'"
+                        [class.role-customer]="auth.user()?.role === 'customer'">
+                    {{ auth.user()?.role | titlecase }}
+                  </span>
+                </div>
               </div>
             </div>
             <div class="dropdown-divider"></div>
-            <a routerLink="/" class="dropdown-item">
+            <!-- Show dashboard link in dropdown for admin/seller -->
+            <a *ngIf="auth.user()?.role === 'admin' || auth.user()?.role === 'seller'" 
+               routerLink="/dashboard" class="dropdown-item" (click)="showDropdown = false">
+              <span>📊</span> Dashboard
+            </a>
+            <!-- Show profile/reservations for customers -->
+            <a *ngIf="auth.user()?.role === 'customer'" routerLink="/" class="dropdown-item">
               <span>👤</span> My Profile
             </a>
-            <a routerLink="/" class="dropdown-item">
+            <a *ngIf="auth.user()?.role === 'customer'" routerLink="/" class="dropdown-item">
               <span>🔖</span> My Reservations
             </a>
             <a routerLink="/" class="dropdown-item">

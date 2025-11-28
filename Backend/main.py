@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from database.connection import connect_to_db,test_connection
-from routers import auth as auth_router, dashboard as dashboard_router, categories as categories_router, brands as brands_router, car_models as models_router, car_routes as cars_router, reservations as reservations_router
+from routers import auth as auth_router, dashboard as dashboard_router, categories as categories_router, brands as brands_router, car_models as models_router, car_routes as cars_router, reservations as reservations_router, super_admin as super_admin_router
 import traceback
 import logging
 
@@ -78,6 +78,7 @@ app.include_router(brands_router.router)
 app.include_router(models_router.router)
 app.include_router(cars_router.router)
 app.include_router(reservations_router.router)
+app.include_router(super_admin_router.router)
 
 @app.get("/")
 def read_root():
