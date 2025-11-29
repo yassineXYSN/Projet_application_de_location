@@ -718,6 +718,201 @@ def update_car_availability(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Error updating availability: {str(e)}")
 
 
+class CarUpdateRequest(BaseModel):
+    """Request model for updating car details"""
+    brand: Optional[str] = None
+    model: Optional[str] = None
+    year: Optional[int] = None
+    color: Optional[str] = None
+    fuel_type: Optional[str] = None
+    transmission: Optional[str] = None
+    price_per_day: Optional[float] = None
+    category_id: Optional[str] = None
+    horsepower: Optional[float] = None
+    torque: Optional[float] = None
+    fuel_consumption: Optional[float] = None
+    purchase_price: Optional[float] = None
+
+
+@router.patch("/{car_id}")
+def update_car(
+    car_id: str,
+    payload: CarUpdateRequest = Body(...),
+    user_id: str = Depends(get_current_user_id)
+):
+    """
+    Update car details. Only the car owner (seller) or an admin may update.
+    """
+    try:
+        # Validate car id
+        try:
+            obj_id = ObjectId(car_id)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid car ID")
+
+        # Fetch car
+        car_doc = cars_col.find_one({"_id": obj_id})
+        if not car_doc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Car not found")
+
+        # Check permissions
+        role = get_current_user_role(user_id)
+        if not role:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        if role != "admin" and str(car_doc.get("seller_id")) != user_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to update this car")
+
+        # Build update dictionary
+        update_data = {}
+        
+        # Handle brand - convert name to ObjectId
+        if payload.brand is not None:
+            try:
+                # Try to find brand by name
+                brand_doc = brands_col.find_one({"name": payload.brand})
+                if brand_doc:
+                    update_data["brand"] = brand_doc["_id"]
+                else:
+                    # If not found by name, try as ID
+                    try:
+                        brand_doc = brands_col.find_one({"_id": ObjectId(payload.brand)})
+                        if brand_doc:
+                            update_data["brand"] = ObjectId(payload.brand)
+                        else:
+                            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Brand '{payload.brand}' not found")
+                    except:
+                        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Brand '{payload.brand}' not found")
+            except HTTPException:
+                raise
+            except Exception as e:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid brand: {str(e)}")
+        
+        # Handle model - store as string
+        if payload.model is not None:
+            update_data["model"] = payload.model
+        
+        # Handle category - convert to ObjectId
+        if payload.category_id is not None:
+            try:
+                category_doc = categories_col.find_one({"_id": ObjectId(payload.category_id)})
+                if not category_doc:
+                    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Category with ID {payload.category_id} not found")
+                update_data["category_id"] = ObjectId(payload.category_id)
+            except HTTPException:
+                raise
+            except Exception as e:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid category ID: {str(e)}")
+        
+        # Handle other fields
+        if payload.year is not None:
+            update_data["year"] = payload.year
+        
+        if payload.color is not None:
+            update_data["color"] = payload.color
+        
+        if payload.fuel_type is not None:
+            try:
+                fuel_type_enum = FuelType(payload.fuel_type)
+                update_data["fuel_type"] = fuel_type_enum.value
+            except ValueError:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Invalid fuel_type: {payload.fuel_type}. Must be one of: petrol, diesel, electric, hybrid"
+                )
+        
+        if payload.transmission is not None:
+            try:
+                transmission_enum = Transmission(payload.transmission)
+                update_data["transmission"] = transmission_enum.value
+            except ValueError:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Invalid transmission: {payload.transmission}. Must be one of: manual, automatic"
+                )
+        
+        if payload.price_per_day is not None:
+            update_data["price_per_day"] = payload.price_per_day
+        
+        if payload.horsepower is not None:
+            update_data["horsepower"] = payload.horsepower
+        
+        if payload.torque is not None:
+            update_data["torque"] = payload.torque
+        
+        if payload.fuel_consumption is not None:
+            update_data["fuel_consumption"] = payload.fuel_consumption
+        
+        if payload.purchase_price is not None:
+            update_data["purchase_price"] = payload.purchase_price
+        
+        # Add updated_at timestamp
+        update_data["updated_at"] = datetime.utcnow()
+        
+        # Perform update
+        if not update_data:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No fields to update")
+        
+        update_result = cars_col.update_one({"_id": obj_id}, {"$set": update_data})
+        if update_result.matched_count == 0:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Car not found")
+        
+        # Fetch and return updated car with populated fields
+        updated = cars_col.find_one({"_id": obj_id})
+        
+        # Fetch brand name
+        brand_name = ""
+        brand_id = updated.get("brand")
+        if brand_id:
+            try:
+                brand_doc = brands_col.find_one({"_id": ObjectId(brand_id)})
+                if brand_doc and brand_doc.get("name"):
+                    brand_name = brand_doc["name"]
+                else:
+                    brand_name = str(brand_id)
+            except Exception:
+                brand_name = str(brand_id)
+        
+        # Fetch category name
+        category_name = ""
+        category_id = updated.get("category_id")
+        if category_id:
+            try:
+                category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
+                if category_doc and category_doc.get("name"):
+                    category_name = category_doc["name"]
+                else:
+                    category_name = str(category_id)
+            except Exception:
+                category_name = str(category_id)
+        
+        return {
+            "_id": str(updated["_id"]),
+            "brand": brand_name,
+            "model": updated.get("model", ""),
+            "category": category_name,
+            "category_id": str(updated.get("category_id", "")),
+            "year": updated.get("year", 0),
+            "color": updated.get("color", ""),
+            "seller_id": str(updated.get("seller_id", "")),
+            "fuel_type": updated.get("fuel_type", ""),
+            "transmission": updated.get("transmission", ""),
+            "price_per_day": updated.get("price_per_day", 0.0),
+            "is_available": updated.get("is_available", True),
+            "pictures": updated.get("pictures", []),
+            "horsepower": updated.get("horsepower"),
+            "torque": updated.get("torque"),
+            "fuel_consumption": updated.get("fuel_consumption"),
+            "purchase_price": updated.get("purchase_price"),
+            "created_at": updated.get("created_at").isoformat() if updated.get("created_at") else None,
+            "updated_at": updated.get("updated_at").isoformat() if updated.get("updated_at") else None
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Error updating car: {str(e)}")
+
+
 @router.patch("/{car_id}/pictures-order")
 def update_car_pictures_order(
     car_id: str,

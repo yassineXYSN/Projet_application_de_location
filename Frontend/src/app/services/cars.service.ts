@@ -44,7 +44,7 @@ export interface Car {
 export class CarsService {
   private readonly API_BASE = 'http://localhost:8000';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   /**
    * Get all cars
@@ -52,15 +52,15 @@ export class CarsService {
   getAllCars(limit?: number, offset?: number, isAvailable?: boolean): Observable<Car[]> {
     let url = `${this.API_BASE}/cars`;
     const params: string[] = [];
-    
+
     if (limit !== undefined) params.push(`limit=${limit}`);
     if (offset !== undefined) params.push(`offset=${offset}`);
     if (isAvailable !== undefined) params.push(`is_available=${isAvailable}`);
-    
+
     if (params.length > 0) {
       url += '?' + params.join('&');
     }
-    
+
     return this.http.get<Car[]>(url);
   }
 
@@ -109,6 +109,26 @@ export class CarsService {
       : undefined;
 
     return this.http.patch<Car>(`${this.API_BASE}/cars/${carId}/availability`, { is_available: isAvailable }, { headers });
+  }
+
+  /**
+   * Update a car's details
+   */
+  updateCar(carId: string, data: Partial<Car>): Observable<Car> {
+    let token: string | null = null;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        token = localStorage.getItem('auth_token');
+      }
+    } catch {
+      token = null;
+    }
+
+    const headers: HttpHeaders | undefined = token
+      ? new HttpHeaders({ Authorization: `Bearer ${token}` })
+      : undefined;
+
+    return this.http.patch<Car>(`${this.API_BASE}/cars/${carId}`, data, { headers });
   }
 
   /**

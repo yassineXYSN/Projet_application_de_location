@@ -2,11 +2,23 @@
 
 <div class="admin-car-detail">
   <div class="detail-header">
-    <button class="ghost-btn" (click)="goBack()">
-      <i class="fas fa-arrow-left"></i>
-      Back to Fleet
-    </button>
+    <div class="header-left">
+      <button class="ghost-btn" (click)="goBack()">
+        <i class="fas fa-arrow-left"></i>
+        Back to Fleet
+      </button>
+    </div>
     <div class="header-meta">
+      <button class="secondary-btn edit-btn" *ngIf="!isEditing()" (click)="toggleEdit()">
+        <i class="fas fa-pen"></i> Edit
+      </button>
+      <div class="edit-actions" *ngIf="isEditing()">
+        <button class="ghost-btn" (click)="cancelEdit()" [disabled]="savingChanges()">Cancel</button>
+        <button class="primary-btn" (click)="saveChanges()" [disabled]="savingChanges()">
+          <i class="fas" [ngClass]="savingChanges() ? 'fa-circle-notch fa-spin' : 'fa-save'"></i>
+          {{ savingChanges() ? 'Saving...' : 'Save Changes' }}
+        </button>
+      </div>
       <span class="status-chip" [ngClass]="availabilityClass()">
         <i class="fas" [ngClass]="car()?.is_available ? 'fa-check-circle' : 'fa-ban'"></i>
         {{ availabilityLabel() }}
@@ -32,16 +44,65 @@
     <section class="content-section hero-section">
       <div class="hero-info">
         <p class="eyebrow">Fleet Asset Overview</p>
-        <h1>{{ current.brand }} {{ current.model }}</h1>
-        <p class="subtitle">
-          {{ current.year }} • {{ current.category || current.category_id || 'Uncategorized' }} •
-          {{ current.color | titlecase }}
-        </p>
+
+        <div *ngIf="!isEditing()">
+          <h1>{{ current.brand }} {{ current.model }}</h1>
+          <p class="subtitle">
+            {{ current.year }} • {{ current.category || current.category_id || 'Uncategorized' }} •
+            {{ current.color | titlecase }}
+          </p>
+        </div>
+
+        <div class="edit-form-group" *ngIf="isEditing()">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Brand *</label>
+              <select [ngModel]="editBrand()" (ngModelChange)="editBrand.set($event); onBrandChangeInEdit()"
+                class="form-select" [disabled]="loadingDropdownData()">
+                <option value="">Select Brand</option>
+                <option *ngFor="let brand of brands()" [value]="brand._id">{{ brand.name }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Model *</label>
+              <select [ngModel]="editModel()" (ngModelChange)="editModel.set($event)" class="form-select"
+                [disabled]="!editBrand() || filteredModels().length === 0">
+                <option value="">Select Model</option>
+                <option *ngFor="let model of filteredModels()" [value]="model._id">{{ model.name }}</option>
+              </select>
+              <span class="hint-text" *ngIf="!editBrand()">Please select a brand first</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Year *</label>
+              <select [ngModel]="editYear()" (ngModelChange)="editYear.set($event)" class="form-select">
+                <option *ngFor="let year of yearOptions" [value]="year">{{ year }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Category *</label>
+              <select [ngModel]="editCategory()" (ngModelChange)="editCategory.set($event)" class="form-select"
+                [disabled]="loadingDropdownData()">
+                <option value="">Select Category</option>
+                <option *ngFor="let category of categories()" [value]="category._id">{{ category.name }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Color *</label>
+              <select [ngModel]="editColor()" (ngModelChange)="editColor.set($event)" class="form-select">
+                <option value="">Select Color</option>
+                <option *ngFor="let color of colorOptions" [value]="color.toLowerCase()">{{ color }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <div class="info-row">
           <span><i class="fas fa-id-card"></i>Asset ID: {{ current._id }}</span>
           <span><i class="fas fa-clock"></i>Created {{ current.created_at | date:'mediumDate' }}</span>
         </div>
-        <div class="spec-chip-list">
+        <div class="spec-chip-list" *ngIf="!isEditing()">
           <div class="spec-chip" *ngFor="let chip of specChips()">
             <i class="fas" [ngClass]="chip.icon"></i>
             <div>
@@ -50,20 +111,45 @@
             </div>
           </div>
         </div>
+
+        <div class="edit-specs" *ngIf="isEditing()">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Transmission</label>
+              <select [ngModel]="editTransmission()" (ngModelChange)="editTransmission.set($event)" class="form-select">
+                <option value="automatic">Automatic</option>
+                <option value="manual">Manual</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Fuel Type</label>
+              <select [ngModel]="editFuelType()" (ngModelChange)="editFuelType.set($event)" class="form-select">
+                <option value="petrol">Petrol</option>
+                <option value="diesel">Diesel</option>
+                <option value="electric">Electric</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="hero-visual">
         <img [src]="heroImage()" alt="Car photo" (error)="onHeroError()" />
         <div class="hero-overlay"></div>
-        <div class="price-tag">
+        <div class="price-tag" *ngIf="!isEditing()">
           <span class="label">Daily Rate</span>
           <span class="value">{{ current.price_per_day | number:'1.2-2' }} TND</span>
+        </div>
+        <div class="price-edit" *ngIf="isEditing()">
+          <label>Daily Rate (TND)</label>
+          <input type="number" [ngModel]="editPrice()" (ngModelChange)="editPrice.set($event)"
+            class="form-input price-input">
         </div>
       </div>
     </section>
 
     <section class="metrics-grid">
-      <div class="metric-card" *ngFor="let metric of financialMetrics()"
-           [class.highlight]="metric.highlight">
+      <div class="metric-card" *ngFor="let metric of financialMetrics()" [class.highlight]="metric.highlight">
         <div class="metric-icon">
           <i class="fas" [ngClass]="metric.icon"></i>
         </div>
@@ -95,15 +181,21 @@
         <ul>
           <li>
             <span>Fuel Efficiency</span>
-            <strong>{{ current.fuel_consumption || 'N/A' }}</strong>
+            <strong *ngIf="!isEditing()">{{ current.fuel_consumption || 'N/A' }}</strong>
+            <input *ngIf="isEditing()" type="number" [ngModel]="editFuelConsumption()"
+              (ngModelChange)="editFuelConsumption.set($event)" placeholder="L/100km" class="form-input small-input">
           </li>
           <li>
             <span>Horsepower</span>
-            <strong>{{ current.horsepower || 'N/A' }}</strong>
+            <strong *ngIf="!isEditing()">{{ current.horsepower || 'N/A' }}</strong>
+            <input *ngIf="isEditing()" type="number" [ngModel]="editHorsepower()"
+              (ngModelChange)="editHorsepower.set($event)" placeholder="HP" class="form-input small-input">
           </li>
           <li>
             <span>Torque</span>
-            <strong>{{ current.torque || 'N/A' }}</strong>
+            <strong *ngIf="!isEditing()">{{ current.torque || 'N/A' }}</strong>
+            <input *ngIf="isEditing()" type="number" [ngModel]="editTorque()" (ngModelChange)="editTorque.set($event)"
+              placeholder="Nm" class="form-input small-input">
           </li>
         </ul>
       </div>
@@ -112,7 +204,10 @@
         <ul>
           <li>
             <span>Acquisition Cost</span>
-            <strong>{{ current.purchase_price ? (current.purchase_price | number:'1.0-0') + ' TND' : 'N/A' }}</strong>
+            <strong *ngIf="!isEditing()">{{ current.purchase_price ? (current.purchase_price | number:'1.0-0') + ' TND'
+              : 'N/A' }}</strong>
+            <input *ngIf="isEditing()" type="number" [ngModel]="editPurchasePrice()"
+              (ngModelChange)="editPurchasePrice.set($event)" placeholder="TND" class="form-input small-input">
           </li>
           <li>
             <span>Expenses Entries</span>
@@ -137,33 +232,23 @@
             <i class="fas fa-arrows-up-down-left-right"></i>
             Drag cards to rearrange
           </span>
-          <button class="reverse-order-btn"
-                  type="button"
-                  [disabled]="savingOrder() || picturesOrder().length <= 1"
-                  (click)="reverseOrder()"
-                  title="Reverse gallery order">
+          <button class="reverse-order-btn" type="button" [disabled]="savingOrder() || picturesOrder().length <= 1"
+            (click)="reverseOrder()" title="Reverse gallery order">
             <i class="fas fa-exchange-alt"></i>
             Reverse
           </button>
-          <button class="save-order-btn"
-                  type="button"
-                  [disabled]="!isOrderDirty() || savingOrder()"
-                  (click)="saveNewOrder()">
+          <button class="save-order-btn" type="button" [disabled]="!isOrderDirty() || savingOrder()"
+            (click)="saveNewOrder()">
             <i class="fas" [ngClass]="savingOrder() ? 'fa-circle-notch fa-spin' : 'fa-floppy-disk'"></i>
             {{ savingOrder() ? 'Saving...' : 'Save order' }}
           </button>
         </div>
       </div>
-      <div class="gallery-grid"
-           #galleryList
-           [class.drag-disabled]="savingOrder()">
-        <button class="thumb"
-                type="button"
-                *ngFor="let picture of picturesOrder(); let idx = index; trackBy: trackByPicture"
-                [attr.data-picture]="picture"
-                [class.dragging]="dragging()"
-                [class.active]="picture === heroImage()"
-                (click)="handleThumbClick(picture)">
+      <div class="gallery-grid" #galleryList [class.drag-disabled]="savingOrder()">
+        <button class="thumb" type="button"
+          *ngFor="let picture of picturesOrder(); let idx = index; trackBy: trackByPicture"
+          [attr.data-picture]="picture" [class.dragging]="dragging()" [class.active]="picture === heroImage()"
+          (click)="handleThumbClick(picture)">
           <span class="thumb-index">#{{ idx + 1 }}</span>
           <div class="thumb-media">
             <img [src]="picture" alt="Car thumbnail" (error)="onThumbnailError($event)" />
@@ -190,4 +275,3 @@
     </section>
   </ng-template>
 </div>
-

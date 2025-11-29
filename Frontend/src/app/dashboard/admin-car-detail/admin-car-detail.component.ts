@@ -1,9 +1,11 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Component, OnDestroy, OnInit, AfterViewInit, ViewChild, ElementRef, computed, signal, PLATFORM_ID, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, catchError, finalize, of } from 'rxjs';
 import { CarsService, Car } from '../../services/cars.service';
 import { ToastService } from '../../services/toast.service';
+import { DashboardService } from '../../services/dashboard.service';
 
 interface DetailMetric {
   icon: string;
@@ -15,7 +17,7 @@ interface DetailMetric {
 @Component({
   selector: 'app-admin-car-detail',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './admin-car-detail.component.html',
   styleUrl: './admin-car-detail.component.css'
 })
@@ -34,6 +36,40 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
   readonly savingOrder = signal(false);
   readonly orderError = signal<string | null>(null);
   readonly dragging = signal(false);
+
+  // Edit Mode State
+  readonly isEditing = signal(false);
+  readonly savingChanges = signal(false);
+
+  // Editable fields signals
+  readonly editBrand = signal('');
+  readonly editModel = signal('');
+  readonly editYear = signal<number>(0);
+  readonly editColor = signal('');
+  readonly editPrice = signal<number>(0);
+  readonly editCategory = signal('');
+  readonly editTransmission = signal('');
+  readonly editFuelType = signal('');
+  readonly editHorsepower = signal<number | undefined>(undefined);
+  readonly editTorque = signal<number | undefined>(undefined);
+  readonly editFuelConsumption = signal<number | undefined>(undefined);
+  readonly editPurchasePrice = signal<number | undefined>(undefined);
+
+  // Dropdown options data
+  readonly brands = signal<{ _id: string; name: string; country: string }[]>([]);
+  readonly categories = signal<{ _id: string; name: string; description: string }[]>([]);
+  readonly allModels = signal<{ _id: string; name: string; brand_id: string }[]>([]);
+  readonly filteredModels = signal<{ _id: string; name: string; brand_id: string }[]>([]);
+  readonly loadingDropdownData = signal(false);
+
+  // Predefined color options
+  readonly colorOptions = ['Black', 'White', 'Silver', 'Gray', 'Red', 'Blue', 'Green', 'Yellow', 'Orange', 'Brown', 'Beige', 'Purple'];
+
+  // Year range
+  readonly minYear = 1900;
+  readonly maxYear = new Date().getFullYear() + 1;
+  readonly yearOptions = Array.from({ length: this.maxYear - this.minYear + 1 }, (_, i) => this.maxYear - i);
+
   readonly isOrderDirty = computed(() => {
     const current = this.car();
     if (!current) {
@@ -94,10 +130,12 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly carsService: CarsService,
-    private readonly toastService: ToastService
-  ) {}
+    private readonly toastService: ToastService,
+    private readonly dashboardService: DashboardService
+  ) { }
 
   ngOnInit(): void {
+    this.loadDropdownData();
     this.routeSubscription = this.route.paramMap.subscribe(params => {
       const carId = params.get('id');
       if (!carId) {
@@ -124,10 +162,83 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
       if (typeof globalThis !== 'undefined' && typeof (globalThis as any).global === 'undefined') {
         (globalThis as any).global = globalThis;
       }
-      
+
       this.initializeDragula().catch(err => {
         console.error('[AdminCarDetail] Failed to initialize dragula', err);
       });
+    }
+  }
+
+  loadDropdownData(): void {
+    this.loadingDropdownData.set(true);
+
+    // Load brands
+    this.dashboardService.getBrands().pipe(
+      catchError((error) => {
+        console.error('[AdminCarDetail] Error loading brands:', error);
+        return of([]);
+      })
+    ).subscribe({
+      next: (brands) => {
+        const normalizedBrands = brands.map((b: any) => ({
+          name: b.name,
+          country: b.country,
+          _id: String(b._id || b.id || '')
+        })).filter(b => b._id && b._id !== '');
+        this.brands.set(normalizedBrands);
+      }
+    });
+
+    // Load categories
+    this.dashboardService.getCategories().pipe(
+      catchError((error) => {
+        console.error('[AdminCarDetail] Error loading categories:', error);
+        return of([]);
+      })
+    ).subscribe({
+      next: (categories) => {
+        const normalizedCategories = categories.map((c: any) => ({
+          name: c.name,
+          description: c.description,
+          _id: String(c._id || c.id || '')
+        })).filter(c => c._id && c._id !== '');
+        this.categories.set(normalizedCategories);
+      }
+    });
+
+    // Load all models
+    this.dashboardService.getModels().pipe(
+      catchError((error) => {
+        console.error('[AdminCarDetail] Error loading models:', error);
+        return of([]);
+      })
+    ).subscribe({
+      next: (models) => {
+        const normalizedModels = models.map(m => ({
+          ...m,
+          brand_id: String(m.brand_id || '')
+        }));
+        this.allModels.set(normalizedModels);
+        this.loadingDropdownData.set(false);
+      }
+    });
+  }
+
+  onBrandChangeInEdit(): void {
+    const selectedBrandId = this.editBrand();
+    if (selectedBrandId) {
+      const filtered = this.allModels().filter(m =>
+        String(m.brand_id || '') === String(selectedBrandId)
+      );
+      this.filteredModels.set(filtered);
+
+      // Reset model if it doesn't belong to selected brand
+      if (this.editModel() && !filtered.find(m => m._id === this.editModel())) {
+        this.editModel.set('');
+      }
+    } else {
+      this.filteredModels.set([]);
+      this.editModel.set('');
     }
   }
 
@@ -258,16 +369,102 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
 
     const reversed = [...currentOrder].reverse();
     this.picturesOrder.set(reversed);
-    
+
     // Update hero image if it's still in the list
     if (!reversed.includes(this.heroImage())) {
       this.heroImage.set(reversed[0] || '/aboutus/CarFleet.jpg');
     }
-    
+
     // Refresh dragula to reflect new order
     this.refreshDragulaContainers();
-    
+
     this.toastService.success('Gallery order reversed');
+  }
+
+  toggleEdit(): void {
+    const current = this.car();
+    if (!current) return;
+
+    if (!this.isEditing()) {
+      // Enter edit mode: populate fields
+      // Find brand ID from brand name
+      const brandMatch = this.brands().find(b => b.name === current.brand);
+      this.editBrand.set(brandMatch?._id || '');
+
+      // Find model ID from model name (will be filtered after brand is set)
+      setTimeout(() => {
+        const modelMatch = this.filteredModels().find(m => m.name === current.model);
+        this.editModel.set(modelMatch?._id || '');
+      }, 100);
+
+      this.editYear.set(current.year);
+      this.editColor.set(current.color);
+      this.editPrice.set(current.price_per_day);
+
+      // Find category ID from category name
+      const categoryMatch = this.categories().find(c => c.name === current.category);
+      this.editCategory.set(categoryMatch?._id || current.category_id || '');
+
+      this.editTransmission.set(current.transmission);
+      this.editFuelType.set(current.fuel_type);
+      this.editHorsepower.set(current.horsepower);
+      this.editTorque.set(current.torque);
+      this.editFuelConsumption.set(current.fuel_consumption);
+      this.editPurchasePrice.set(current.purchase_price);
+
+      // Trigger brand change to populate models
+      this.onBrandChangeInEdit();
+    }
+
+    this.isEditing.update(v => !v);
+  }
+
+  cancelEdit(): void {
+    this.isEditing.set(false);
+  }
+
+  saveChanges(): void {
+    const current = this.car();
+    if (!current || this.savingChanges()) return;
+
+    this.savingChanges.set(true);
+
+    // Get brand name from ID
+    const brandMatch = this.brands().find(b => b._id === this.editBrand());
+    const brandName = brandMatch?.name || this.editBrand();
+
+    // Get model name from ID
+    const modelMatch = this.filteredModels().find(m => m._id === this.editModel());
+    const modelName = modelMatch?.name || this.editModel();
+
+    const updates: Partial<Car> = {
+      brand: brandName,
+      model: modelName,
+      year: this.editYear(),
+      color: this.editColor(),
+      price_per_day: this.editPrice(),
+      category_id: this.editCategory(),
+      transmission: this.editTransmission(),
+      fuel_type: this.editFuelType(),
+      horsepower: this.editHorsepower(),
+      torque: this.editTorque(),
+      fuel_consumption: this.editFuelConsumption(),
+      purchase_price: this.editPurchasePrice()
+    };
+
+    this.carsService.updateCar(current._id, updates)
+      .pipe(finalize(() => this.savingChanges.set(false)))
+      .subscribe({
+        next: (updatedCar) => {
+          this.car.set(updatedCar);
+          this.isEditing.set(false);
+          this.toastService.success('Car details updated successfully');
+        },
+        error: (err) => {
+          console.error('Failed to update car', err);
+          this.toastService.error('Failed to update car details');
+        }
+      });
   }
 
   private capitalize(value?: string): string {
