@@ -113,7 +113,12 @@
 
       <!-- Reservations Section -->
       <div *ngIf="!loading() && !error() && showReservations()">
-        <app-reservations [reservations]="reservations" (reservationsChanged)="loadCurrentReservations()"></app-reservations>
+        <app-reservations
+          [reservations]="reservations"
+          (reservationsChanged)="loadCurrentReservations()"
+          (openCarDetails)="openReservationCarDetails($event)"
+          (openUserProfile)="openReservationUserProfile($event)"
+        ></app-reservations>
       </div>
 
       <!-- Analytics Section -->

@@ -12,6 +12,7 @@ import { VerifyEmailComponent } from './auth/verify-email';
 import { GoogleCallbackComponent } from './auth/google-callback';
 import { DashboardComponent } from './dashboard/dashboard';
 import { AdminCarDetailComponent } from './dashboard/admin-car-detail/admin-car-detail.component';
+import { UserProfileComponent } from './dashboard/user-profile/user-profile.component';
 import { SuperAdminLoginComponent } from './super-admin/login/super-admin-login';
 import { SuperAdminDashboardComponent } from './super-admin/dashboard/super-admin-dashboard';
 import { authGuard } from './services/auth.guard';
@@ -32,6 +33,7 @@ export const routes: Routes = [
   // Admin/Seller-only pages - only admin/seller can access dashboard
   { path: 'dashboard', component: DashboardComponent, canActivate: [adminGuard] },
   { path: 'dashboard/cars/:id', component: AdminCarDetailComponent, canActivate: [adminGuard] },
+  { path: 'dashboard/users/:id', component: UserProfileComponent, canActivate: [adminGuard] },
   // Auth pages - require guest status
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
   { path: 'signup', component: SignupComponent, canActivate: [guestGuard] },

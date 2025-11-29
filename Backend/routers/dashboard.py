@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel
@@ -8,6 +8,7 @@ from jose import JWTError, jwt
 from bson import ObjectId
 
 from routers import cars, reservations
+from routers.reservations import _serialize_doc
 from database.connection import connect_to_db
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -139,7 +140,6 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
     """
     try:
         from bson import ObjectId
-        from datetime import datetime, time, timezone
         import logging
         
         logger = logging.getLogger(__name__)
@@ -187,18 +187,9 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
         
         logger.info(f"[DEBUG] Current date: {today_start}")
 
-        # Show reservations that are:
-        # 1. Pending (regardless of date - seller needs to see and act on them)
-        # 2. Confirmed and not yet ended (end_date >= today)
-        # This ensures sellers see all pending reservations and active confirmed ones
-        match_query = {
-            "$or": [
-                {"status": "pending"},  # Show all pending reservations
-                {
-                    "status": "confirmed",
-                    "end_date": {"$gte": today_start}  # Show confirmed reservations that haven't ended
-                }
-            ]
+        # Show pending and confirmed reservations (regardless of date)
+        match_query: dict = {
+            "status": {"$in": ["pending", "confirmed"]}
         }
         
         if user_role == "seller":
@@ -210,7 +201,7 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
             # Match car_id as either ObjectId or string
             match_query = {
                 "$and": [
-                    {"$or": match_query["$or"]},
+                    {"status": {"$in": ["pending", "confirmed"]}},
                     {
                         "$or": [
                             {"car_id": {"$in": seller_car_ids}},  # Match ObjectId
@@ -239,7 +230,8 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
                                 "$convert": {
                                     "input": "$car_id",
                                     "to": "objectId",
-                                    "onError": "$car_id"  # Keep original if conversion fails
+                                    "onError": "$car_id",  # Keep original if conversion fails
+                                    "onNull": "$car_id"
                                 }
                             },
                             "else": "$car_id"
@@ -266,7 +258,8 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
                                 "$convert": {
                                     "input": "$user_id",
                                     "to": "objectId",
-                                    "onError": "$user_id"  # Keep original if conversion fails
+                                    "onError": "$user_id",
+                                    "onNull": "$user_id"
                                 }
                             },
                             "else": "$user_id"
@@ -289,16 +282,35 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
                     "user_id": 1,
                     "car_id": 1,
                     "car": {
+                        "_id": "$car._id",
                         "brand": "$car.brand",
                         "model": "$car.model",
                         "year": "$car.year",
                         "color": "$car.color", 
-                        "pictures": "$car.pictures"
+                        "pictures": "$car.pictures",
+                        "price_per_day": "$car.price_per_day",
+                        "plate_number": "$car.plate_number"
                     },
                     "customer": {
-                        "name": {"$concat": ["$user.first_name", " ", "$user.last_name"]},
+                        "_id": "$user._id",
+                        "name": {
+                            "$trim": {
+                                "input": {
+                                    "$concat": [
+                                        {"$ifNull": ["$user.first_name", ""]},
+                                        " ",
+                                        {"$ifNull": ["$user.last_name", ""]}
+                                    ]
+                                }
+                            }
+                        },
+                        "first_name": "$user.first_name",
+                        "last_name": "$user.last_name",
                         "email": "$user.email",
-                        "phone_number": "$user.phone_number"
+                        "phone_number": "$user.phone_number",
+                        "profile_picture": "$user.profile_picture",
+                        "address": "$user.address",
+                        "company_name": "$user.company_name"
                     },
                     "start_date": 1,
                     "end_date": 1,
@@ -314,9 +326,6 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
         
         reservations = list(reservations_col.aggregate(pipeline))
         logger.info(f"[DEBUG] Reservations after aggregation: {len(reservations)}")
-        
-        # Use the serialization helper from reservations router to recursively serialize all ObjectIds
-        from routers.reservations import _serialize_doc
         
         serialized_reservations = [_serialize_doc(res) for res in reservations]
         
@@ -547,11 +556,8 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
         
         reservations = list(reservations_col.aggregate(pipeline))
         
-        # Use the serialization helper to recursively serialize all ObjectIds
-        from routers.reservations import _serialize_doc
-        
         return [_serialize_doc(res) for res in reservations]
-    
+
     except HTTPException:
         raise
     except Exception as e:
@@ -560,6 +566,183 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"An error occurred while fetching all reservations: {str(e)}"
+        )
+
+
+@router.get("/users/{target_user_id}")
+def get_user_profile(target_user_id: str, user_id: str = Depends(get_current_user_id)):
+    """
+    Get full profile information for a specific user (customer).
+    Accessible to sellers (for their customers) and admins.
+    """
+    try:
+        from bson import ObjectId
+        import logging
+
+        logger = logging.getLogger(__name__)
+        logger.info(f"[DEBUG] get_user_profile called by user {user_id} for target {target_user_id}")
+
+        user_role = get_current_user_role(user_id)
+        if not user_role:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+
+        if user_role not in ("seller", "admin"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied. Seller or admin role required."
+            )
+
+        try:
+            target_obj_id = ObjectId(target_user_id)
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid user identifier"
+            )
+
+        users_collection = db["users"]
+        reservations_collection = db["reservations"]
+        cars_collection = db["cars"]
+
+        user_doc = users_collection.find_one(
+            {"_id": target_obj_id},
+            {
+                "first_name": 1,
+                "last_name": 1,
+                "company_name": 1,
+                "email": 1,
+                "role": 1,
+                "phone_number": 1,
+                "address": 1,
+                "profile_picture": 1,
+                "national_id": 1,
+                "national_id_type": 1,
+                "national_id_front_image": 1,
+                "national_id_back_image": 1,
+                "created_at": 1,
+                "updated_at": 1
+            }
+        )
+
+        if not user_doc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Target user not found"
+            )
+
+        match_query = {"user_id": target_user_id}
+
+        if user_role == "seller":
+            seller_cars = list(cars_collection.find({"seller_id": ObjectId(user_id)}, {"_id": 1}))
+            seller_car_ids = [str(car["_id"]) for car in seller_cars]
+
+            if not seller_car_ids:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="You do not have access to this customer's reservations."
+                )
+
+            match_query["car_id"] = {"$in": seller_car_ids}
+
+        stats_pipeline = [
+            {"$match": match_query},
+            {
+                "$group": {
+                    "_id": "$status",
+                    "count": {"$sum": 1}
+                }
+            }
+        ]
+
+        stats_results = list(reservations_collection.aggregate(stats_pipeline))
+        stats_map = {result["_id"]: result["count"] for result in stats_results}
+
+        stats = {
+            "total_reservations": sum(stats_map.values()),
+            "pending_reservations": stats_map.get("pending", 0),
+            "confirmed_reservations": stats_map.get("confirmed", 0),
+            "canceled_reservations": stats_map.get("canceled", 0),
+            "completed_reservations": stats_map.get("completed", 0)
+        }
+
+        recent_pipeline = [
+            {"$match": match_query},
+            {"$sort": {"start_date": -1}},
+            {"$limit": 5},
+            {
+                "$addFields": {
+                    "car_id_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$car_id"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$car_id",
+                                    "to": "objectId",
+                                    "onError": None,
+                                    "onNull": None
+                                }
+                            },
+                            "else": "$car_id"
+                        }
+                    }
+                }
+            },
+            {
+                "$lookup": {
+                    "from": "cars",
+                    "localField": "car_id_obj",
+                    "foreignField": "_id",
+                    "as": "car"
+                }
+            },
+            {"$unwind": {"path": "$car", "preserveNullAndEmptyArrays": True}},
+            {
+                "$project": {
+                    "_id": 1,
+                    "car_id": 1,
+                    "status": 1,
+                    "start_date": 1,
+                    "end_date": 1,
+                    "total_price": 1,
+                    "pickup_location": 1,
+                    "dropoff_location": 1,
+                    "car": {
+                        "_id": "$car._id",
+                        "brand": "$car.brand",
+                        "model": "$car.model",
+                        "year": "$car.year",
+                        "color": "$car.color",
+                        "pictures": "$car.pictures",
+                        "price_per_day": "$car.price_per_day"
+                    }
+                }
+            }
+        ]
+
+        recent_reservations = list(reservations_collection.aggregate(recent_pipeline))
+
+        response = {
+            "profile": _serialize_doc(user_doc),
+            "stats": stats,
+            "recent_reservations": [_serialize_doc(res) for res in recent_reservations]
+        }
+
+        return response
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        import logging
+        import traceback
+        logger = logging.getLogger(__name__)
+        logger.error(f"[DEBUG] Exception in get_user_profile: {str(e)}")
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred while fetching user profile: {str(e)}"
         )
 
 

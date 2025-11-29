@@ -105,6 +105,14 @@ export class DashboardService {
   }
 
   /**
+   * Fetch a user's full profile (seller/admin access only)
+   */
+  getUserProfile(userId: string): Observable<UserProfileResponse> {
+    const headers = this.getAuthHeaders();
+    return this.http.get<UserProfileResponse>(`${this.API_BASE}/dashboard/users/${userId}`, { headers });
+  }
+
+  /**
    * Fetch all reservations (all statuses) for analytics
    * Expected endpoint: GET /dashboard/reservations/all
    */
@@ -167,16 +175,25 @@ export interface Reservation {
   user_id: string;
   car_id: string;
   car?: {
+    _id?: string;
     brand: string;
     model: string;
     year: number;
     color: string;
     pictures: string[];
+    price_per_day?: number;
+    plate_number?: string;
   };
   customer?: {
+    _id?: string;
     name: string;
+    first_name?: string;
+    last_name?: string;
     email: string;
     phone_number: string;
+    profile_picture?: string;
+    address?: string;
+    company_name?: string;
   };
   start_date: string;
   end_date: string;
@@ -194,5 +211,38 @@ export interface AnalyticsData {
   utilization_rate: number;
   availability_rate: number;
   revenue_per_car: number;
+}
+
+export interface UserProfile {
+  _id: string;
+  first_name?: string;
+  last_name?: string;
+  name?: string;
+  company_name?: string;
+  email: string;
+  role: string;
+  phone_number?: string;
+  address?: string;
+  profile_picture?: string;
+  national_id?: string;
+  national_id_type?: string;
+  national_id_front_image?: string | null;
+  national_id_back_image?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface UserProfileStats {
+  total_reservations: number;
+  pending_reservations: number;
+  confirmed_reservations: number;
+  canceled_reservations: number;
+  completed_reservations: number;
+}
+
+export interface UserProfileResponse {
+  profile: UserProfile;
+  stats: UserProfileStats;
+  recent_reservations: Reservation[];
 }
 

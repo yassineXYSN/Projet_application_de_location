@@ -48,13 +48,13 @@
               <div class="action-buttons">
                 <button 
                   class="action-btn detail"
-                  (click)="openCarDetails.emit(reservation.car)"
+                  (click)="handleCarDetails(reservation)"
                   title="Car Details">
                   <i class="fas fa-car"></i>
                 </button>
                 <button 
                   class="action-btn detail"
-                  (click)="openUserProfile.emit(reservation.customer)"
+                  (click)="handleUserProfile(reservation)"
                   title="User Profile">
                   <i class="fas fa-user-circle"></i>
                 </button>

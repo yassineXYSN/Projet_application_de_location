@@ -472,6 +472,24 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.router.navigate(['/dashboard/cars', carId]);
   }
 
+  openReservationCarDetails(reservation: Reservation): void {
+    const carId = reservation.car?._id || reservation.car_id;
+    if (!carId) {
+      this.toastService.error('Car details are unavailable for this reservation');
+      return;
+    }
+    this.viewCarDetails(carId);
+  }
+
+  openReservationUserProfile(reservation: Reservation): void {
+    const userId = reservation.user_id || reservation.customer?._id;
+    if (!userId) {
+      this.toastService.error('User details are unavailable for this reservation');
+      return;
+    }
+    this.router.navigate(['/dashboard/users', userId]);
+  }
+
   /**
    * Toggle car availability with optimistic UI update
    */
