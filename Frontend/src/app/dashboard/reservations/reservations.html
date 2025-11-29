@@ -70,8 +70,9 @@
                   (click)="updateReservationStatus(reservation._id, 'confirmed')" title="Re-confirm reservation">
                   <i class="fas" [ngClass]="isUpdating(reservation._id) ? 'fa-spinner fa-spin' : 'fa-redo'"></i>
                 </button>
-                <button class="action-btn delete" [disabled]="isDeleting(reservation._id)"
-                  (click)="deleteReservation(reservation._id)" title="Delete reservation">
+                <button *ngIf="reservation.status !== 'pending'" class="action-btn delete"
+                  [disabled]="isDeleting(reservation._id)" (click)="deleteReservation(reservation._id)"
+                  title="Delete reservation">
                   <i class="fas" [ngClass]="isDeleting(reservation._id) ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
                 </button>
               </div>
