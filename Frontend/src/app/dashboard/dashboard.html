@@ -106,7 +106,8 @@
           [fleetLoading]="fleetLoading" 
           (addCarRequest)="openAddCarModal()" 
           (viewCarDetailsRequest)="viewCarDetails($event)" 
-          (toggleAvailabilityRequest)="toggleCarAvailability($event)">
+          (toggleAvailabilityRequest)="toggleCarAvailability($event)"
+          [availabilityUpdatingIds]="availabilityUpdatingIds">
         </app-fleet-management>
       </div>
 

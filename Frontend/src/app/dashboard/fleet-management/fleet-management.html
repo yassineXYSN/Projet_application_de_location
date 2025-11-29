@@ -43,7 +43,7 @@
                 <button class="btn-action-small" (click)="viewCarDetails(car._id)">
                     <i class="fas fa-eye"></i>View
                 </button>
-                <button class="btn-action-small" [class.disabled]="availabilityUpdatingIds.has(car._id)" (click)="toggleCarAvailability(car)">
+                <button class="btn-action-small" [class.disabled]="availabilityUpdatingIds().has(car._id)" (click)="toggleCarAvailability(car)">
                     <i class="fas fa-ban"></i>{{ car.is_available ? 'Mark Unavailable' : 'Mark Available' }}
                 </button>
             </div>

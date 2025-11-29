@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
 
 export interface DashboardStats {
   total_cars: number;
@@ -91,7 +92,16 @@ export class DashboardService {
    */
   getCurrentReservations(): Observable<Reservation[]> {
     const headers = this.getAuthHeaders();
-    return this.http.get<Reservation[]>(`${this.API_BASE}/dashboard/reservations/current`, { headers });
+    const url = `${this.API_BASE}/dashboard/reservations/current`;
+    console.log('[DEBUG] DashboardService.getCurrentReservations - URL:', url);
+    console.log('[DEBUG] DashboardService.getCurrentReservations - Headers:', headers.keys());
+    
+    return this.http.get<Reservation[]>(url, { headers }).pipe(
+      tap((reservations) => {
+        console.log('[DEBUG] DashboardService.getCurrentReservations - Response received:', reservations);
+        console.log('[DEBUG] DashboardService.getCurrentReservations - Response length:', reservations?.length || 0);
+      })
+    );
   }
 
   /**

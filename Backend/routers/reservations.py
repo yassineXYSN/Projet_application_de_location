@@ -110,6 +110,29 @@ def update_reservation_status(reservation_id: str, payload: dict, user_id: str =
 def get_reservations_for_seller(user_id: str = Depends(get_current_user_id)):
     """Get all reservations for the current seller with car and user details."""
     try:
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"[DEBUG] get_reservations_for_seller called with user_id: {user_id}")
+        
+        # Debug: Count total reservations
+        total_count = reservations_col.count_documents({})
+        logger.info(f"[DEBUG] Total reservations in database: {total_count}")
+        
+        # Debug: Check what car_id format is used in reservations
+        sample_res = list(reservations_col.find({}).limit(5))
+        logger.info(f"[DEBUG] Sample reservation car_id types: {[type(r.get('car_id')).__name__ + ' - ' + str(r.get('car_id')) for r in sample_res]}")
+        
+        # Debug: Get seller's cars
+        seller_cars = list(cars_col.find({"seller_id": ObjectId(user_id)}, {"_id": 1}))
+        seller_car_ids = [car["_id"] for car in seller_cars]
+        logger.info(f"[DEBUG] Seller has {len(seller_car_ids)} cars: {[str(cid) for cid in seller_car_ids]}")
+        
+        # Debug: Check reservations directly for these cars
+        direct_query = {"car_id": {"$in": seller_car_ids}}
+        direct_count = reservations_col.count_documents(direct_query)
+        logger.info(f"[DEBUG] Reservations directly matching seller's car_ids: {direct_count}")
+        
         pipeline = [
             {
                 "$lookup": {
@@ -143,9 +166,24 @@ def get_reservations_for_seller(user_id: str = Depends(get_current_user_id)):
                 }
             }
         ]
+        
+        logger.info(f"[DEBUG] Executing aggregation pipeline...")
         reservations = list(reservations_col.aggregate(pipeline))
-        return [_serialize_doc(res) for res in reservations]
+        logger.info(f"[DEBUG] Found {len(reservations)} reservations after aggregation")
+        
+        if reservations:
+            logger.info(f"[DEBUG] First reservation: ID={reservations[0].get('_id')}, Car={reservations[0].get('car', {}).get('brand', 'N/A')}, Status={reservations[0].get('status')}")
+        
+        serialized = [_serialize_doc(res) for res in reservations]
+        logger.info(f"[DEBUG] Returning {len(serialized)} serialized reservations")
+        
+        return serialized
     except Exception as e:
+        import logging
+        import traceback
+        logger = logging.getLogger(__name__)
+        logger.error(f"[DEBUG] Exception in get_reservations_for_seller: {str(e)}")
+        traceback.print_exc()
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 

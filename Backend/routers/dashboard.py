@@ -140,8 +140,14 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
     try:
         from bson import ObjectId
         from datetime import datetime, time, timezone
+        import logging
+        
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"[DEBUG] get_current_reservations called with user_id: {user_id}")
         
         user_role = get_current_user_role(user_id)
+        logger.info(f"[DEBUG] User role: {user_role}")
         
         if not user_role:
             raise HTTPException(
@@ -152,40 +158,126 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
         reservations_col = db["reservations"]
         cars_col = db["cars"]
         
+        # Debug: Count total reservations in database
+        total_reservations_count = reservations_col.count_documents({})
+        logger.info(f"[DEBUG] Total reservations in database: {total_reservations_count}")
+        
+        # Debug: Show sample reservations
+        sample_reservations = list(reservations_col.find({}).limit(3))
+        logger.info(f"[DEBUG] Sample reservations (first 3): {[str(r.get('_id', 'N/A')) + ' - car_id: ' + str(r.get('car_id', 'N/A')) + ' - status: ' + str(r.get('status', 'N/A')) for r in sample_reservations]}")
+        
         seller_car_ids = []
         if user_role == "seller":
             # Find cars belonging to the seller and get their ObjectIds
             seller_cars = list(cars_col.find({"seller_id": ObjectId(user_id)}, {"_id": 1}))
             seller_car_ids = [car["_id"] for car in seller_cars]
+            logger.info(f"[DEBUG] Seller has {len(seller_car_ids)} cars. Car IDs: {[str(cid) for cid in seller_car_ids]}")
+            
+            # Debug: Check reservations for these cars (before date filtering)
+            reservations_for_seller_cars = list(reservations_col.find({"car_id": {"$in": seller_car_ids}}))
+            logger.info(f"[DEBUG] Reservations for seller's cars (all statuses): {len(reservations_for_seller_cars)}")
+            for res in reservations_for_seller_cars:
+                logger.info(f"[DEBUG]   - Reservation ID: {res.get('_id')}, Car ID: {res.get('car_id')}, Status: {res.get('status')}, Start: {res.get('start_date')}, End: {res.get('end_date')}")
+        else:
+            logger.info(f"[DEBUG] User is admin, will fetch all reservations")
         
         utc_now = datetime.now(timezone.utc)
-        today_start = datetime.combine(utc_now.date(), time.min, tzinfo=timezone.utc)
-        today_end = datetime.combine(utc_now.date(), time.max, tzinfo=timezone.utc)
+        # Use naive datetime for comparison since DB dates appear to be naive
+        today_start = datetime.combine(utc_now.date(), time.min)
+        
+        logger.info(f"[DEBUG] Current date: {today_start}")
 
+        # Show reservations that are:
+        # 1. Pending (regardless of date - seller needs to see and act on them)
+        # 2. Confirmed and not yet ended (end_date >= today)
+        # This ensures sellers see all pending reservations and active confirmed ones
         match_query = {
-            "status": {"$in": ["confirmed", "pending"]},
-            "start_date": {"$lte": today_end},
-            "end_date": {"$gte": today_start}
+            "$or": [
+                {"status": "pending"},  # Show all pending reservations
+                {
+                    "status": "confirmed",
+                    "end_date": {"$gte": today_start}  # Show confirmed reservations that haven't ended
+                }
+            ]
         }
         
         if user_role == "seller":
-            match_query["car_id"] = {"$in": seller_car_ids}
+            # Handle car_id as either string or ObjectId
+            # Convert seller_car_ids to both ObjectId and string formats for matching
+            seller_car_ids_str = [str(cid) for cid in seller_car_ids]
+            
+            # Combine the $or condition with car_id filter
+            # Match car_id as either ObjectId or string
+            match_query = {
+                "$and": [
+                    {"$or": match_query["$or"]},
+                    {
+                        "$or": [
+                            {"car_id": {"$in": seller_car_ids}},  # Match ObjectId
+                            {"car_id": {"$in": seller_car_ids_str}}  # Match string
+                        ]
+                    }
+                ]
+            }
+        
+        logger.info(f"[DEBUG] Match query: {match_query}")
+        
+        # Debug: Count matching reservations before aggregation
+        match_count = reservations_col.count_documents(match_query)
+        logger.info(f"[DEBUG] Reservations matching query (before aggregation): {match_count}")
         
         pipeline = [
             {"$match": match_query},
             {
+                "$addFields": {
+                    # Convert car_id to ObjectId if it's a string, for proper lookup
+                    # Use $convert with error handling in case of invalid ObjectId strings
+                    "car_id_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$car_id"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$car_id",
+                                    "to": "objectId",
+                                    "onError": "$car_id"  # Keep original if conversion fails
+                                }
+                            },
+                            "else": "$car_id"
+                        }
+                    }
+                }
+            },
+            {
                 "$lookup": {
                     "from": "cars",
-                    "localField": "car_id",
+                    "localField": "car_id_obj",
                     "foreignField": "_id",
                     "as": "car"
                 }
             },
             {"$unwind": "$car"},
             {
+                "$addFields": {
+                    # Also handle user_id conversion if needed
+                    "user_id_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$user_id"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$user_id",
+                                    "to": "objectId",
+                                    "onError": "$user_id"  # Keep original if conversion fails
+                                }
+                            },
+                            "else": "$user_id"
+                        }
+                    }
+                }
+            },
+            {
                 "$lookup": {
                     "from": "users",
-                    "localField": "user_id",
+                    "localField": "user_id_obj",
                     "foreignField": "_id",
                     "as": "user"
                 }
@@ -221,22 +313,112 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
         ]
         
         reservations = list(reservations_col.aggregate(pipeline))
+        logger.info(f"[DEBUG] Reservations after aggregation: {len(reservations)}")
         
-        for res in reservations:
-            res["_id"] = str(res["_id"])
-            res["car_id"] = str(res["car_id"])
-            res["user_id"] = str(res["user_id"])
+        # Use the serialization helper from reservations router to recursively serialize all ObjectIds
+        from routers.reservations import _serialize_doc
+        
+        serialized_reservations = [_serialize_doc(res) for res in reservations]
+        
+        logger.info(f"[DEBUG] Returning {len(serialized_reservations)} reservations")
+        if serialized_reservations:
+            logger.info(f"[DEBUG] First reservation sample: ID={serialized_reservations[0].get('_id')}, Car={serialized_reservations[0].get('car', {}).get('brand', 'N/A')}, Status={serialized_reservations[0].get('status')}")
             
-        return reservations
+        return serialized_reservations
     
     except HTTPException:
         raise
     except Exception as e:
         import traceback
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"[DEBUG] Exception in get_current_reservations: {str(e)}")
         traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"An error occurred while fetching current reservations: {str(e)}"
+        )
+
+
+@router.get("/reservations/debug")
+def get_reservations_debug(user_id: str = Depends(get_current_user_id)):
+    """
+    Debug endpoint: Get all reservations with detailed information for debugging.
+    No filters applied - shows everything.
+    """
+    try:
+        import logging
+        from bson import ObjectId
+        
+        logger = logging.getLogger(__name__)
+        logger.info(f"[DEBUG] get_reservations_debug called with user_id: {user_id}")
+        
+        user_role = get_current_user_role(user_id)
+        logger.info(f"[DEBUG] User role: {user_role}")
+        
+        reservations_col = db["reservations"]
+        cars_col = db["cars"]
+        
+        # Get all reservations
+        all_reservations = list(reservations_col.find({}))
+        logger.info(f"[DEBUG] Total reservations in DB: {len(all_reservations)}")
+        
+        # Get seller's cars if seller
+        seller_car_ids = []
+        if user_role == "seller":
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(user_id)}, {"_id": 1}))
+            seller_car_ids = [car["_id"] for car in seller_cars]
+            logger.info(f"[DEBUG] Seller car IDs (ObjectId): {[str(cid) for cid in seller_car_ids]}")
+        
+        debug_info = {
+            "total_reservations": len(all_reservations),
+            "user_id": user_id,
+            "user_role": user_role,
+            "seller_car_ids": [str(cid) for cid in seller_car_ids] if seller_car_ids else None,
+            "reservations": []
+        }
+        
+        for res in all_reservations[:10]:  # Limit to first 10 for readability
+            car_id = res.get("car_id")
+            car_id_type = type(car_id).__name__
+            car_id_str = str(car_id)
+            
+            # Check if car_id matches seller's cars
+            matches_seller = False
+            if user_role == "seller" and seller_car_ids:
+                if isinstance(car_id, ObjectId):
+                    matches_seller = car_id in seller_car_ids
+                else:
+                    # Try converting string to ObjectId for comparison
+                    try:
+                        car_id_obj = ObjectId(car_id)
+                        matches_seller = car_id_obj in seller_car_ids
+                    except:
+                        matches_seller = car_id_str in [str(cid) for cid in seller_car_ids]
+            
+            debug_info["reservations"].append({
+                "_id": str(res.get("_id")),
+                "car_id": car_id_str,
+                "car_id_type": car_id_type,
+                "user_id": str(res.get("user_id")),
+                "status": res.get("status"),
+                "start_date": str(res.get("start_date")),
+                "end_date": str(res.get("end_date")),
+                "matches_seller": matches_seller if user_role == "seller" else "N/A",
+                "total_price": res.get("total_price")
+            })
+        
+        return debug_info
+    
+    except Exception as e:
+        import logging
+        import traceback
+        logger = logging.getLogger(__name__)
+        logger.error(f"[DEBUG] Exception in get_reservations_debug: {str(e)}")
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error: {str(e)}"
         )
 
 
@@ -268,23 +450,66 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
         
         match_query = {}
         if user_role == "seller":
-            match_query["car_id"] = {"$in": seller_car_ids}
+            # Handle car_id as either string or ObjectId
+            seller_car_ids_str = [str(cid) for cid in seller_car_ids]
+            match_query = {
+                "$or": [
+                    {"car_id": {"$in": seller_car_ids}},  # Match ObjectId
+                    {"car_id": {"$in": seller_car_ids_str}}  # Match string
+                ]
+            }
         
         pipeline = [
             {"$match": match_query},
             {
+                "$addFields": {
+                    # Convert car_id to ObjectId if it's a string
+                    "car_id_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$car_id"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$car_id",
+                                    "to": "objectId",
+                                    "onError": "$car_id"
+                                }
+                            },
+                            "else": "$car_id"
+                        }
+                    }
+                }
+            },
+            {
                 "$lookup": {
                     "from": "cars",
-                    "localField": "car_id",
+                    "localField": "car_id_obj",
                     "foreignField": "_id",
                     "as": "car"
                 }
             },
             {"$unwind": "$car"},
             {
+                "$addFields": {
+                    # Convert user_id to ObjectId if it's a string
+                    "user_id_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$user_id"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$user_id",
+                                    "to": "objectId",
+                                    "onError": "$user_id"
+                                }
+                            },
+                            "else": "$user_id"
+                        }
+                    }
+                }
+            },
+            {
                 "$lookup": {
                     "from": "users",
-                    "localField": "user_id",
+                    "localField": "user_id_obj",
                     "foreignField": "_id",
                     "as": "user"
                 }
@@ -322,13 +547,10 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
         
         reservations = list(reservations_col.aggregate(pipeline))
         
-        # Convert ObjectIds to strings
-        for res in reservations:
-            res["_id"] = str(res["_id"])
-            res["car_id"] = str(res["car_id"])
-            res["user_id"] = str(res["user_id"])
-            
-        return reservations
+        # Use the serialization helper to recursively serialize all ObjectIds
+        from routers.reservations import _serialize_doc
+        
+        return [_serialize_doc(res) for res in reservations]
     
     except HTTPException:
         raise

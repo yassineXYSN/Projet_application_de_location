@@ -59,7 +59,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   showReservations = signal(false);
   showAnalysis = signal(false);
   showSettings = signal(false);
-  availabilityUpdatingIds = new Set<string>();
+  availabilityUpdatingIds = signal<Set<string>>(new Set<string>());
 
   constructor(
     private auth: AuthService,
@@ -192,10 +192,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * Load current active reservations
    */
   loadCurrentReservations(): void {
+    console.log('[DEBUG] loadCurrentReservations called');
     this.reservationsLoading.set(true);
     
     this.dashboardService.getCurrentReservations().pipe(
       catchError((error) => {
+        console.error('[DEBUG] Error loading reservations:', error);
+        console.error('[DEBUG] Error details:', {
+          status: error?.status,
+          statusText: error?.statusText,
+          message: error?.message,
+          error: error?.error
+        });
         return of<Reservation[]>([]);
       }),
       finalize(() => {
@@ -203,7 +211,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
       })
     ).subscribe({
       next: (reservations) => {
+        console.log('[DEBUG] Received reservations from API:', reservations);
+        console.log('[DEBUG] Number of reservations:', reservations?.length || 0);
+        if (reservations && reservations.length > 0) {
+          console.log('[DEBUG] First reservation sample:', {
+            id: reservations[0]._id,
+            car: reservations[0].car,
+            customer: reservations[0].customer,
+            status: reservations[0].status,
+            start_date: reservations[0].start_date,
+            end_date: reservations[0].end_date
+          });
+        }
         this.reservations = reservations;
+        console.log('[DEBUG] this.reservations after assignment:', this.reservations);
+        console.log('[DEBUG] this.reservations.length:', this.reservations.length);
       }
     });
   }
@@ -454,23 +476,48 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * Toggle car availability with optimistic UI update
    */
   toggleCarAvailability(car: Car): void {
-    if (this.availabilityUpdatingIds.has(car._id)) return;
+    const updatingIds = this.availabilityUpdatingIds();
+    if (updatingIds.has(car._id)) return;
     
-    this.availabilityUpdatingIds.add(car._id);
+    // Create new Set to trigger change detection
+    const newSet = new Set(updatingIds);
+    newSet.add(car._id);
+    this.availabilityUpdatingIds.set(newSet);
+    
     const newAvailability = !car.is_available;
+    const carId = car._id;
     
-    this.carsService.setCarAvailability(car._id, newAvailability)
+    // Optimistically update the UI
+    const carIndex = this.fleetCars.findIndex(c => c._id === carId);
+    if (carIndex !== -1) {
+      this.fleetCars[carIndex].is_available = newAvailability;
+    }
+    
+    this.carsService.setCarAvailability(carId, newAvailability)
       .pipe(
         finalize(() => {
-          this.availabilityUpdatingIds.delete(car._id);
+          // Create new Set to trigger change detection
+          const currentSet = this.availabilityUpdatingIds();
+          const updatedSet = new Set(currentSet);
+          updatedSet.delete(carId);
+          this.availabilityUpdatingIds.set(updatedSet);
         })
       )
       .subscribe({
-        next: () => {
-          car.is_available = newAvailability;
-          this.toastService.success(`Car ${newAvailability ? 'available' : 'unavailable'} for booking`);
+        next: (updatedCar) => {
+          // Update with the response from server to ensure consistency
+          const index = this.fleetCars.findIndex(c => c._id === carId);
+          if (index !== -1) {
+            this.fleetCars[index].is_available = updatedCar.is_available;
+          }
+          this.toastService.success(`Car ${updatedCar.is_available ? 'available' : 'unavailable'} for booking`);
         },
         error: (err) => {
+          // Revert optimistic update on error
+          const index = this.fleetCars.findIndex(c => c._id === carId);
+          if (index !== -1) {
+            this.fleetCars[index].is_available = !newAvailability;
+          }
           this.toastService.error('Failed to update car availability');
         }
       });

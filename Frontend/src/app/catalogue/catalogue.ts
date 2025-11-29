@@ -47,7 +47,7 @@ export class Catalogue implements OnInit {
   selectedFuelType = "all"
   selectedSeller = "all"
   minPrice = 0
-  maxPrice = 200
+  maxPrice = 0
 
   availableCategories: string[] = []
   availableBrands: string[] = []
@@ -116,9 +116,14 @@ export class Catalogue implements OnInit {
           this.availableModels = ["all", ...new Set(this.allCars.map((car) => car.model))]
           this.availableSellers = ["all", ...new Set(this.allCars.map((car) => car.seller_id))]
 
-          // Initialize price range to actual car prices
-          this.minPrice = this.getMinPrice()
-          this.maxPrice = this.getMaxPrice()
+          // Initialize price range - start from 0 for min, use actual max car price
+          if (this.allCars.length > 0) {
+            this.minPrice = 0
+            this.maxPrice = this.getMaxPrice()
+          } else {
+            this.minPrice = 0
+            this.maxPrice = 200
+          }
 
           this.updateFilterOptions()
           this.applyFilters()
@@ -299,7 +304,7 @@ export class Catalogue implements OnInit {
     this.selectedTransmission = "all"
     this.selectedFuelType = "all"
     this.selectedSeller = "all"
-    this.minPrice = this.getMinPrice()
+    this.minPrice = 0
     this.maxPrice = this.getMaxPrice()
     this.availableCategories = this.categories
     this.availableBrands = this.brands
@@ -329,10 +334,12 @@ export class Catalogue implements OnInit {
   }
 
   getMinPrice(): number {
+    if (this.allCars.length === 0) return 0
     return Math.min(...this.allCars.map((car) => car.price))
   }
 
   getMaxPrice(): number {
+    if (this.allCars.length === 0) return 200
     return Math.max(...this.allCars.map((car) => car.price))
   }
 
@@ -419,14 +426,14 @@ export class Catalogue implements OnInit {
   updatePriceFromPosition(percent: number, type: "min" | "max") {
     if (!type) return
 
-    const minPrice = this.getMinPrice()
+    const minPrice = 0
     const maxPrice = this.getMaxPrice()
     const price = minPrice + (percent / 100) * (maxPrice - minPrice)
 
     // Use requestAnimationFrame for smoother updates
     requestAnimationFrame(() => {
       if (type === "min") {
-        this.minPrice = Math.max(Math.min(price, this.maxPrice - 1), minPrice)
+        this.minPrice = Math.max(Math.min(price, this.maxPrice - 1), 0)
       } else {
         this.maxPrice = Math.min(Math.max(price, this.minPrice + 1), maxPrice)
       }
@@ -434,11 +441,30 @@ export class Catalogue implements OnInit {
     })
   }
 
+  adjustPrice(type: "min" | "max", direction: number): void {
+    const step = 10
+    const actualMaxPrice = this.getMaxPrice()
+    
+    if (type === "min") {
+      this.minPrice = Math.max(0, Math.min(this.minPrice + (direction * step), actualMaxPrice))
+      if (this.maxPrice - this.minPrice < this.priceGap) {
+        this.maxPrice = Math.min(actualMaxPrice, this.minPrice + this.priceGap)
+      }
+    } else {
+      this.maxPrice = Math.max(0, Math.min(this.maxPrice + (direction * step), actualMaxPrice))
+      if (this.maxPrice - this.minPrice < this.priceGap) {
+        this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
+      }
+    }
+    
+    this.onPriceChange()
+  }
+
   onPriceInputChange(type: "min" | "max") {
-    const actualMinPrice = this.getMinPrice()
+    const actualMinPrice = 0
     const actualMaxPrice = this.getMaxPrice()
 
-    // Clamp values to actual car price range
+    // Clamp values to valid range
     this.minPrice = Math.max(actualMinPrice, Math.min(this.minPrice, actualMaxPrice))
     this.maxPrice = Math.max(actualMinPrice, Math.min(this.maxPrice, actualMaxPrice))
 
@@ -449,11 +475,11 @@ export class Catalogue implements OnInit {
         // Ensure max doesn't exceed actual max
         if (this.maxPrice > actualMaxPrice) {
           this.maxPrice = actualMaxPrice
-          this.minPrice = this.maxPrice - this.priceGap
+          this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
         }
       } else {
-        this.minPrice = this.maxPrice - this.priceGap
-        // Ensure min doesn't go below actual min
+        this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
+        // Ensure min doesn't go below 0
         if (this.minPrice < actualMinPrice) {
           this.minPrice = actualMinPrice
           this.maxPrice = this.minPrice + this.priceGap
@@ -465,10 +491,10 @@ export class Catalogue implements OnInit {
   }
 
   onRangeInputChange(type: "min" | "max") {
-    const actualMinPrice = this.getMinPrice()
+    const actualMinPrice = 0
     const actualMaxPrice = this.getMaxPrice()
 
-    // Clamp values to actual car price range
+    // Clamp values to valid range
     this.minPrice = Math.max(actualMinPrice, Math.min(this.minPrice, actualMaxPrice))
     this.maxPrice = Math.max(actualMinPrice, Math.min(this.maxPrice, actualMaxPrice))
 
@@ -479,30 +505,30 @@ export class Catalogue implements OnInit {
         // Ensure max doesn't exceed actual max
         if (this.maxPrice > actualMaxPrice) {
           this.maxPrice = actualMaxPrice
-          this.minPrice = this.maxPrice - this.priceGap
+          this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
         }
       } else {
-        this.minPrice = this.maxPrice - this.priceGap
-        // Ensure min doesn't go below actual min
+        this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
+        // Ensure min doesn't go below 0
         if (this.minPrice < actualMinPrice) {
           this.minPrice = actualMinPrice
           this.maxPrice = this.minPrice + this.priceGap
         }
       }
     }
-
-    this.onPriceChange()
   }
 
   getProgressLeft(): number {
-    const minPrice = this.getMinPrice()
+    const minPrice = 0
     const maxPrice = this.getMaxPrice()
+    if (maxPrice === minPrice) return 0
     return ((this.minPrice - minPrice) / (maxPrice - minPrice)) * 100
   }
 
   getProgressWidth(): number {
-    const minPrice = this.getMinPrice()
+    const minPrice = 0
     const maxPrice = this.getMaxPrice()
+    if (maxPrice === minPrice) return 100
     return ((this.maxPrice - this.minPrice) / (maxPrice - minPrice)) * 100
   }
 

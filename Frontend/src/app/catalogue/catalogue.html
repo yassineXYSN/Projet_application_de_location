@@ -31,7 +31,7 @@
         <button class="clear-filters-btn" (click)="clearFilters()">Reset</button>
       </div>
 
-      <!-- Price Range Filter (Improved) -->
+      <!-- Price Range Filter -->
       <div class="filter-group price-filter">
         <div class="price-header">
           <label>Price Range (TND/day)</label>
@@ -42,60 +42,79 @@
         
         <div class="price-inputs">
           <div class="price-field">
-            <span>Minimum</span>
+            <label>Minimum Price</label>
             <div class="price-input-wrapper">
-              <span class="currency">TND</span>
-              <input 
-                style="padding-left: 50px;"
-                type="number" 
-                [(ngModel)]="minPrice" 
-                (change)="onPriceInputChange('min')" 
-                [min]="getMinPrice()" 
-                [max]="getMaxPrice()"
-                placeholder="Min price">
+              <div class="input-content">
+                <span class="currency-label">TND</span>
+                <input 
+                  type="number" 
+                  [(ngModel)]="minPrice" 
+                  (change)="onPriceInputChange('min')" 
+                  [min]="0" 
+                  [max]="getMaxPrice()"
+                  placeholder="0"
+                  class="price-input">
+              </div>
+              <div class="spinner-buttons">
+                <button type="button" class="spinner-btn spinner-up" (click)="adjustPrice('min', 1)" tabindex="-1">
+                  <span class="arrow-icon">▲</span>
+                </button>
+                <button type="button" class="spinner-btn spinner-down" (click)="adjustPrice('min', -1)" tabindex="-1">
+                  <span class="arrow-icon">▼</span>
+                </button>
+              </div>
             </div>
           </div>
           <div class="price-field">
-            <span>Maximum</span>
+            <label>Maximum Price</label>
             <div class="price-input-wrapper">
-              <span class="currency">TND</span>
-              <input 
-              style="padding-left: 50px;"
-                type="number" 
-                [(ngModel)]="maxPrice" 
-                (change)="onPriceInputChange('max')" 
-                [min]="getMinPrice()" 
-                [max]="getMaxPrice()"
-                placeholder="Max price">
+              <div class="input-content">
+                <span class="currency-label">TND</span>
+                <input 
+                  type="number" 
+                  [(ngModel)]="maxPrice" 
+                  (change)="onPriceInputChange('max')" 
+                  [min]="0" 
+                  [max]="getMaxPrice()"
+                  placeholder="0"
+                  class="price-input">
+              </div>
+              <div class="spinner-buttons">
+                <button type="button" class="spinner-btn spinner-up" (click)="adjustPrice('max', 1)" tabindex="-1">
+                  <span class="arrow-icon">▲</span>
+                </button>
+                <button type="button" class="spinner-btn spinner-down" (click)="adjustPrice('max', -1)" tabindex="-1">
+                  <span class="arrow-icon">▼</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="slider-container">
-          <div class="slider-track">
-            <div class="slider-progress" 
-              [style.left]="getProgressLeft() + '%'" 
-              [style.width]="getProgressWidth() + '%'"></div>
-          </div>
-          <div class="range-inputs">
+          <div class="slider-wrapper">
+            <div class="slider-track">
+              <div class="slider-range" 
+                   [style.left]="getProgressLeft() + '%'" 
+                   [style.width]="getProgressWidth() + '%'">
+              </div>
+            </div>
             <input 
               type="range" 
-              class="range-min" 
-              [min]="getMinPrice()" 
+              class="slider-input slider-min" 
+              [min]="0" 
               [max]="getMaxPrice()" 
               [(ngModel)]="minPrice" 
               (input)="onRangeInputChange('min')"
-              (mouseup)="onPriceChange()"
-              (touchend)="onPriceChange()">
+              (change)="onPriceChange()">
             <input 
               type="range" 
-              class="range-max" 
-              [min]="getMinPrice()" 
+              class="slider-input slider-max" 
+              [min]="0" 
               [max]="getMaxPrice()" 
               [(ngModel)]="maxPrice" 
               (input)="onRangeInputChange('max')"
-              (mouseup)="onPriceChange()"
-              (touchend)="onPriceChange()">
+              (change)="onPriceChange()">
           </div>
         </div>
       </div>

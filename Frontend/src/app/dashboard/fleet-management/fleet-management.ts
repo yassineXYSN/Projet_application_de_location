@@ -13,11 +13,10 @@ import { signal } from '@angular/core';
 export class FleetManagementComponent {
   @Input() fleetCars: Car[] = [];
   @Input() fleetLoading = signal(false);
+  @Input() availabilityUpdatingIds: ReturnType<typeof signal<Set<string>>> = signal(new Set<string>());
   @Output() addCarRequest = new EventEmitter<void>();
   @Output() viewCarDetailsRequest = new EventEmitter<string>();
   @Output() toggleAvailabilityRequest = new EventEmitter<Car>();
-  
-  availabilityUpdatingIds = new Set<string>();
 
   constructor(private carsService: CarsService) {}
 

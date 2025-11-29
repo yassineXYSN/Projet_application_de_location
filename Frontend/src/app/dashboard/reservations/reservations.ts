@@ -1,4 +1,4 @@
-import { Component, signal, Input, Output, EventEmitter, OnInit, computed, ViewChild, AfterViewInit } from "@angular/core"
+import { Component, signal, Input, Output, EventEmitter, OnInit, OnChanges, computed, ViewChild, AfterViewInit } from "@angular/core"
 import { CommonModule } from "@angular/common"
 import { AuthService } from "../../services/auth.service"
 import { ReservationsService } from "../../services/reservations.service"
@@ -17,7 +17,7 @@ import interactionPlugin from '@fullcalendar/interaction'
   templateUrl: "./reservations.html",
   styleUrls: ["./reservations.css"],
 })
-export class ReservationsComponent implements OnInit, AfterViewInit {
+export class ReservationsComponent implements OnInit, OnChanges, AfterViewInit {
   @Input() reservations: Reservation[] = []
   @Output() reservationsChanged = new EventEmitter<void>()
   @Output() openCarDetails = new EventEmitter<any>()
@@ -62,9 +62,12 @@ export class ReservationsComponent implements OnInit, AfterViewInit {
   })
 
   filteredReservations = computed(() => {
+    console.log('[DEBUG] filteredReservations computed - this.reservations:', this.reservations);
+    console.log('[DEBUG] filteredReservations computed - length:', this.reservations?.length || 0);
     const filtered = [...this.reservations]
     // Sort by start date descending
     filtered.sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime())
+    console.log('[DEBUG] filteredReservations computed - filtered length:', filtered.length);
     return filtered
   })
 
@@ -76,6 +79,10 @@ export class ReservationsComponent implements OnInit, AfterViewInit {
   ) {}
 
   ngOnInit(): void {
+    console.log('[DEBUG] ReservationsComponent ngOnInit');
+    console.log('[DEBUG] Initial reservations input:', this.reservations);
+    console.log('[DEBUG] Initial reservations length:', this.reservations?.length || 0);
+    
     this.carsService.getBrands().subscribe((brands) => {
       const newMap = new Map<string, string>()
       for (const brand of brands) {
@@ -90,24 +97,68 @@ export class ReservationsComponent implements OnInit, AfterViewInit {
     this.updateCalendarEvents()
   }
 
-  ngOnChanges(): void {
+  ngOnChanges(changes: any): void {
+    if (changes['reservations']) {
+      console.log('[DEBUG] ReservationsComponent: reservations input changed');
+      console.log('[DEBUG] New reservations value:', changes['reservations'].currentValue);
+      console.log('[DEBUG] Number of reservations:', changes['reservations'].currentValue?.length || 0);
+      console.log('[DEBUG] Previous reservations:', changes['reservations'].previousValue?.length || 0);
+    }
     this.updateCalendarEvents()
   }
 
   updateCalendarEvents(): void {
+    console.log('[DEBUG] updateCalendarEvents called with reservations:', this.reservations);
+    console.log('[DEBUG] Number of reservations:', this.reservations?.length || 0);
+    
+    // Show all reservations in calendar (pending, confirmed, etc.)
     const events: EventInput[] = this.reservations
-      .filter(res => res.status === 'confirmed')
-      .map(res => ({
-        id: res._id,
-        title: this.getCarDisplay(res.car) + ' - ' + (res.customer?.name || 'N/A'),
-        start: res.start_date,
-        end: this.getEndDateForCalendar(res.end_date),
-        backgroundColor: this.getEventColor(res.status),
-        borderColor: this.getEventBorderColor(res.status),
-        extendedProps: {
-          reservation: res
+      .map(res => {
+        console.log('[DEBUG] Processing reservation for calendar:', {
+          id: res._id,
+          status: res.status,
+          start_date: res.start_date,
+          end_date: res.end_date,
+          car: res.car
+        });
+        
+        // Ensure dates are in ISO format for FullCalendar (YYYY-MM-DD)
+        // The dates come from the API as ISO strings, but we need to ensure they're in the right format
+        let startDate: string = res.start_date;
+        let endDate: string = res.end_date;
+        
+        // Convert to YYYY-MM-DD format if needed
+        if (startDate) {
+          const dateObj = new Date(startDate);
+          if (!isNaN(dateObj.getTime())) {
+            startDate = dateObj.toISOString().split('T')[0];
+          }
         }
-      }))
+        
+        if (endDate) {
+          const dateObj = new Date(endDate);
+          if (!isNaN(dateObj.getTime())) {
+            endDate = dateObj.toISOString().split('T')[0];
+          }
+        }
+        
+        return {
+          id: res._id,
+          title: this.getCarDisplay(res.car) + ' - ' + (res.customer?.name || 'N/A'),
+          start: startDate,
+          end: this.getEndDateForCalendar(endDate),
+          backgroundColor: this.getEventColor(res.status),
+          borderColor: this.getEventBorderColor(res.status),
+          extendedProps: {
+            reservation: res
+          }
+        };
+      });
+
+    console.log('[DEBUG] Calendar events created:', events.length);
+    if (events.length > 0) {
+      console.log('[DEBUG] First event:', events[0]);
+    }
 
     this.calendarOptions.update(options => ({
       ...options,
