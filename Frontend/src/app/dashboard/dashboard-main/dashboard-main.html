@@ -1,110 +1,138 @@
-<div>
-    <div class="welcome-section">
-        <h2>Welcome back, {{ firstName }}!</h2>
-        <p class="subtitle">Manage your fleet, reservations, and business metrics all in one place.</p>
-    </div>
-
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-icon">
+<div class="reservations-container">
+    <!-- Stats Badges -->
+    <div class="stats-badges-container">
+        <div class="stat-badge available-cars">
+            <div class="badge-icon">
                 <i class="fas fa-car"></i>
             </div>
-            <div class="stat-content">
-                <h3>{{ stats.total_cars }}</h3>
-                <p>Total Cars</p>
+            <div class="badge-content">
+                <span class="badge-value">{{ stats.available_cars }}</span>
+                <span class="badge-label">Available Cars</span>
             </div>
         </div>
-
-        <div class="stat-card">
-            <div class="stat-icon">
-                <i class="fas fa-clipboard-list"></i>
+        
+        <div class="stat-badge reserved-cars">
+            <div class="badge-icon">
+                <i class="fas fa-calendar-check"></i>
             </div>
-            <div class="stat-content">
-                <h3>{{ stats.active_reservations }}</h3>
-                <p>Active Reservations</p>
+            <div class="badge-content">
+                <span class="badge-value">{{ getConfirmedReservations().length }}</span>
+                <span class="badge-label">Reserved Cars</span>
             </div>
         </div>
-
-        <div class="stat-card">
-            <div class="stat-icon">
+        
+        <div class="stat-badge monthly-income">
+            <div class="badge-icon">
                 <i class="fas fa-money-bill-wave"></i>
             </div>
-            <div class="stat-content">
-                <h3>{{ formatCurrency(stats.total_income) }}</h3>
-                <p>Total Income</p>
-            </div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-icon">
-                <i class="fas fa-check-circle"></i>
-            </div>
-            <div class="stat-content">
-                <h3>{{ stats.available_cars }}</h3>
-                <p>Available Cars</p>
+            <div class="badge-content">
+                <span class="badge-value">{{ formatCurrency(getMonthlyIncome()) }}</span>
+                <span class="badge-label">Monthly Income</span>
             </div>
         </div>
     </div>
 
-    <!-- Current Reserved Cars Section -->
-    <div class="content-section reservations-section">
+    <!-- Confirmed Reservations Section -->
+    <div class="reservations-section">
         <div class="section-header">
-            <h3><i class="fas fa-calendar-check"></i>Current Reserved Cars</h3>
-            <button class="btn-view-all">
-                <i class="fas fa-external-link-alt"></i>View All
-            </button>
+            <div class="header-content">
+                <div class="title-wrapper">
+                    <div class="icon-wrapper">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <h2>Confirmed Reservations</h2>
+                        <p class="subtitle">{{ getConfirmedReservations().length }} active booking{{ getConfirmedReservations().length !== 1 ? 's' : '' }}</p>
+                    </div>
+                </div>
+            </div>
         </div>
         
-        <div *ngIf="reservationsLoading" class="reservations-loading">
-            <i class="fas fa-spinner fa-spin"></i>
+        <!-- Loading State -->
+        <div *ngIf="reservationsLoading" class="loading-state">
+            <div class="spinner-wrapper">
+                <div class="spinner"></div>
+            </div>
             <p>Loading reservations...</p>
         </div>
         
-        <div *ngIf="!reservationsLoading && reservations.length > 0" class="reservations-table-container">
-            <table class="reservations-table">
-                <thead>
-                    <tr>
-                        <th>Car</th>
-                        <th>Customer</th>
-                        <th>Pickup Date</th>
-                        <th>Return Date</th>
-                        <th>Status</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr *ngFor="let reservation of reservations">
-                        <td class="car-cell">
-                            <div class="car-info">
-                                <div class="car-thumbnail">
-                                    <img *ngIf="reservation.car && reservation.car.pictures && reservation.car.pictures.length > 0" [src]="reservation.car.pictures[0]" [alt]="(reservation.car.brand || '') + ' ' + (reservation.car.model || '')" onerror="this.src='/aboutus/CarFleet.jpg'">
-                                    <div *ngIf="!reservation.car || !reservation.car.pictures || reservation.car.pictures.length === 0" class="no-image-small">
-                                        <i class="fas fa-car"></i>
-                                    </div>
-                                </div>
-                                <div class="car-details">
-                                    <span class="car-name">{{ reservation.car?.brand || 'N/A' }} {{ reservation.car?.model || '' }}</span>
-                                    <span class="car-category">{{ reservation.car?.year || 'N/A' }}</span>
-                                </div>
+        <!-- Reservations Grid -->
+        <div *ngIf="!reservationsLoading && getConfirmedReservations().length > 0" class="reservations-grid">
+            <div *ngFor="let reservation of getConfirmedReservations()" class="reservation-card">
+                <div class="card-header">
+                    <div class="car-image-wrapper">
+                        <img 
+                            *ngIf="reservation.car && reservation.car.pictures && reservation.car.pictures.length > 0" 
+                            [src]="reservation.car.pictures[0]" 
+                            [alt]="(reservation.car.brand || '') + ' ' + (reservation.car.model || '')" 
+                            class="car-image"
+                            onerror="this.src='/aboutus/CarFleet.jpg'">
+                        <div *ngIf="!reservation.car || !reservation.car.pictures || reservation.car.pictures.length === 0" class="car-image-placeholder">
+                            <i class="fas fa-car"></i>
+                        </div>
+                    </div>
+                    <div class="status-badge confirmed">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Confirmed</span>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <div class="car-info">
+                        <h3 class="car-name">{{ getBrandName(reservation) }} {{ reservation.car?.model || '' }}</h3>
+                        <p class="car-year">{{ reservation.car?.year || 'N/A' }} • {{ reservation.car?.color || 'N/A' }}</p>
+                    </div>
+                    
+                    <div class="reservation-details">
+                        <button class="detail-item customer-button" (click)="navigateToUserProfile(reservation)">
+                            <div class="detail-icon">
+                                <i class="fas fa-user"></i>
                             </div>
-                        </td>
-                        <td>{{ reservation.customer?.name || 'N/A' }}</td>
-                        <td>{{ formatDate(reservation.start_date) }}</td>
-                        <td>{{ formatDate(reservation.end_date) }}</td>
-                        <td>
-                            <span class="status-badge" [ngClass]="reservation.status">
-                                {{ reservation.status }}
-                            </span>
-                        </td>
-                        <td class="total-cell">{{ formatCurrency(reservation.total_price) }}</td>
-                    </tr>
-                </tbody>
-            </table>
+                            <div class="detail-content">
+                                <span class="detail-label">Customer</span>
+                                <span class="detail-value">{{ reservation.customer?.name || 'N/A' }}</span>
+                            </div>
+                            <i class="fas fa-arrow-right detail-arrow"></i>
+                        </button>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <div class="detail-content">
+                                <span class="detail-label">Pickup</span>
+                                <span class="detail-value">{{ formatDate(reservation.start_date) }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-calendar-check"></i>
+                            </div>
+                            <div class="detail-content">
+                                <span class="detail-label">Return</span>
+                                <span class="detail-value">{{ formatDate(reservation.end_date) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-footer">
+                    <div class="price-section">
+                        <span class="price-label">Total Amount</span>
+                        <span class="price-value">{{ formatCurrency(reservation.total_price) }}</span>
+                    </div>
+                </div>
+            </div>
         </div>
         
-        <div *ngIf="!reservationsLoading && reservations.length === 0" class="empty-reservations">
-            <i class="fas fa-calendar-times"></i>
-            <p>No active reservations</p>
+        <!-- Empty State -->
+        <div *ngIf="!reservationsLoading && getConfirmedReservations().length === 0" class="empty-state">
+            <div class="empty-icon">
+                <i class="fas fa-calendar-times"></i>
+            </div>
+            <h3>No Confirmed Reservations</h3>
+            <p>You don't have any confirmed reservations at the moment.</p>
         </div>
     </div>
 </div>

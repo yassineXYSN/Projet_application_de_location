@@ -88,7 +88,7 @@
                         <!-- Compact Calendar -->
                         <div class="calendar-compact">
                             <div class="calendar-header">
-                                <button class="nav-btn" (click)="prevMonth()">‹</button>
+                                <button class="nav-btn" (click)="prevMonth()" [disabled]="!canGoToPreviousMonth()">‹</button>
                                 <span class="calendar-month">{{ getMonthLabel(calendarYear, calendarMonth) }}</span>
                                 <button class="nav-btn" (click)="nextMonth()">›</button>
                             </div>
@@ -101,7 +101,8 @@
                                         [class.selected-start]="isSelectedStart(dayObj.day)"
                                         [class.selected-end]="isSelectedEnd(dayObj.day)"
                                         [class.in-range]="isInRange(dayObj.day)"
-                                        [disabled]="!dayObj.day || isReserved(dayObj.day)"
+                                        [class.past]="isPastDate(dayObj.day)"
+                                        [disabled]="!dayObj.day || isReserved(dayObj.day) || isPastDate(dayObj.day)"
                                         (click)="selectDay(dayObj.day)">
                                     {{ dayObj.day }}
                                 </button>

@@ -68,17 +68,55 @@ export class BookingComponent implements OnInit {
 	) {}
 
 	ngOnInit(): void {
-		if (isPlatformBrowser(this.platformId)) {
+		const rawId = this.route.snapshot.paramMap.get('id');
+		
+		// Always load from API first to get the actual car data with pictures
+		if (rawId) {
+			this.carsApi.getCarById(rawId).subscribe({
+				next: (car: Car) => {
+					this.car = this.normalizeApiCar(car);
+					this.loadReservedDates(rawId);
+				},
+				error: (err) => {
+					console.error('[Booking] Failed to get car from API:', err);
+					// Fallback to state if API fails
+					if (isPlatformBrowser(this.platformId)) {
+						const stateCar: any = (history && history.state && history.state.carSummary) ? history.state.carSummary : null;
+						if (stateCar) {
+							let imageUrl = '/aboutus/CarFleet.jpg';
+							if (stateCar.image) {
+								if (stateCar.image.startsWith('http')) {
+									imageUrl = stateCar.image;
+								} else {
+									imageUrl = `${this.API_BASE}/${stateCar.image.replace(/^\//, '')}`;
+								}
+							}
+							this.car = {
+								id: 0,
+								brand: stateCar.brand,
+								model: stateCar.model,
+								image: imageUrl,
+								pricePerDay: stateCar.price || 0,
+								isAvailable: true
+							};
+						} else {
+							this.car = undefined;
+						}
+					}
+				}
+			});
+		} else if (isPlatformBrowser(this.platformId)) {
+			// Only use state if no ID in route
 			const stateCar: any = (history && history.state && history.state.carSummary) ? history.state.carSummary : null;
 			if (stateCar) {
 				let imageUrl = '/aboutus/CarFleet.jpg';
-                if (stateCar.image) {
-                    if (stateCar.image.startsWith('http')) {
-                        imageUrl = stateCar.image;
-                    } else {
-                        imageUrl = `${this.API_BASE}/${stateCar.image.replace(/^\//, '')}`;
-                    }
-                }
+				if (stateCar.image) {
+					if (stateCar.image.startsWith('http')) {
+						imageUrl = stateCar.image;
+					} else {
+						imageUrl = `${this.API_BASE}/${stateCar.image.replace(/^\//, '')}`;
+					}
+				}
 				this.car = {
 					id: 0,
 					brand: stateCar.brand,
@@ -87,23 +125,8 @@ export class BookingComponent implements OnInit {
 					pricePerDay: stateCar.price || 0,
 					isAvailable: true
 				};
-				console.log('Car from state:', this.car);
+				console.log('[Booking] Car from state:', this.car);
 			}
-		}
-
-		const rawId = this.route.snapshot.paramMap.get('id');
-		if (rawId) {
-			this.carsApi.getCarById(rawId).subscribe({
-				next: (car: Car) => {
-					this.car = this.normalizeApiCar(car);
-					console.log('Car from API:', this.car);
-					this.loadReservedDates(rawId);
-				},
-				error: (err) => {
-					console.error('Failed to get car from API:', err);
-					this.car = undefined;
-				}
-			});
 		}
 		const now = new Date();
 		this.calendarMonth = now.getMonth();
@@ -125,12 +148,28 @@ export class BookingComponent implements OnInit {
         if (savedState) {
             this.booking = { ...this.booking, ...savedState };
             if (savedState.pickupDateTime) {
-                this.booking.pickupDateTime = new Date(savedState.pickupDateTime);
-                this.pickupTimeStr = `${this.booking.pickupDateTime.getHours().toString().padStart(2,'0')}:${this.booking.pickupDateTime.getMinutes().toString().padStart(2,'0')}`;
+                const restoredPickup = new Date(savedState.pickupDateTime);
+                // Validate restored pickup date is not in the past
+                if (this.isPastDateTime(restoredPickup)) {
+                    this.booking.pickupDateTime = null;
+                    this.toastService.info('Previous pickup date was in the past. Please select a new date.');
+                } else {
+                    this.booking.pickupDateTime = restoredPickup;
+                    this.pickupTimeStr = `${restoredPickup.getHours().toString().padStart(2,'0')}:${restoredPickup.getMinutes().toString().padStart(2,'0')}`;
+                }
             }
             if (savedState.returnDateTime) {
-                this.booking.returnDateTime = new Date(savedState.returnDateTime);
-                this.returnTimeStr = `${this.booking.returnDateTime.getHours().toString().padStart(2,'0')}:${this.booking.returnDateTime.getMinutes().toString().padStart(2,'0')}`;
+                const restoredReturn = new Date(savedState.returnDateTime);
+                // Validate restored return date is not in the past
+                if (this.isPastDateTime(restoredReturn)) {
+                    this.booking.returnDateTime = null;
+                    if (this.booking.pickupDateTime) {
+                        this.toastService.info('Previous return date was in the past. Please select a new date.');
+                    }
+                } else {
+                    this.booking.returnDateTime = restoredReturn;
+                    this.returnTimeStr = `${restoredReturn.getHours().toString().padStart(2,'0')}:${restoredReturn.getMinutes().toString().padStart(2,'0')}`;
+                }
             }
             this.onDatesChange(); // Recalculate price
         }
@@ -151,7 +190,12 @@ export class BookingComponent implements OnInit {
 	isReserved(day: number | null): boolean {
 		if (!day) return false;
 		const date = this.buildDate(this.calendarYear, this.calendarMonth, day, 0, 0);
+		// Only consider active reservations (pending or confirmed), exclude canceled and completed
 		for (const reservation of this.reservedDates()) {
+			// Skip canceled reservations - they don't block dates
+			if (reservation.status === 'canceled' || reservation.status === 'completed') {
+				continue;
+			}
 			const start = new Date(reservation.start_date);
 			const end = new Date(reservation.end_date);
 			if (date >= start && date <= end) {
@@ -161,8 +205,33 @@ export class BookingComponent implements OnInit {
 		return false;
 	}
 
+	/**
+	 * Check if a date is in the past
+	 */
+	isPastDate(day: number | null): boolean {
+		if (!day) return false;
+		const date = this.buildDate(this.calendarYear, this.calendarMonth, day, 0, 0);
+		const today = new Date();
+		today.setHours(0, 0, 0, 0);
+		return date < today;
+	}
+
+	/**
+	 * Check if a datetime is in the past (including time)
+	 */
+	isPastDateTime(dateTime: Date | null): boolean {
+		if (!dateTime) return false;
+		const now = new Date();
+		return dateTime < now;
+	}
+
 	isRangeValid(startDate: Date, endDate: Date): boolean {
+		// Only consider active reservations (pending or confirmed), exclude canceled and completed
 		for (const reservation of this.reservedDates()) {
+			// Skip canceled reservations - they don't block dates
+			if (reservation.status === 'canceled' || reservation.status === 'completed') {
+				continue;
+			}
 			const start = new Date(reservation.start_date);
 			const end = new Date(reservation.end_date);
 			if (startDate < end && endDate > start) {
@@ -189,9 +258,29 @@ export class BookingComponent implements OnInit {
 	}
 
 	private normalizeApiCar(apiCar: Car): NormalizedCar {
-		const imageUrl = apiCar.pictures && apiCar.pictures.length > 0 
-            ? `${this.API_BASE}/${apiCar.pictures[0].replace(/^\//, '')}`
-            : '/aboutus/CarFleet.jpg';
+		// Use the same approach as catalogue component - use first picture directly
+		// Catalogue uses: car.pictures && car.pictures.length > 0 ? car.pictures[0] : "/aboutus/CarFleet.jpg"
+		let imageUrl = '/aboutus/CarFleet.jpg';
+		
+		if (apiCar.pictures && Array.isArray(apiCar.pictures) && apiCar.pictures.length > 0) {
+			const firstPicture = apiCar.pictures[0];
+			
+			if (firstPicture && typeof firstPicture === 'string' && firstPicture.trim().length > 0) {
+				// Try using the picture directly first (like catalogue does)
+				// If it's already a valid URL (http/https) or base64, use it as-is
+				if (firstPicture.startsWith('data:image/') || 
+				    firstPicture.startsWith('http://') || 
+				    firstPicture.startsWith('https://') ||
+				    firstPicture.startsWith('/')) {
+					// Use directly if it's base64, full URL, or starts with /
+					imageUrl = firstPicture;
+				} else {
+					// Relative path without leading /, prepend API base
+					imageUrl = `${this.API_BASE}/${firstPicture}`;
+				}
+			}
+		}
+		
 		return {
 			id: 0,
 			brand: apiCar.brand,
@@ -242,6 +331,26 @@ export class BookingComponent implements OnInit {
 		return new Date(year, month, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
 	}
 
+	/**
+	 * Check if previous month button should be disabled
+	 */
+	canGoToPreviousMonth(): boolean {
+		const now = new Date();
+		const currentMonth = now.getMonth();
+		const currentYear = now.getFullYear();
+		
+		// Calculate what the previous month would be
+		let prevMonth = this.calendarMonth - 1;
+		let prevYear = this.calendarYear;
+		if (prevMonth < 0) {
+			prevMonth = 11;
+			prevYear--;
+		}
+		
+		// Disable if previous month would be in the past
+		return prevYear >= currentYear && (prevYear > currentYear || prevMonth >= currentMonth);
+	}
+
 	getCalendarDays(year: number, month: number): Array<{ day: number | null }>{
 		const firstDay = new Date(year, month, 1);
 		const lastDay = new Date(year, month + 1, 0);
@@ -253,8 +362,25 @@ export class BookingComponent implements OnInit {
 	}
 
 	prevMonth(): void {
-		if (this.calendarMonth === 0) { this.calendarMonth = 11; this.calendarYear--; }
-		else { this.calendarMonth--; }
+		const now = new Date();
+		const currentMonth = now.getMonth();
+		const currentYear = now.getFullYear();
+		
+		// Calculate what the previous month would be
+		let prevMonth = this.calendarMonth - 1;
+		let prevYear = this.calendarYear;
+		if (prevMonth < 0) {
+			prevMonth = 11;
+			prevYear--;
+		}
+		
+		// Don't allow navigation to past months (but allow current month)
+		if (prevYear < currentYear || (prevYear === currentYear && prevMonth < currentMonth)) {
+			return;
+		}
+		
+		this.calendarMonth = prevMonth;
+		this.calendarYear = prevYear;
 	}
 	nextMonth(): void {
 		if (this.calendarMonth === 11) { this.calendarMonth = 0; this.calendarYear++; }
@@ -262,10 +388,20 @@ export class BookingComponent implements OnInit {
 	}
 
 	selectDay(day: number | null): void {
-		if (!day || this.isReserved(day)) return;
+		if (!day || this.isReserved(day) || this.isPastDate(day)) {
+			if (day && this.isPastDate(day)) {
+				this.toastService.error('Cannot select past dates. Please choose a future date.');
+			}
+			return;
+		}
 		const clickedDate = this.buildDate(this.calendarYear, this.calendarMonth, day, 0, 0);
 		if (!this.booking.pickupDateTime || (this.booking.pickupDateTime && this.booking.returnDateTime)) {
-			this.booking.pickupDateTime = this.buildDate(this.calendarYear, this.calendarMonth, day, this.pickupHour, this.pickupMinute);
+			const pickupDateTime = this.buildDate(this.calendarYear, this.calendarMonth, day, this.pickupHour, this.pickupMinute);
+			if (this.isPastDateTime(pickupDateTime)) {
+				this.toastService.error('Pickup date and time cannot be in the past. Please select a future date and time.');
+				return;
+			}
+			this.booking.pickupDateTime = pickupDateTime;
 			this.booking.returnDateTime = null;
 		} else {
 			const start = this.buildDate(
@@ -276,7 +412,12 @@ export class BookingComponent implements OnInit {
 				0
 			);
 			if (clickedDate.getTime() < start.getTime()) {
-				this.booking.pickupDateTime = this.buildDate(this.calendarYear, this.calendarMonth, day, this.pickupHour, this.pickupMinute);
+				const pickupDateTime = this.buildDate(this.calendarYear, this.calendarMonth, day, this.pickupHour, this.pickupMinute);
+				if (this.isPastDateTime(pickupDateTime)) {
+					this.toastService.error('Pickup date and time cannot be in the past. Please select a future date and time.');
+					return;
+				}
+				this.booking.pickupDateTime = pickupDateTime;
 				this.booking.returnDateTime = null;
 			} else {
 				const returnDate = this.buildDate(this.calendarYear, this.calendarMonth, day, this.returnHour, this.returnMinute);
@@ -295,13 +436,32 @@ export class BookingComponent implements OnInit {
 		const parsed = this.parseTimeString(this.pickupTimeStr);
 		if (parsed) { this.pickupHour = parsed.hour; this.pickupMinute = parsed.minute; }
 		if (this.booking.pickupDateTime) {
-			this.booking.pickupDateTime = this.buildDate(
+			const newPickupDateTime = this.buildDate(
 				this.booking.pickupDateTime.getFullYear(),
 				this.booking.pickupDateTime.getMonth(),
 				this.booking.pickupDateTime.getDate(),
 				this.pickupHour,
 				this.pickupMinute
 			);
+			if (this.isPastDateTime(newPickupDateTime)) {
+				this.toastService.error('Pickup time cannot be in the past. Please select a future time.');
+				// Reset to current time rounded to next 15 minutes
+				const now = this.roundToNext15(new Date());
+				this.pickupHour = now.hour;
+				this.pickupMinute = now.minute;
+				this.pickupTimeStr = `${now.hour.toString().padStart(2,'0')}:${now.minute.toString().padStart(2,'0')}`;
+				// Set pickup to today with the rounded time
+				const today = new Date();
+				this.booking.pickupDateTime = this.buildDate(
+					today.getFullYear(),
+					today.getMonth(),
+					today.getDate(),
+					now.hour,
+					now.minute
+				);
+			} else {
+				this.booking.pickupDateTime = newPickupDateTime;
+			}
 			this.onDatesChange();
 		}
 	}
@@ -390,6 +550,15 @@ export class BookingComponent implements OnInit {
 		if (!this.car) return;
 		if (!this.booking.fullName || !this.booking.email || !this.booking.phone || !this.booking.pickupDateTime || !this.booking.returnDateTime || !this.booking.pickupLocation || !this.booking.dropoffLocation) {
 			this.toastService.error('Please fill in all fields.');
+			return;
+		}
+		// Validate dates are not in the past
+		if (this.isPastDateTime(this.booking.pickupDateTime)) {
+			this.toastService.error('Pickup date and time cannot be in the past. Please select a future date and time.');
+			return;
+		}
+		if (this.isPastDateTime(this.booking.returnDateTime)) {
+			this.toastService.error('Return date and time cannot be in the past. Please select a future date and time.');
 			return;
 		}
 		if (this.totalDays <= 0) {

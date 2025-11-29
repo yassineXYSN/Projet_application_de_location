@@ -187,9 +187,9 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
         
         logger.info(f"[DEBUG] Current date: {today_start}")
 
-        # Show pending and confirmed reservations (regardless of date)
+        # Show pending, confirmed, and canceled reservations (regardless of date)
         match_query: dict = {
-            "status": {"$in": ["pending", "confirmed"]}
+            "status": {"$in": ["pending", "confirmed", "canceled"]}
         }
         
         if user_role == "seller":
@@ -201,7 +201,7 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
             # Match car_id as either ObjectId or string
             match_query = {
                 "$and": [
-                    {"status": {"$in": ["pending", "confirmed"]}},
+                    {"status": {"$in": ["pending", "confirmed", "canceled"]}},
                     {
                         "$or": [
                             {"car_id": {"$in": seller_car_ids}},  # Match ObjectId
@@ -250,6 +250,21 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
             {"$unwind": "$car"},
             {
                 "$addFields": {
+                    # Convert brand_id to ObjectId for lookup
+                    "brand_id_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$car.brand"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$car.brand",
+                                    "to": "objectId",
+                                    "onError": None,
+                                    "onNull": None
+                                }
+                            },
+                            "else": "$car.brand"
+                        }
+                    },
                     # Also handle user_id conversion if needed
                     "user_id_obj": {
                         "$cond": {
@@ -269,6 +284,15 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
             },
             {
                 "$lookup": {
+                    "from": "brands",
+                    "localField": "brand_id_obj",
+                    "foreignField": "_id",
+                    "as": "brand"
+                }
+            },
+            {"$unwind": {"path": "$brand", "preserveNullAndEmptyArrays": True}},
+            {
+                "$lookup": {
                     "from": "users",
                     "localField": "user_id_obj",
                     "foreignField": "_id",
@@ -283,7 +307,7 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
                     "car_id": 1,
                     "car": {
                         "_id": "$car._id",
-                        "brand": "$car.brand",
+                        "brand": {"$ifNull": ["$brand.name", "$car.brand"]},
                         "model": "$car.model",
                         "year": "$car.year",
                         "color": "$car.color", 
@@ -557,7 +581,7 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
         reservations = list(reservations_col.aggregate(pipeline))
         
         return [_serialize_doc(res) for res in reservations]
-
+    
     except HTTPException:
         raise
     except Exception as e:

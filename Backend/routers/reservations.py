@@ -1,12 +1,13 @@
 import os
 from datetime import date, datetime
 from typing import Optional
-from fastapi import HTTPException, APIRouter, Depends, status
+from fastapi import HTTPException, APIRouter, Depends, status, Body
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt, JWTError
 from database.connection import connect_to_db
 from database.models import ReservationStatus
 from bson import ObjectId
+from pydantic import BaseModel
 
 client = connect_to_db()
 db = client[os.getenv("MONGO_DB", "carrent")]
@@ -84,26 +85,181 @@ def get_current_user_role(user_id: str) -> Optional[str]:
         return None
 
 
+class StatusUpdateRequest(BaseModel):
+    status: str
+
 @router.patch("/{reservation_id}")
-def update_reservation_status(reservation_id: str, payload: dict, user_id: str = Depends(get_current_user_id)):
+def update_reservation_status(
+    reservation_id: str, 
+    payload: StatusUpdateRequest = Body(...), 
+    user_id: str = Depends(get_current_user_id)
+):
     """Update the status of a reservation."""
     try:
-        status = payload.get("status")
-        if not status:
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"[DEBUG] update_reservation_status called - reservation_id: {reservation_id}, user_id: {user_id}, status: {payload.status}")
+        
+        new_status = payload.status
+        if not new_status:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Missing status")
 
-        reservation = reservations_col.find_one({"_id": ObjectId(reservation_id)})
+        # Validate reservation_id
+        try:
+            reservation_obj_id = ObjectId(reservation_id)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid reservation ID")
+
+        # Find reservation
+        reservation = reservations_col.find_one({"_id": reservation_obj_id})
         if not reservation:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
 
-        car = cars_col.find_one({"_id": reservation["car_id"]})
-        if not car or str(car["seller_id"]) != user_id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not authorized to update this reservation")
+        logger.info(f"[DEBUG] Found reservation - car_id: {reservation.get('car_id')}, user_id: {reservation.get('user_id')}")
 
-        reservations_col.update_one({"_id": ObjectId(reservation_id)}, {"$set": {"status": status}})
-        return {"message": "Reservation status updated successfully"}
+        # Handle car_id - it might be stored as string or ObjectId
+        car_id = reservation.get("car_id")
+        if not car_id:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Reservation has no car_id")
+
+        # Convert car_id to ObjectId if it's a string
+        try:
+            if isinstance(car_id, str):
+                car_obj_id = ObjectId(car_id)
+            else:
+                car_obj_id = car_id
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Invalid car_id in reservation")
+
+        # Find car
+        car = cars_col.find_one({"_id": car_obj_id})
+        if not car:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Car not found for this reservation")
+
+        # Check authorization - user must be the seller of the car or an admin
+        user_role = get_current_user_role(user_id)
+        seller_id = car.get("seller_id")
+        
+        # Convert seller_id to string for comparison
+        seller_id_str = str(seller_id) if seller_id else None
+        
+        logger.info(f"[DEBUG] Authorization check - user_role: {user_role}, seller_id: {seller_id_str}, user_id: {user_id}")
+        
+        if user_role != "admin" and seller_id_str != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, 
+                detail="You are not authorized to update this reservation. Only the car owner or an admin can update reservations."
+            )
+
+        # Update reservation status
+        from datetime import datetime
+        update_result = reservations_col.update_one(
+            {"_id": reservation_obj_id}, 
+            {"$set": {"status": new_status, "updated_at": datetime.utcnow()}}
+        )
+        
+        if update_result.matched_count == 0:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
+        
+        logger.info(f"[DEBUG] Reservation status updated successfully")
+        return {"message": "Reservation status updated successfully", "status": new_status}
+        
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        import logging
+        import traceback
+        logger = logging.getLogger(__name__)
+        logger.error(f"[DEBUG] Exception in update_reservation_status: {str(e)}")
+        traceback.print_exc()
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"An error occurred while updating reservation status: {str(e)}")
+
+
+@router.delete("/{reservation_id}")
+def delete_reservation(
+    reservation_id: str,
+    user_id: str = Depends(get_current_user_id)
+):
+    """Delete a reservation. Only canceled reservations can be deleted."""
+    try:
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"[DEBUG] delete_reservation called - reservation_id: {reservation_id}, user_id: {user_id}")
+        
+        # Validate reservation_id
+        try:
+            reservation_obj_id = ObjectId(reservation_id)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid reservation ID")
+
+        # Find reservation
+        reservation = reservations_col.find_one({"_id": reservation_obj_id})
+        if not reservation:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
+
+        logger.info(f"[DEBUG] Found reservation - status: {reservation.get('status')}, car_id: {reservation.get('car_id')}")
+
+        # Only allow deleting canceled reservations
+        if reservation.get("status") != "canceled":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only canceled reservations can be deleted"
+            )
+
+        # Handle car_id - it might be stored as string or ObjectId
+        car_id = reservation.get("car_id")
+        if not car_id:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Reservation has no car_id")
+
+        # Convert car_id to ObjectId if it's a string
+        try:
+            if isinstance(car_id, str):
+                car_obj_id = ObjectId(car_id)
+            else:
+                car_obj_id = car_id
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Invalid car_id in reservation")
+
+        # Find car
+        car = cars_col.find_one({"_id": car_obj_id})
+        if not car:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Car not found for this reservation")
+
+        # Check authorization - user must be the seller of the car or an admin
+        user_role = get_current_user_role(user_id)
+        seller_id = car.get("seller_id")
+        
+        # Convert seller_id to string for comparison
+        seller_id_str = str(seller_id) if seller_id else None
+        
+        logger.info(f"[DEBUG] Authorization check - user_role: {user_role}, seller_id: {seller_id_str}, user_id: {user_id}")
+        
+        if user_role != "admin" and seller_id_str != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, 
+                detail="You are not authorized to delete this reservation. Only the car owner or an admin can delete reservations."
+            )
+
+        # Delete reservation
+        delete_result = reservations_col.delete_one({"_id": reservation_obj_id})
+        
+        if delete_result.deleted_count == 0:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
+        
+        logger.info(f"[DEBUG] Reservation deleted successfully")
+        return {"message": "Reservation deleted successfully"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        import logging
+        import traceback
+        logger = logging.getLogger(__name__)
+        logger.error(f"[DEBUG] Exception in delete_reservation: {str(e)}")
+        traceback.print_exc()
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"An error occurred while deleting reservation: {str(e)}")
 
 
 @router.get("/seller")

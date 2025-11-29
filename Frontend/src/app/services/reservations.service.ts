@@ -87,6 +87,23 @@ export class ReservationsService {
 
     return this.http.patch(`${this.API_BASE}/reservations/${reservationId}`, { status }, { headers });
   }
+
+  deleteReservation(reservationId: string): Observable<any> {
+    let token: string | null = null;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        token = localStorage.getItem('auth_token');
+      }
+    } catch {
+      token = null;
+    }
+
+    const headers: HttpHeaders | undefined = token
+      ? new HttpHeaders({ Authorization: `Bearer ${token}` })
+      : undefined;
+
+    return this.http.delete(`${this.API_BASE}/reservations/${reservationId}`, { headers });
+  }
 }
 
 
