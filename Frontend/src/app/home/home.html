@@ -1,226 +1,199 @@
 <main class="home">
-  <!-- Adding scanning line effect -->
-  <div class="scan-line"></div>
+    <!-- Adding scanning line effect -->
+    <div class="scan-line"></div>
 
-  <!-- Best Cars Section -->
-  <section class="best-cars-section">
-    <div class="container">
-      <div class="best-cars-wrapper">
-        <!-- Best Cars Grid -->
-        <div class="best-cars-container">
-          <h2>Best Cars</h2>
-          <div class="cars-grid">
-            <div class="car-card" [routerLink]="['/car-detail', 1]">
-              <div class="car-image">
-                <img src="/aboutus/CarFleet.jpg" alt="Premium Sedan" loading="lazy">
-              </div>
-              <div class="car-info">
-                <h3>Premium Sedan</h3>
-                <p class="price">From 150 TND/day</p>
-              </div>
+    <!-- Best Cars Section -->
+    <section class="best-cars-section">
+        <div class="container">
+            <div class="best-cars-wrapper">
+                <!-- Best Cars Grid -->
+                <div class="best-cars-container">
+                    <h2>Best Cars</h2>
+                    <div *ngIf="loading()" class="cars-grid">
+                        <div class="car-card" *ngFor="let i of [1,2,3,4]">
+                            <div class="car-image">
+                                <div class="loading-placeholder"></div>
+                            </div>
+                            <div class="car-info">
+                                <h3>Loading...</h3>
+                                <p class="price">—</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div *ngIf="!loading()" class="cars-grid">
+                        <div class="car-card" *ngFor="let car of bestCars()" [routerLink]="['/car-detail', car._id]">
+                            <div class="car-image">
+                                <img *ngIf="car.pictures && car.pictures.length > 0" [src]="car.pictures[0]"
+                                    [alt]="car.brand + ' ' + car.model" onerror="this.src='/aboutus/CarFleet.jpg'"
+                                    loading="lazy">
+                                <img *ngIf="!car.pictures || car.pictures.length === 0" src="/aboutus/CarFleet.jpg"
+                                    [alt]="car.brand + ' ' + car.model" loading="lazy">
+                            </div>
+                            <div class="car-info">
+                                <h3>{{ car.brand }} {{ car.model }}</h3>
+                                <p class="category">{{ car.category }}</p>
+                                <p class="price">From {{ car.price_per_day }} TND/day</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Reservation Section -->
+                <div class="quick-reservation">
+                    <h2>Quick Reservation</h2>
+                    <form class="reservation-form" (submit)="quickReserve(); $event.preventDefault()">
+                        <div class="form-group">
+                            <label for="pickup-date">Pickup Date</label>
+                            <input type="date" id="pickup-date" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="return-date">Return Date</label>
+                            <input type="date" id="return-date" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="car-type">Car Type</label>
+                            <select id="car-type" required>
+                                <option value="">Select a car type</option>
+                                <option value="economy">Economy</option>
+                                <option value="comfort">Comfort</option>
+                                <option value="premium">Premium</option>
+                                <option value="luxury">Luxury</option>
+                                <option value="4x4">4x4</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="pickup-location">Pickup Location</label>
+                            <select id="pickup-location" required>
+                                <option value="">Select location</option>
+                                <option value="tunis">Tunis Airport</option>
+                                <option value="sousse">Sousse Airport</option>
+                                <option value="sfax">Sfax Airport</option>
+                                <option value="djerba">Djerba Airport</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn-reserve">Reserve Now</button>
+                    </form>
+                </div>
             </div>
+        </div>
+    </section>
 
-            <div class="car-card" [routerLink]="['/car-detail', 2]">
-              <div class="car-image">
-                <img src="/aboutus/CarFleet.jpg" alt="Family SUV" loading="lazy">
-              </div>
-              <div class="car-info">
-                <h3>Family SUV</h3>
-                <p class="price">From 180 TND/day</p>
-              </div>
+    <!-- About Us Section -->
+    <section class="about-us-section">
+        <div class="container">
+            <div class="about-content">
+                <h2>About Tunisia CarRent</h2>
+                <p>
+                    Since 2015, Tunisia CarRent has been your trusted partner for premium car rental services across
+                    Tunisia.
+                    With over 300 vehicles and 24/7 customer support, we're committed to making your journey comfortable
+                    and
+                    hassle-free.
+                </p>
+                <a href="/about" class="btn-learn-more">Learn More About Us</a>
             </div>
+        </div>
+    </section>
 
-            <div class="car-card" [routerLink]="['/car-detail', 3]">
-              <div class="car-image">
-                <img src="/aboutus/CarFleet.jpg" alt="Economy Car" loading="lazy">
-              </div>
-              <div class="car-info">
-                <h3>Economy Car</h3>
-                <p class="price">From 80 TND/day</p>
-              </div>
+    <!-- Offers of Month Section -->
+    <section class="offers-section">
+        <div class="container">
+            <h2>Offers of the Month</h2>
+            <div *ngIf="loading()" class="offers-scroll">
+                <div class="offer-card" *ngFor="let i of [1,2,3,4]">
+                    <div class="loading-placeholder" style="height: 200px;"></div>
+                    <div class="offer-info">
+                        <h3>Loading...</h3>
+                        <p class="discount-price">—</p>
+                    </div>
+                </div>
             </div>
-
-            <div class="car-card" [routerLink]="['/car-detail', 4]">
-              <div class="car-image">
-                <img src="/aboutus/CarFleet.jpg" alt="Luxury Sports" loading="lazy">
-              </div>
-              <div class="car-info">
-                <h3>Luxury Sports</h3>
-                <p class="price">From 250 TND/day</p>
-              </div>
+            <div *ngIf="!loading()" class="offers-scroll">
+                <div class="offer-card" *ngFor="let car of monthlyOffers()" [routerLink]="['/car-detail', car._id]">
+                    <div class="offer-badge">Best Deal</div>
+                    <img *ngIf="car.pictures && car.pictures.length > 0" [src]="car.pictures[0]"
+                        [alt]="car.brand + ' ' + car.model" onerror="this.src='/aboutus/CarFleet.jpg'" loading="lazy">
+                    <img *ngIf="!car.pictures || car.pictures.length === 0" src="/aboutus/CarFleet.jpg"
+                        [alt]="car.brand + ' ' + car.model" loading="lazy">
+                    <div class="offer-info">
+                        <h3>{{ car.brand }} {{ car.model }}</h3>
+                        <p class="category-tag">{{ car.category }}</p>
+                        <p class="discount-price">{{ car.price_per_day | number:'1.0-0' }} TND/day</p>
+                        <button class="btn-book">Book Now</button>
+                    </div>
+                </div>
             </div>
-          </div>
         </div>
+    </section>
 
-        <!-- Quick Reservation Section -->
-        <div class="quick-reservation">
-          <h2>Quick Reservation</h2>
-          <form class="reservation-form" (submit)="quickReserve(); $event.preventDefault()">
-            <div class="form-group">
-              <label for="pickup-date">Pickup Date</label>
-              <input type="date" id="pickup-date" required>
+    <!-- Reviews Slider Section -->
+    <section class="reviews-section">
+        <div class="container">
+            <h2>What Our Customers Say</h2>
+            <div class="reviews-slider">
+                <div class="review-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="review-text">
+                        "Excellent service! The car was clean and well-maintained. The staff was very helpful and
+                        professional.
+                        I'll definitely rent from Tunisia CarRent again!"
+                    </p>
+                    <p class="reviewer-name">- Ahmed Ben Ali</p>
+                    <p class="reviewer-location">Tunis</p>
+                </div>
+
+                <div class="review-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="review-text">
+                        "Best car rental experience in Tunisia. Quick booking process, competitive prices, and amazing
+                        customer
+                        support.
+                        Highly recommended!"
+                    </p>
+                    <p class="reviewer-name">- Fatima Khouja</p>
+                    <p class="reviewer-location">Sousse</p>
+                </div>
+
+                <div class="review-card">
+                    <div class="stars">★★★★☆</div>
+                    <p class="review-text">
+                        "Great selection of vehicles and very reasonable prices. The pickup and drop-off process was
+                        smooth and
+                        efficient.
+                        Will use again for my next trip."
+                    </p>
+                    <p class="reviewer-name">- Mohamed Saidi</p>
+                    <p class="reviewer-location">Sfax</p>
+                </div>
+
+                <div class="review-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="review-text">
+                        "Outstanding service from start to finish. The team went above and beyond to ensure my comfort.
+                        This is my go-to car rental company in Tunisia!"
+                    </p>
+                    <p class="reviewer-name">- Leila Mansouri</p>
+                    <p class="reviewer-location">Djerba</p>
+                </div>
+
+                <div class="review-card">
+                    <div class="stars">★★★★★</div>
+                    <p class="review-text">
+                        "Fantastic experience! The car was exactly as described, and the prices are very competitive.
+                        Customer service is top-notch. Highly satisfied!"
+                    </p>
+                    <p class="reviewer-name">- Hassan Bouaziz</p>
+                    <p class="reviewer-location">Kairouan</p>
+                </div>
             </div>
-
-            <div class="form-group">
-              <label for="return-date">Return Date</label>
-              <input type="date" id="return-date" required>
+            <div class="slider-controls">
+                <button class="slider-btn prev" (click)="scrollReviews(-1)">❮</button>
+                <button class="slider-btn next" (click)="scrollReviews(1)">❯</button>
             </div>
-
-            <div class="form-group">
-              <label for="car-type">Car Type</label>
-              <select id="car-type" required>
-                <option value="">Select a car type</option>
-                <option value="economy">Economy</option>
-                <option value="comfort">Comfort</option>
-                <option value="premium">Premium</option>
-                <option value="luxury">Luxury</option>
-                <option value="4x4">4x4</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="pickup-location">Pickup Location</label>
-              <select id="pickup-location" required>
-                <option value="">Select location</option>
-                <option value="tunis">Tunis Airport</option>
-                <option value="sousse">Sousse Airport</option>
-                <option value="sfax">Sfax Airport</option>
-                <option value="djerba">Djerba Airport</option>
-              </select>
-            </div>
-
-            <button type="submit" class="btn-reserve">Reserve Now</button>
-          </form>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- About Us Section -->
-  <section class="about-us-section">
-    <div class="container">
-      <div class="about-content">
-        <h2>About Tunisia CarRent</h2>
-        <p>
-          Since 2015, Tunisia CarRent has been your trusted partner for premium car rental services across Tunisia. 
-          With over 300 vehicles and 24/7 customer support, we're committed to making your journey comfortable and hassle-free.
-        </p>
-        <a href="/about" class="btn-learn-more">Learn More About Us</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Offers of Month Section -->
-  <section class="offers-section">
-    <div class="container">
-      <h2>Offers of the Month</h2>
-      <div class="offers-scroll">
-        <div class="offer-card" [routerLink]="['/car-detail', 1]">
-          <div class="offer-badge">-20%</div>
-          <img src="/aboutus/CarFleet.jpg" alt="Sedan Offer" loading="lazy">
-          <div class="offer-info">
-            <h3>Sedan Special</h3>
-            <p class="original-price">120 TND/day</p>
-            <p class="discount-price">96 TND/day</p>
-            <button class="btn-book">Book Now</button>
-          </div>
-        </div>
-
-        <div class="offer-card" [routerLink]="['/car-detail', 2]">
-          <div class="offer-badge">-15%</div>
-          <img src="/aboutus/CarFleet.jpg" alt="SUV Offer" loading="lazy">
-          <div class="offer-info">
-            <h3>SUV Weekend Deal</h3>
-            <p class="original-price">200 TND/day</p>
-            <p class="discount-price">170 TND/day</p>
-            <button class="btn-book">Book Now</button>
-          </div>
-        </div>
-
-        <div class="offer-card" [routerLink]="['/car-detail', 3]">
-          <div class="offer-badge">-25%</div>
-          <img src="/aboutus/CarFleet.jpg" alt="Economy Offer" loading="lazy">
-          <div class="offer-info">
-            <h3>Economy Long-Term</h3>
-            <p class="original-price">80 TND/day</p>
-            <p class="discount-price">60 TND/day</p>
-            <button class="btn-book">Book Now</button>
-          </div>
-        </div>
-
-        <div class="offer-card" [routerLink]="['/car-detail', 4]">
-          <div class="offer-badge">-10%</div>
-          <img src="/aboutus/CarFleet.jpg" alt="Luxury Offer" loading="lazy">
-          <div class="offer-info">
-            <h3>Luxury Experience</h3>
-            <p class="original-price">300 TND/day</p>
-            <p class="discount-price">270 TND/day</p>
-            <button class="btn-book">Book Now</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Reviews Slider Section -->
-  <section class="reviews-section">
-    <div class="container">
-      <h2>What Our Customers Say</h2>
-      <div class="reviews-slider">
-        <div class="review-card">
-          <div class="stars">★★★★★</div>
-          <p class="review-text">
-            "Excellent service! The car was clean and well-maintained. The staff was very helpful and professional. 
-            I'll definitely rent from Tunisia CarRent again!"
-          </p>
-          <p class="reviewer-name">- Ahmed Ben Ali</p>
-          <p class="reviewer-location">Tunis</p>
-        </div>
-
-        <div class="review-card">
-          <div class="stars">★★★★★</div>
-          <p class="review-text">
-            "Best car rental experience in Tunisia. Quick booking process, competitive prices, and amazing customer support. 
-            Highly recommended!"
-          </p>
-          <p class="reviewer-name">- Fatima Khouja</p>
-          <p class="reviewer-location">Sousse</p>
-        </div>
-
-        <div class="review-card">
-          <div class="stars">★★★★☆</div>
-          <p class="review-text">
-            "Great selection of vehicles and very reasonable prices. The pickup and drop-off process was smooth and efficient. 
-            Will use again for my next trip."
-          </p>
-          <p class="reviewer-name">- Mohamed Saidi</p>
-          <p class="reviewer-location">Sfax</p>
-        </div>
-
-        <div class="review-card">
-          <div class="stars">★★★★★</div>
-          <p class="review-text">
-            "Outstanding service from start to finish. The team went above and beyond to ensure my comfort. 
-            This is my go-to car rental company in Tunisia!"
-          </p>
-          <p class="reviewer-name">- Leila Mansouri</p>
-          <p class="reviewer-location">Djerba</p>
-        </div>
-
-        <div class="review-card">
-          <div class="stars">★★★★★</div>
-          <p class="review-text">
-            "Fantastic experience! The car was exactly as described, and the prices are very competitive. 
-            Customer service is top-notch. Highly satisfied!"
-          </p>
-          <p class="reviewer-name">- Hassan Bouaziz</p>
-          <p class="reviewer-location">Kairouan</p>
-        </div>
-      </div>
-      <div class="slider-controls">
-        <button class="slider-btn prev" (click)="scrollReviews(-1)">❮</button>
-        <button class="slider-btn next" (click)="scrollReviews(1)">❯</button>
-      </div>
-    </div>
-  </section>
+    </section>
 </main>

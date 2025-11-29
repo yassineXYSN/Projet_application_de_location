@@ -1,8 +1,11 @@
-import { Component } from "@angular/core"
+import { Component, OnInit, signal, computed } from "@angular/core"
 import { Router, RouterLink } from "@angular/router"
 import { AuthService } from "../services/auth.service"
+import { CarsService, Car } from "../services/cars.service"
+import { DashboardService } from "../services/dashboard.service"
 import { CommonModule } from "@angular/common"
 import { FormsModule } from "@angular/forms"
+import { catchError, of } from "rxjs"
 
 @Component({
   selector: "app-home",
@@ -11,19 +14,51 @@ import { FormsModule } from "@angular/forms"
   templateUrl: "./home.html",
   styleUrl: "./home.css",
 })
-export class Home {
-  bestCars = [
-    { id: 1, image: "/aboutus/CarFleet.jpg", label: "Toyota Corolla" },
-    { id: 2, image: "/aboutus/CarFleet.jpg", label: "Honda CR-V" },
-    { id: 4, image: "/aboutus/CarFleet.jpg", label: "BMW 3 Series" }
-  ]
+export class Home implements OnInit {
+  // Data signals
+  readonly cars = signal<Car[]>([])
+  readonly categories = signal<{ _id: string; name: string }[]>([])
+  readonly loading = signal(true)
 
-  monthlyOffers = [
-    { id: 9, image: "/aboutus/CarFleet.jpg", title: "Audi A4", discount: "-10%" },
-    { id: 6, image: "/aboutus/CarFleet.jpg", title: "Toyota RAV4", discount: "-12%" },
-    { id: 10, image: "/aboutus/CarFleet.jpg", title: "Jeep Wrangler", discount: "-8%" },
-    { id: 5, image: "/aboutus/CarFleet.jpg", title: "Mercedes C-Class", discount: "-15%" }
-  ]
+  // Computed: Best cars (cheapest car from each category, max 4)
+  readonly bestCars = computed(() => {
+    const allCars = this.cars()
+    const allCategories = this.categories()
+
+    if (allCars.length === 0 || allCategories.length === 0) {
+      return []
+    }
+
+    // Group cars by category and find cheapest in each
+    const categoryMap = new Map<string, Car>()
+
+    allCars.forEach(car => {
+      if (!car.is_available) return // Only show available cars
+
+      const categoryId = car.category_id || car.category
+      if (!categoryId) return
+
+      const existing = categoryMap.get(categoryId)
+      if (!existing || car.price_per_day < existing.price_per_day) {
+        categoryMap.set(categoryId, car)
+      }
+    })
+
+    // Return up to 4 cheapest cars from different categories
+    return Array.from(categoryMap.values())
+      .sort((a, b) => a.price_per_day - b.price_per_day)
+      .slice(0, 4)
+  })
+
+  // Computed: Monthly offers (4 cheapest available cars overall)
+  readonly monthlyOffers = computed(() => {
+    const allCars = this.cars()
+
+    return allCars
+      .filter(car => car.is_available)
+      .sort((a, b) => a.price_per_day - b.price_per_day)
+      .slice(0, 4)
+  })
 
   reviews = [
     { name: "Amine", text: "Great service and clean cars!", rating: 5 },
@@ -36,9 +71,47 @@ export class Home {
   pickupDate = ""
   returnDate = ""
 
-  constructor(private router: Router, private auth: AuthService) {}
+  constructor(
+    private router: Router,
+    private auth: AuthService,
+    private carsService: CarsService,
+    private dashboardService: DashboardService
+  ) { }
 
-  goToCar(id: number): void {
+  ngOnInit(): void {
+    this.loadData()
+  }
+
+  loadData(): void {
+    this.loading.set(true)
+
+    // Load all available cars
+    this.carsService.getAllCars(undefined, undefined, true).pipe(
+      catchError((error) => {
+        console.error('[Home] Error loading cars:', error)
+        return of([])
+      })
+    ).subscribe({
+      next: (cars) => {
+        this.cars.set(cars)
+      }
+    })
+
+    // Load categories
+    this.dashboardService.getCategories().pipe(
+      catchError((error) => {
+        console.error('[Home] Error loading categories:', error)
+        return of([])
+      })
+    ).subscribe({
+      next: (categories) => {
+        this.categories.set(categories)
+        this.loading.set(false)
+      }
+    })
+  }
+
+  goToCar(id: string): void {
     this.router.navigate(["/car-detail", id])
   }
 
