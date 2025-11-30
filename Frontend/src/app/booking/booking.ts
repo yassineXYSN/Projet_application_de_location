@@ -70,12 +70,48 @@ export class BookingComponent implements OnInit {
 	ngOnInit(): void {
 		const rawId = this.route.snapshot.paramMap.get('id');
 		
+		// Check for query params first (from quick-booking) - store them for later use
+		const params = this.route.snapshot.queryParams;
+		const pickupDateStr = params['pickupDate'];
+		const returnDateStr = params['returnDate'];
+		let hasQueryParams = false;
+		let queryPickupDate: Date | null = null;
+		let queryReturnDate: Date | null = null;
+		
+		if (pickupDateStr && returnDateStr) {
+			const pickupDate = new Date(pickupDateStr);
+			const returnDate = new Date(returnDateStr);
+			
+			// Validate dates are not in the past
+			if (!this.isPastDateTime(pickupDate) && !this.isPastDateTime(returnDate) && returnDate > pickupDate) {
+				hasQueryParams = true;
+				queryPickupDate = pickupDate;
+				queryReturnDate = returnDate;
+			}
+		}
+		
 		// Always load from API first to get the actual car data with pictures
 		if (rawId) {
 			this.carsApi.getCarById(rawId).subscribe({
 				next: (car: Car) => {
 					this.car = this.normalizeApiCar(car);
 					this.loadReservedDates(rawId);
+					
+					// If we have query params, set dates and calculate price now that car is loaded
+					if (hasQueryParams && queryPickupDate && queryReturnDate) {
+						this.booking.pickupDateTime = queryPickupDate;
+						this.booking.returnDateTime = queryReturnDate;
+						this.pickupTimeStr = `${queryPickupDate.getHours().toString().padStart(2,'0')}:${queryPickupDate.getMinutes().toString().padStart(2,'0')}`;
+						this.returnTimeStr = `${queryReturnDate.getHours().toString().padStart(2,'0')}:${queryReturnDate.getMinutes().toString().padStart(2,'0')}`;
+						this.pickupHour = queryPickupDate.getHours();
+						this.pickupMinute = queryPickupDate.getMinutes();
+						this.returnHour = queryReturnDate.getHours();
+						this.returnMinute = queryReturnDate.getMinutes();
+						this.onDatesChange(); // Now car is loaded, price will calculate correctly
+					} else if (this.booking.pickupDateTime && this.booking.returnDateTime) {
+						// If we have dates from saved state, recalculate price now that car is loaded
+						this.onDatesChange();
+					}
 				},
 				error: (err) => {
 					console.error('[Booking] Failed to get car from API:', err);
@@ -143,36 +179,41 @@ export class BookingComponent implements OnInit {
 			});
 		}
 
-		// Try to restore state
-        const savedState = this.bookingStateService.loadState();
-        if (savedState) {
-            this.booking = { ...this.booking, ...savedState };
-            if (savedState.pickupDateTime) {
-                const restoredPickup = new Date(savedState.pickupDateTime);
-                // Validate restored pickup date is not in the past
-                if (this.isPastDateTime(restoredPickup)) {
-                    this.booking.pickupDateTime = null;
-                    this.toastService.info('Previous pickup date was in the past. Please select a new date.');
-                } else {
-                    this.booking.pickupDateTime = restoredPickup;
-                    this.pickupTimeStr = `${restoredPickup.getHours().toString().padStart(2,'0')}:${restoredPickup.getMinutes().toString().padStart(2,'0')}`;
-                }
-            }
-            if (savedState.returnDateTime) {
-                const restoredReturn = new Date(savedState.returnDateTime);
-                // Validate restored return date is not in the past
-                if (this.isPastDateTime(restoredReturn)) {
-                    this.booking.returnDateTime = null;
-                    if (this.booking.pickupDateTime) {
-                        this.toastService.info('Previous return date was in the past. Please select a new date.');
-                    }
-                } else {
-                    this.booking.returnDateTime = restoredReturn;
-                    this.returnTimeStr = `${restoredReturn.getHours().toString().padStart(2,'0')}:${restoredReturn.getMinutes().toString().padStart(2,'0')}`;
-                }
-            }
-            this.onDatesChange(); // Recalculate price
-        }
+		// Try to restore state if no query params
+		if (!hasQueryParams) {
+			const savedState = this.bookingStateService.loadState();
+			if (savedState) {
+				this.booking = { ...this.booking, ...savedState };
+				if (savedState.pickupDateTime) {
+					const restoredPickup = new Date(savedState.pickupDateTime);
+					// Validate restored pickup date is not in the past
+					if (this.isPastDateTime(restoredPickup)) {
+						this.booking.pickupDateTime = null;
+						this.toastService.info('Previous pickup date was in the past. Please select a new date.');
+					} else {
+						this.booking.pickupDateTime = restoredPickup;
+						this.pickupTimeStr = `${restoredPickup.getHours().toString().padStart(2,'0')}:${restoredPickup.getMinutes().toString().padStart(2,'0')}`;
+					}
+				}
+				if (savedState.returnDateTime) {
+					const restoredReturn = new Date(savedState.returnDateTime);
+					// Validate restored return date is not in the past
+					if (this.isPastDateTime(restoredReturn)) {
+						this.booking.returnDateTime = null;
+						if (this.booking.pickupDateTime) {
+							this.toastService.info('Previous return date was in the past. Please select a new date.');
+						}
+					} else {
+						this.booking.returnDateTime = restoredReturn;
+						this.returnTimeStr = `${restoredReturn.getHours().toString().padStart(2,'0')}:${restoredReturn.getMinutes().toString().padStart(2,'0')}`;
+					}
+				}
+				// Recalculate price if we have dates and car is already loaded
+				if (this.booking.pickupDateTime && this.booking.returnDateTime && this.car) {
+					this.onDatesChange();
+				}
+			}
+		}
 	}
 
 	onImageError(): void {

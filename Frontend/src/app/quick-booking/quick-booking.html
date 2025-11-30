@@ -1,0 +1,108 @@
+<main class="quick-booking">
+  <div class="container">
+    <!-- Header Section -->
+    <div class="header-section">
+      <button class="back-btn" (click)="goBack()">← Back to Home</button>
+      <h1>Available Cars</h1>
+      <div class="booking-summary" *ngIf="pickupDate() && returnDate()">
+        <div class="summary-item">
+          <span class="label">Pickup:</span>
+          <span class="value">{{ formatDate(pickupDate()) }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="label">Return:</span>
+          <span class="value">{{ formatDate(returnDate()) }}</span>
+        </div>
+        <div class="summary-item" *ngIf="selectedCategoryName()">
+          <span class="label">Category:</span>
+          <span class="value">{{ selectedCategoryName() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div class="loading-container" *ngIf="loading()">
+      <div class="spinner">
+        <div class="spinner-ring"></div>
+        <div class="spinner-ring"></div>
+        <div class="spinner-ring"></div>
+        <div class="spinner-ring"></div>
+      </div>
+      <p>Loading available cars...</p>
+    </div>
+
+    <!-- Cars Grid -->
+    <div class="cars-grid" *ngIf="!loading() && availableCars().length > 0">
+      <div class="car-card" *ngFor="let car of availableCars()">
+        <div class="car-image-wrapper">
+          <img [src]="car.image" [alt]="car.brand + ' ' + car.model" class="car-image" 
+               (error)="$event.target.src='/aboutus/CarFleet.jpg'">
+          <div class="car-badge">{{ car.categoryName }}</div>
+          <div class="car-overlay">
+            <button class="quick-view-btn" (click)="viewCarDetails(car._id)">Quick View</button>
+          </div>
+        </div>
+        
+        <div class="car-body">
+          <div class="car-header">
+            <div>
+              <h3>{{ car.brand }} {{ car.model }}</h3>
+              <p class="car-category-label">{{ car.categoryName | titlecase }}</p>
+            </div>
+            <div class="price-tag">
+              <span class="amount">{{ car.price_per_day }}</span>
+              <span class="period">TND/day</span>
+            </div>
+          </div>
+
+          <!-- Specs Grid -->
+          <div class="car-specs-grid">
+            <div class="spec-item">
+              <span class="spec-icon">👥</span>
+              <div class="spec-content">
+                <span class="spec-label">Seats</span>
+                <span class="spec-value">{{ car.seats }}</span>
+              </div>
+            </div>
+            <div class="spec-item">
+              <span class="spec-icon">⛽</span>
+              <div class="spec-content">
+                <span class="spec-label">Fuel</span>
+                <span class="spec-value">{{ car.fuel_type | titlecase }}</span>
+              </div>
+            </div>
+            <div class="spec-item">
+              <span class="spec-icon">⚙️</span>
+              <div class="spec-content">
+                <span class="spec-label">Trans.</span>
+                <span class="spec-value">{{ car.transmission | titlecase }}</span>
+              </div>
+            </div>
+            <div class="spec-item">
+              <span class="spec-icon">🧳</span>
+              <div class="spec-content">
+                <span class="spec-label">Bags</span>
+                <span class="spec-value">{{ car.bags }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="car-actions">
+            <button class="btn-secondary" (click)="viewCarDetails(car._id)">Details</button>
+            <button class="btn-primary" (click)="bookCar(car._id)">Book Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- No Results State -->
+    <div class="empty-state" *ngIf="!loading() && availableCars().length === 0">
+      <div class="empty-icon">🚗</div>
+      <h3>No available cars found</h3>
+      <p>No cars are available for the selected dates and category. Try adjusting your search criteria.</p>
+      <button class="btn-primary" (click)="goBack()">Modify Search</button>
+    </div>
+  </div>
+</main>
+

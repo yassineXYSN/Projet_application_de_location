@@ -67,9 +67,9 @@ export class Home implements OnInit {
   ]
 
   // Quick reservation model
-  selectedCarId: number = 1
   pickupDate = ""
   returnDate = ""
+  selectedCategory = ""
 
   constructor(
     private router: Router,
@@ -116,13 +116,45 @@ export class Home implements OnInit {
   }
 
   quickReserve(): void {
-    if (!this.selectedCarId) return
-    if (!this.auth.isAuthenticated()) {
-      const returnUrl = '/booking/' + this.selectedCarId
-      this.router.navigate(["/login"], { queryParams: { returnUrl } })
+    // Validate dates
+    if (!this.pickupDate || !this.returnDate) {
+      alert('Please select both pickup and return dates.')
       return
     }
-    this.router.navigate(["/booking", this.selectedCarId])
+
+    const pickup = new Date(this.pickupDate)
+    const returnDate = new Date(this.returnDate)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    // Check if dates are in the past
+    if (pickup < today) {
+      alert('Pickup date cannot be in the past. Please select a future date.')
+      return
+    }
+
+    if (returnDate < today) {
+      alert('Return date cannot be in the past. Please select a future date.')
+      return
+    }
+
+    // Check if return date is after pickup date
+    if (returnDate <= pickup) {
+      alert('Return date must be after pickup date.')
+      return
+    }
+
+    // Navigate to quick-booking with query params
+    const queryParams: any = {
+      pickupDate: this.pickupDate,
+      returnDate: this.returnDate
+    }
+
+    if (this.selectedCategory) {
+      queryParams.category = this.selectedCategory
+    }
+
+    this.router.navigate(['/quick-booking'], { queryParams })
   }
 
   scrollReviews(direction: number) {
@@ -134,5 +166,20 @@ export class Home implements OnInit {
         behavior: "smooth",
       })
     }
+  }
+
+  getMinDate(): string {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    return today.toISOString().split('T')[0]
+  }
+
+  getMinReturnDate(): string {
+    if (this.pickupDate) {
+      const pickup = new Date(this.pickupDate)
+      pickup.setDate(pickup.getDate() + 1)
+      return pickup.toISOString().split('T')[0]
+    }
+    return this.getMinDate()
   }
 }

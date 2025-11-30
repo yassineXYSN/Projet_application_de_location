@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, signal, SimpleChanges, OnChanges, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, Output, signal, SimpleChanges, OnChanges, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DashboardService } from '../../services/dashboard.service';
@@ -22,6 +22,7 @@ export class AddCarModalComponent implements OnChanges, OnInit {
   imagePreviews = signal<string[]>([]);
   isDragOver = false;
   showUploadArea = signal(true);
+  categoryDropdownOpen = signal(false);
   
   // Data loaded from API
   brands = signal<{ _id: string; name: string; country: string }[]>([]);
@@ -43,7 +44,7 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     horsepower: null,
     torque: null,
     fuel_consumption: null,
-    category_id: '',
+    category_ids: [], // Changed to array for multiple categories
     is_available: true,
     pictures: []
   };
@@ -431,15 +432,15 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     }
     
     // Validate required fields
-    if (!this.carForm.brand || !this.carForm.model || !this.carForm.category_id) {
-      this.toastService.error('Please fill in all required fields (Brand, Model, Category).');
+    if (!this.carForm.brand || !this.carForm.model || !this.carForm.category_ids || this.carForm.category_ids.length === 0) {
+      this.toastService.error('Please fill in all required fields (Brand, Model, at least one Category).');
       this.submittingCar.set(false);
       return;
     }
     
-    // Validate category_id is not "undefined" or empty
-    if (!this.carForm.category_id || this.carForm.category_id === 'undefined' || this.carForm.category_id === '') {
-      this.toastService.error('Please select a category.');
+    // Validate category_ids array is not empty
+    if (!Array.isArray(this.carForm.category_ids) || this.carForm.category_ids.length === 0) {
+      this.toastService.error('Please select at least one category.');
       this.submittingCar.set(false);
       return;
     }
@@ -461,7 +462,7 @@ export class AddCarModalComponent implements OnChanges, OnInit {
       fuel_type: this.carForm.fuel_type,
       transmission: this.carForm.transmission,
       price_per_day: Number(this.carForm.price_per_day),
-      category_id: this.carForm.category_id, // Ensure this is a valid string ID
+      category_ids: this.carForm.category_ids, // Array of category IDs
       is_available: true, // Always default to true
       pictures: pictures
     };
@@ -503,7 +504,7 @@ export class AddCarModalComponent implements OnChanges, OnInit {
       horsepower: null,
       torque: null,
       fuel_consumption: null,
-      category_id: '',
+      category_ids: [], // Reset to empty array
       is_available: true,
       pictures: []
     };
@@ -512,6 +513,85 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     this.filteredModels.set([]);
     this.showUploadArea.set(true);
     this.submittingCar.set(false);
+    this.categoryDropdownOpen.set(false);
+  }
+
+  /**
+   * Toggle category selection
+   */
+  toggleCategory(categoryId: string, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    const index = this.carForm.category_ids.indexOf(categoryId);
+    if (index > -1) {
+      // Remove category
+      this.carForm.category_ids.splice(index, 1);
+    } else {
+      // Add category
+      this.carForm.category_ids.push(categoryId);
+    }
+  }
+
+  /**
+   * Check if category is selected
+   */
+  isCategorySelected(categoryId: string): boolean {
+    return this.carForm.category_ids.includes(categoryId);
+  }
+
+  /**
+   * Toggle category dropdown
+   */
+  toggleCategoryDropdown(event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    this.categoryDropdownOpen.set(!this.categoryDropdownOpen());
+  }
+
+  /**
+   * Close category dropdown
+   */
+  closeCategoryDropdown(): void {
+    this.categoryDropdownOpen.set(false);
+  }
+
+  /**
+   * Close dropdown when clicking outside
+   */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    const dropdownWrapper = target.closest('.category-dropdown-wrapper');
+    if (!dropdownWrapper && this.categoryDropdownOpen()) {
+      this.closeCategoryDropdown();
+    }
+  }
+
+  /**
+   * Get selected category names
+   */
+  getSelectedCategoryNames(): string {
+    if (this.carForm.category_ids.length === 0) {
+      return 'Select Categories';
+    }
+    const selectedNames = this.carForm.category_ids
+      .map((id: string) => {
+        const category = this.categories().find(c => c._id === id);
+        return category ? category.name : '';
+      })
+      .filter((name: string) => name !== '');
+    
+    if (selectedNames.length === 0) {
+      return 'Select Categories';
+    }
+    
+    if (selectedNames.length <= 2) {
+      return selectedNames.join(', ');
+    }
+    
+    return `${selectedNames.slice(0, 2).join(', ')} +${selectedNames.length - 2} more`;
   }
 
   /**

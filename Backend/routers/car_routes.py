@@ -72,7 +72,7 @@ def get_current_user_role(user_id: str) -> Optional[str]:
 class CarCreateRequest(BaseModel):
     brand: str  # Brand ID
     model: str  # Model ID or model name as string
-    category_id: str
+    category_ids: List[str]  # List of category IDs
     year: int
     color: str
     seller_id: str
@@ -151,16 +151,35 @@ def get_seller_cars(user_id: str = Depends(get_current_user_id)):
             except:
                 pass  # Keep original brand value if lookup fails
             
-            # Fetch category name
-            category_name = car_doc.get("category_id", "")
-            try:
+            # Fetch category names (support both single category_id and multiple category_ids)
+            category_names = []
+            category_ids_list = []
+            
+            # Check for new category_ids array first
+            category_ids = car_doc.get("category_ids", [])
+            if category_ids:
+                for cat_id in category_ids:
+                    try:
+                        category_doc = categories_col.find_one({"_id": ObjectId(cat_id)})
+                        if category_doc:
+                            category_names.append(category_doc.get("name", str(cat_id)))
+                            category_ids_list.append(str(cat_id))
+                    except:
+                        category_ids_list.append(str(cat_id))
+            else:
+                # Fallback to old category_id for backward compatibility
                 category_id = car_doc.get("category_id")
                 if category_id:
-                    category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
-                    if category_doc:
-                        category_name = category_doc.get("name", category_id)
-            except:
-                pass  # Keep original category_id if lookup fails
+                    try:
+                        category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
+                        if category_doc:
+                            category_names.append(category_doc.get("name", str(category_id)))
+                            category_ids_list.append(str(category_id))
+                    except:
+                        category_ids_list.append(str(category_id))
+            
+            # Use first category name for backward compatibility, or join if multiple
+            category_name = ", ".join(category_names) if category_names else (category_names[0] if category_names else "")
             
             # Resolve seller display name and profile picture
             seller_display_name = car_doc.get("seller_id", "")
@@ -184,8 +203,9 @@ def get_seller_cars(user_id: str = Depends(get_current_user_id)):
                 "_id": str(car_doc["_id"]),
                 "brand": brand_name,
                 "model": car_doc.get("model", ""),
-                "category": category_name,  # Return category name instead of ID
-                "category_id": str(car_doc.get("category_id", "")),  # Keep ID for reference
+                "category": category_name,  # Return category name(s) - comma-separated if multiple
+                "category_id": category_ids_list[0] if category_ids_list else str(car_doc.get("category_id", "")),  # Keep first ID for backward compatibility
+                "category_ids": category_ids_list,  # Return all category IDs
                 "year": car_doc.get("year", 0),
                 "color": car_doc.get("color", ""),
                 "seller_id": str(car_doc.get("seller_id", "")),
@@ -252,18 +272,35 @@ def get_cars(
                 except Exception:
                     brand_name = str(brand_id)
 
-            # Safely fetch category name
-            category_name = ""
-            category_id = car_doc.get("category_id")
-            if category_id:
-                try:
-                    category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
-                    if category_doc and category_doc.get("name"):
-                        category_name = category_doc["name"]
-                    else:
-                        category_name = str(category_id)
-                except Exception:
-                    category_name = str(category_id)
+            # Safely fetch category names (support both single category_id and multiple category_ids)
+            category_names = []
+            category_ids_list = []
+            
+            # Check for new category_ids array first
+            category_ids = car_doc.get("category_ids", [])
+            if category_ids:
+                for cat_id in category_ids:
+                    try:
+                        category_doc = categories_col.find_one({"_id": ObjectId(cat_id)})
+                        if category_doc and category_doc.get("name"):
+                            category_names.append(category_doc["name"])
+                            category_ids_list.append(str(cat_id))
+                    except Exception:
+                        category_ids_list.append(str(cat_id))
+            else:
+                # Fallback to old category_id for backward compatibility
+                category_id = car_doc.get("category_id")
+                if category_id:
+                    try:
+                        category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
+                        if category_doc and category_doc.get("name"):
+                            category_names.append(category_doc["name"])
+                            category_ids_list.append(str(category_id))
+                    except Exception:
+                        category_ids_list.append(str(category_id))
+            
+            # Use first category name for backward compatibility, or join if multiple
+            category_name = ", ".join(category_names) if category_names else (category_names[0] if category_names else "")
 
             # Safely resolve seller display name and profile picture
             seller_display_name = ""
@@ -289,8 +326,9 @@ def get_cars(
                 "_id": str(car_doc["_id"]),
                 "brand": brand_name,
                 "model": car_doc.get("model", ""),
-                "category": category_name,  # Return category name instead of ID
-                "category_id": str(car_doc.get("category_id", "")),  # Keep ID for reference
+                "category": category_name,  # Return category name(s) - comma-separated if multiple
+                "category_id": category_ids_list[0] if category_ids_list else str(car_doc.get("category_id", "")),  # Keep first ID for backward compatibility
+                "category_ids": category_ids_list,  # Return all category IDs
                 "year": car_doc.get("year", 0),
                 "color": car_doc.get("color", ""),
                 "seller_id": str(car_doc.get("seller_id", "")),
@@ -357,18 +395,39 @@ def get_car(car_id: str):
             except Exception:
                 brand_name = str(brand_id)
         
-        # Fetch category name
-        category_name = ""
-        category_id = car_doc.get("category_id")
-        if category_id:
-            try:
-                category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
-                if category_doc and category_doc.get("name"):
-                    category_name = category_doc["name"]
-                else:
-                    category_name = str(category_id)
-            except Exception:
-                category_name = str(category_id)
+        # Fetch category names (support both single category_id and multiple category_ids)
+        category_names = []
+        category_ids_list = []
+        
+        # Check for new category_ids array first
+        category_ids = car_doc.get("category_ids", [])
+        if category_ids:
+            for cat_id in category_ids:
+                try:
+                    category_doc = categories_col.find_one({"_id": ObjectId(cat_id)})
+                    if category_doc and category_doc.get("name"):
+                        category_names.append(category_doc["name"])
+                        category_ids_list.append(str(cat_id))
+                    else:
+                        category_ids_list.append(str(cat_id))
+                except Exception:
+                    category_ids_list.append(str(cat_id))
+        else:
+            # Fallback to old category_id for backward compatibility
+            category_id = car_doc.get("category_id")
+            if category_id:
+                try:
+                    category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
+                    if category_doc and category_doc.get("name"):
+                        category_names.append(category_doc["name"])
+                        category_ids_list.append(str(category_id))
+                    else:
+                        category_ids_list.append(str(category_id))
+                except Exception:
+                    category_ids_list.append(str(category_id))
+        
+        # Use first category name for backward compatibility, or join if multiple
+        category_name = ", ".join(category_names) if category_names else (category_names[0] if category_names else "")
         
         # Resolve seller display name and profile picture
         seller_display_name = ""
@@ -394,8 +453,9 @@ def get_car(car_id: str):
             "_id": str(car_doc["_id"]),
             "brand": brand_name,
             "model": car_doc.get("model", ""),
-            "category": category_name,
-            "category_id": str(car_doc.get("category_id", "")),
+            "category": category_name,  # Return category name(s) - comma-separated if multiple
+            "category_id": category_ids_list[0] if category_ids_list else str(car_doc.get("category_id", "")),  # Keep first ID for backward compatibility
+            "category_ids": category_ids_list,  # Return all category IDs
             "year": car_doc.get("year", 0),
             "color": car_doc.get("color", ""),
             "seller_id": str(car_doc.get("seller_id", "")),
@@ -526,21 +586,31 @@ def create_car(car_data: CarCreateRequest, user_id: str = Depends(get_current_us
                 detail=f"Invalid brand ID format: {str(e)}"
             )
         
-        # Verify category exists
-        try:
-            category_doc = categories_col.find_one({"_id": ObjectId(car_data.category_id)})
-            if not category_doc:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Category with ID {car_data.category_id} not found"
-                )
-        except Exception as e:
-            if isinstance(e, HTTPException):
-                raise e
+        # Verify all categories exist
+        if not car_data.category_ids or len(car_data.category_ids) == 0:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid category ID format: {str(e)}"
+                detail="At least one category must be selected"
             )
+        
+        category_object_ids = []
+        for category_id in car_data.category_ids:
+            try:
+                category_obj_id = ObjectId(category_id)
+                category_doc = categories_col.find_one({"_id": category_obj_id})
+                if not category_doc:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Category with ID {category_id} not found"
+                    )
+                category_object_ids.append(category_obj_id)
+            except Exception as e:
+                if isinstance(e, HTTPException):
+                    raise e
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Invalid category ID format: {category_id} - {str(e)}"
+                )
         
         # Verify seller exists
         try:
@@ -571,7 +641,7 @@ def create_car(car_data: CarCreateRequest, user_id: str = Depends(get_current_us
         car_doc = {
             "brand": ObjectId(car_data.brand),
             "model": car_data.model,  # Store as string (model name or ID)
-            "category_id": ObjectId(car_data.category_id),
+            "category_ids": category_object_ids,  # Store as array of ObjectIds
             "year": car_data.year,
             "color": car_data.color,
             "seller_id": ObjectId(car_data.seller_id),
@@ -633,11 +703,18 @@ def create_car(car_data: CarCreateRequest, user_id: str = Depends(get_current_us
             created_car["pictures"] = []
         
         # Create response dictionary with only the fields expected by CarResponse
+        # Handle both category_id (old) and category_ids (new) for backward compatibility
+        category_ids = created_car.get("category_ids", [])
+        if not category_ids and created_car.get("category_id"):
+            # Legacy support: if category_id exists but category_ids doesn't, convert it
+            category_ids = [created_car.get("category_id")]
+        
         response_data = {
             "_id": str(created_car["_id"]),
             "brand": str(created_car.get("brand")),
             "model": created_car.get("model", ""),
-            "category_id": str(created_car.get("category_id")),
+            "category_ids": [str(cat_id) for cat_id in category_ids] if category_ids else [],
+            "category_id": str(category_ids[0]) if category_ids else "",  # Keep for backward compatibility
             "year": created_car.get("year", 0),
             "color": created_car.get("color", ""),
             "seller_id": str(created_car.get("seller_id")),
@@ -727,7 +804,8 @@ class CarUpdateRequest(BaseModel):
     fuel_type: Optional[str] = None
     transmission: Optional[str] = None
     price_per_day: Optional[float] = None
-    category_id: Optional[str] = None
+    category_id: Optional[str] = None  # Keep for backward compatibility
+    category_ids: Optional[List[str]] = None  # New: support multiple categories
     horsepower: Optional[float] = None
     torque: Optional[float] = None
     fuel_consumption: Optional[float] = None
@@ -792,8 +870,33 @@ def update_car(
         if payload.model is not None:
             update_data["model"] = payload.model
         
-        # Handle category - convert to ObjectId
-        if payload.category_id is not None:
+        # Handle categories - support both category_ids (array) and category_id (single) for backward compatibility
+        if payload.category_ids is not None:
+            # New format: multiple categories
+            if not payload.category_ids or len(payload.category_ids) == 0:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="At least one category must be selected")
+            
+            category_object_ids = []
+            for category_id in payload.category_ids:
+                try:
+                    category_obj_id = ObjectId(category_id)
+                    category_doc = categories_col.find_one({"_id": category_obj_id})
+                    if not category_doc:
+                        raise HTTPException(
+                            status_code=status.HTTP_400_BAD_REQUEST,
+                            detail=f"Category with ID {category_id} not found"
+                        )
+                    category_object_ids.append(category_obj_id)
+                except HTTPException:
+                    raise
+                except Exception as e:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Invalid category ID format: {category_id} - {str(e)}"
+                    )
+            update_data["category_ids"] = category_object_ids
+        elif payload.category_id is not None:
+            # Old format: single category (backward compatibility)
             try:
                 category_doc = categories_col.find_one({"_id": ObjectId(payload.category_id)})
                 if not category_doc:
@@ -873,25 +976,43 @@ def update_car(
             except Exception:
                 brand_name = str(brand_id)
         
-        # Fetch category name
-        category_name = ""
-        category_id = updated.get("category_id")
-        if category_id:
-            try:
-                category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
-                if category_doc and category_doc.get("name"):
-                    category_name = category_doc["name"]
-                else:
-                    category_name = str(category_id)
-            except Exception:
-                category_name = str(category_id)
+        # Safely fetch category names (support both single category_id and multiple category_ids)
+        category_names = []
+        category_ids_list = []
+        
+        # Check for new category_ids array first
+        category_ids = updated.get("category_ids", [])
+        if category_ids:
+            for cat_id in category_ids:
+                try:
+                    category_doc = categories_col.find_one({"_id": ObjectId(cat_id)})
+                    if category_doc and category_doc.get("name"):
+                        category_names.append(category_doc["name"])
+                        category_ids_list.append(str(cat_id))
+                except Exception:
+                    category_ids_list.append(str(cat_id))
+        else:
+            # Fallback to old category_id for backward compatibility
+            category_id = updated.get("category_id")
+            if category_id:
+                try:
+                    category_doc = categories_col.find_one({"_id": ObjectId(category_id)})
+                    if category_doc and category_doc.get("name"):
+                        category_names.append(category_doc["name"])
+                        category_ids_list.append(str(category_id))
+                except Exception:
+                    category_ids_list.append(str(category_id))
+        
+        # Use first category name for backward compatibility, or join if multiple
+        category_name = ", ".join(category_names) if category_names else (category_names[0] if category_names else "")
         
         return {
             "_id": str(updated["_id"]),
             "brand": brand_name,
             "model": updated.get("model", ""),
-            "category": category_name,
-            "category_id": str(updated.get("category_id", "")),
+            "category": category_name,  # Return category name(s) - comma-separated if multiple
+            "category_id": category_ids_list[0] if category_ids_list else str(updated.get("category_id", "")),  # Keep first ID for backward compatibility
+            "category_ids": category_ids_list,  # Return all category IDs
             "year": updated.get("year", 0),
             "color": updated.get("color", ""),
             "seller_id": str(updated.get("seller_id", "")),

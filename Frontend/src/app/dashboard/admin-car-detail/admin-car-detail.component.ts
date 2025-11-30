@@ -1,6 +1,6 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Component, OnDestroy, OnInit, AfterViewInit, ViewChild, ElementRef, computed, signal, PLATFORM_ID, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, AfterViewInit, ViewChild, ElementRef, computed, signal, PLATFORM_ID, inject, HostListener } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, catchError, finalize, of } from 'rxjs';
 import { CarsService, Car } from '../../services/cars.service';
@@ -47,13 +47,16 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
   readonly editYear = signal<number>(0);
   readonly editColor = signal('');
   readonly editPrice = signal<number>(0);
-  readonly editCategory = signal('');
+  readonly editCategoryIds = signal<string[]>([]); // Changed to array for multiple categories
   readonly editTransmission = signal('');
   readonly editFuelType = signal('');
   readonly editHorsepower = signal<number | undefined>(undefined);
   readonly editTorque = signal<number | undefined>(undefined);
   readonly editFuelConsumption = signal<number | undefined>(undefined);
   readonly editPurchasePrice = signal<number | undefined>(undefined);
+  
+  // Category dropdown state
+  readonly categoryDropdownOpen = signal(false);
 
   // Dropdown options data
   readonly brands = signal<{ _id: string; name: string; country: string }[]>([]);
@@ -62,8 +65,7 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
   readonly filteredModels = signal<{ _id: string; name: string; brand_id: string }[]>([]);
   readonly loadingDropdownData = signal(false);
 
-  // Predefined color options
-  readonly colorOptions = ['Black', 'White', 'Silver', 'Gray', 'Red', 'Blue', 'Green', 'Yellow', 'Orange', 'Brown', 'Beige', 'Purple'];
+  // Removed colorOptions - now using text input
 
   // Year range
   readonly minYear = 1900;
@@ -401,9 +403,22 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
       this.editColor.set(current.color);
       this.editPrice.set(current.price_per_day);
 
-      // Find category ID from category name
-      const categoryMatch = this.categories().find(c => c.name === current.category);
-      this.editCategory.set(categoryMatch?._id || current.category_id || '');
+      // Handle multiple categories - check for category_ids array first, then fallback to category_id
+      const categoryIds: string[] = [];
+      if (current.category_ids && Array.isArray(current.category_ids)) {
+        // New format: array of category IDs
+        categoryIds.push(...current.category_ids.map((id: string) => String(id)));
+      } else if (current.category_id) {
+        // Old format: single category ID
+        categoryIds.push(String(current.category_id));
+      } else if (current.category) {
+        // Try to find by category name
+        const categoryMatch = this.categories().find(c => c.name === current.category);
+        if (categoryMatch) {
+          categoryIds.push(categoryMatch._id);
+        }
+      }
+      this.editCategoryIds.set(categoryIds);
 
       this.editTransmission.set(current.transmission);
       this.editFuelType.set(current.fuel_type);
@@ -437,13 +452,13 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
     const modelMatch = this.filteredModels().find(m => m._id === this.editModel());
     const modelName = modelMatch?.name || this.editModel();
 
-    const updates: Partial<Car> = {
+    const updates: any = {
       brand: brandName,
       model: modelName,
       year: this.editYear(),
       color: this.editColor(),
       price_per_day: this.editPrice(),
-      category_id: this.editCategory(),
+      category_ids: this.editCategoryIds(), // Send as array
       transmission: this.editTransmission(),
       fuel_type: this.editFuelType(),
       horsepower: this.editHorsepower(),
@@ -470,6 +485,84 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
   private capitalize(value?: string): string {
     if (!value) return '—';
     return value.charAt(0).toUpperCase() + value.slice(1);
+  }
+
+  /**
+   * Toggle category selection
+   */
+  toggleCategory(categoryId: string, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    const currentIds = [...this.editCategoryIds()];
+    const index = currentIds.indexOf(categoryId);
+    if (index > -1) {
+      currentIds.splice(index, 1);
+    } else {
+      currentIds.push(categoryId);
+    }
+    this.editCategoryIds.set(currentIds);
+  }
+
+  /**
+   * Check if category is selected
+   */
+  isCategorySelected(categoryId: string): boolean {
+    return this.editCategoryIds().includes(categoryId);
+  }
+
+  /**
+   * Toggle category dropdown
+   */
+  toggleCategoryDropdown(event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    this.categoryDropdownOpen.set(!this.categoryDropdownOpen());
+  }
+
+  /**
+   * Close category dropdown
+   */
+  closeCategoryDropdown(): void {
+    this.categoryDropdownOpen.set(false);
+  }
+
+  /**
+   * Get selected category names
+   */
+  getSelectedCategoryNames(): string {
+    if (this.editCategoryIds().length === 0) {
+      return 'Select Categories';
+    }
+    const selectedNames = this.editCategoryIds()
+      .map((id: string) => {
+        const category = this.categories().find(c => c._id === id);
+        return category ? category.name : '';
+      })
+      .filter((name: string) => name !== '');
+    
+    if (selectedNames.length === 0) {
+      return 'Select Categories';
+    }
+    
+    if (selectedNames.length <= 2) {
+      return selectedNames.join(', ');
+    }
+    
+    return `${selectedNames.slice(0, 2).join(', ')} +${selectedNames.length - 2} more`;
+  }
+
+  /**
+   * Close dropdown when clicking outside
+   */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    const dropdownWrapper = target.closest('.category-dropdown-wrapper');
+    if (!dropdownWrapper && this.categoryDropdownOpen()) {
+      this.closeCategoryDropdown();
+    }
   }
 
   private async initializeDragula(): Promise<void> {

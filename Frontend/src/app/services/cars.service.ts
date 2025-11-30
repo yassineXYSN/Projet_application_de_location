@@ -6,8 +6,9 @@ export interface Car {
   _id: string;
   brand: string;
   model: string;
-  category: string;  // Category name (populated by backend)
-  category_id?: string;  // Category ID (kept for reference)
+  category: string;  // Category name (populated by backend) - comma-separated if multiple
+  category_id?: string;  // Category ID (kept for reference) - first ID for backward compatibility
+  category_ids?: string[];  // Array of category IDs (new format)
   year: number;
   color: string;
   seller_id: string;

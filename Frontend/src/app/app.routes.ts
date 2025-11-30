@@ -5,6 +5,7 @@ import { Catalogue } from './catalogue/catalogue';
 import { AiHelper } from './ai-helper/ai-helper';
 import { CarDetailComponent } from './car-detail/car-detail.component';
 import { BookingComponent } from './booking/booking';
+import { QuickBookingComponent } from './quick-booking/quick-booking';
 import { LoginComponent } from './auth/login';
 import { SignupComponent } from './auth/signup';
 import { SignupStep2Component } from './auth/signup-step2/signup-step2';
@@ -28,6 +29,7 @@ export const routes: Routes = [
   { path: 'catalogue', component: Catalogue },
   { path: 'ai-helper', component: AiHelper },
   { path: 'car-detail/:id', component: CarDetailComponent },
+  { path: 'quick-booking', component: QuickBookingComponent },
   // Customer-only pages - only customers can access booking
   { path: 'booking/:id', component: BookingComponent, canActivate: [customerGuard] },
   // Admin/Seller-only pages - only admin/seller can access dashboard
