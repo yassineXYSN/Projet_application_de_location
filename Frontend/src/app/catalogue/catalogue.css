@@ -830,7 +830,8 @@
   letter-spacing: 0.5px;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
   z-index: 2;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(25px);
+  background-color: rgba(0, 0, 0, 0.356);
 }
 
 .car-badge.economy {

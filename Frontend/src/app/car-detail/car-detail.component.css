@@ -5,48 +5,105 @@
 /* Removed local :root color variables as they are now global in styles.css */
 
 @keyframes gridScroll {
-  0% { background-position: 0 0; }
-  100% { background-position: 50px 50px; }
+  0% {
+    background-position: 0 0;
+  }
+
+  100% {
+    background-position: 50px 50px;
+  }
 }
 
 @keyframes glowPulse {
-  0%, 100% { opacity: 0.3; transform: scale(1); }
-  50% { opacity: 0.6; transform: scale(1.1); }
+
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.6;
+    transform: scale(1.1);
+  }
 }
 
 @keyframes scanLine {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100vh); }
+  0% {
+    transform: translateY(-100%);
+  }
+
+  100% {
+    transform: translateY(100vh);
+  }
 }
 
 @keyframes rotateBorder {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes subtleGlow {
-  0%, 100% { box-shadow: var(--glow-cyan), 0 4px 10px rgba(0, 0, 0, 0.2); }
-  50% { box-shadow: 0 0 35px var(--accent-cyan), 0 0 15px var(--brand-red), 0 4px 10px rgba(0, 0, 0, 0.2); }
+
+  0%,
+  100% {
+    box-shadow: var(--glow-cyan), 0 4px 10px rgba(0, 0, 0, 0.2);
+  }
+
+  50% {
+    box-shadow: 0 0 35px var(--accent-cyan), 0 0 15px var(--brand-red), 0 4px 10px rgba(0, 0, 0, 0.2);
+  }
 }
 
 @keyframes borderPulse {
-  0%, 100% { border-color: rgba(104, 194, 217, 0.2); }
-  50% { border-color: rgba(104, 194, 217, 0.6); }
+
+  0%,
+  100% {
+    border-color: rgba(104, 194, 217, 0.2);
+  }
+
+  50% {
+    border-color: rgba(104, 194, 217, 0.6);
+  }
 }
 
 @keyframes shimmer {
-  0%, 100% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
-  50% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+
+  0%,
+  100% {
+    transform: translateX(-100%) translateY(-100%) rotate(45deg);
+  }
+
+  50% {
+    transform: translateX(100%) translateY(100%) rotate(45deg);
+  }
 }
 
 @keyframes cardShine {
-  0% { left: -100%; }
-  100% { left: 200%; }
+  0% {
+    left: -100%;
+  }
+
+  100% {
+    left: 200%;
+  }
 }
 
 @keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-20px); }
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-20px);
+  }
 }
 
 .car-detail-page {
@@ -240,6 +297,12 @@
   position: relative;
   overflow: hidden;
   border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.main-photo:hover {
+  transform: scale(1.02);
 }
 
 .main-photo::before {
@@ -253,6 +316,40 @@
   transform: skewX(-25deg);
   animation: cardShine 3s ease-in-out infinite;
   z-index: 1;
+}
+
+.image-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 2;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.main-photo:hover .image-overlay {
+  opacity: 1;
+}
+
+.image-overlay i {
+  font-size: 2rem;
+  color: white;
+  margin-bottom: 0.5rem;
+}
+
+.image-overlay span {
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .main-image {
@@ -299,7 +396,9 @@
   transition: transform 0.3s ease;
 }
 
-.thumbnail:hover img { transform: scale(1.1); }
+.thumbnail:hover img {
+  transform: scale(1.1);
+}
 
 .car-header {
   background: var(--glass-bg);
@@ -339,7 +438,9 @@
   border-color: var(--accent-cyan);
 }
 
-.seller-logo { flex-shrink: 0; }
+.seller-logo {
+  flex-shrink: 0;
+}
 
 .seller-logo-img {
   width: 60px;
@@ -357,7 +458,9 @@
   box-shadow: 0 0 25px var(--accent-cyan);
 }
 
-.seller-details { text-align: left; }
+.seller-details {
+  text-align: left;
+}
 
 .seller-details h4 {
   color: var(--accent-cyan);
@@ -382,7 +485,8 @@
 
 .rating-stars {
   font-size: 0.9rem;
-  filter: drop-shadow(0 0 5px var(--accent-cyan)); /* Using cyan for stars */
+  filter: drop-shadow(0 0 5px var(--accent-cyan));
+  /* Using cyan for stars */
 }
 
 .rating-text {
@@ -432,8 +536,10 @@
 }
 
 .availability-badge.available {
-  background: linear-gradient(135deg, rgba(0, 255, 100, 0.2) 0%, rgba(0, 255, 100, 0.1) 100%); /* Green for available */
-  color: #00ff64; /* Green for available */
+  background: linear-gradient(135deg, rgba(0, 255, 100, 0.2) 0%, rgba(0, 255, 100, 0.1) 100%);
+  /* Green for available */
+  color: #00ff64;
+  /* Green for available */
   border: 1px solid rgba(0, 255, 100, 0.4);
   box-shadow: 0 0 15px rgba(0, 255, 100, 0.3);
   text-shadow: 0 0 10px rgba(0, 255, 100, 0.5);
@@ -531,7 +637,9 @@
   transition: left 0.5s ease;
 }
 
-.spec-item:hover::before { left: 100%; }
+.spec-item:hover::before {
+  left: 100%;
+}
 
 .spec-item:hover {
   transform: translateY(-2px);
@@ -720,7 +828,9 @@
   transition: left 0.5s ease;
 }
 
-.review-item:hover::before { left: 100%; }
+.review-item:hover::before {
+  left: 100%;
+}
 
 .review-item:hover {
   transform: translateY(-3px);
@@ -735,7 +845,10 @@
   margin-bottom: 0.5rem;
 }
 
-.review-rating { display: flex; gap: 0.2rem; }
+.review-rating {
+  display: flex;
+  gap: 0.2rem;
+}
 
 .star {
   font-size: 1rem;
@@ -836,8 +949,13 @@
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .loading-spinner p {
@@ -950,5 +1068,248 @@
 
   .reviews-content {
     padding: 2rem;
+  }
+}
+
+/* Lightbox Styles */
+.lightbox-overlay {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  background: rgba(0, 0, 0, 0.95) !important;
+  backdrop-filter: blur(10px);
+  z-index: 99999 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.3s ease;
+  cursor: pointer;
+  width: 100vw !important;
+  height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.lightbox-container {
+  position: relative;
+  width: 90%;
+  max-width: 1200px;
+  max-height: 90vh;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  padding: 2rem;
+  box-sizing: border-box;
+}
+
+.lightbox-close {
+  position: fixed;
+  top: 25px;
+  right: 25px;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(15px);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  color: white;
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 100001;
+  padding: 0;
+  margin: 0;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 30px rgba(104, 194, 217, 0.4);
+}
+
+.lightbox-close i {
+  font-size: 1.8rem;
+  pointer-events: none;
+  color: white !important;
+}
+
+.lightbox-close:hover {
+  background: rgba(230, 57, 70, 0.95);
+  border-color: #e63946;
+  color: white;
+  transform: rotate(90deg) scale(1.15);
+  box-shadow: 0 8px 30px rgba(230, 57, 70, 0.7), 0 0 50px rgba(230, 57, 70, 0.6);
+}
+
+.lightbox-close:active {
+  transform: rotate(90deg) scale(1.05);
+}
+
+.lightbox-image-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox-image {
+  max-width: 100%;
+  max-height: 90vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: zoomIn 0.3s ease;
+  display: block;
+}
+
+@keyframes zoomIn {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.lightbox-counter {
+  position: fixed;
+  bottom: 35px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(15px);
+  color: white;
+  padding: 0.85rem 2rem;
+  border-radius: 35px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border: 2px solid rgba(104, 194, 217, 0.4);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 30px rgba(104, 194, 217, 0.3);
+  z-index: 100001;
+  letter-spacing: 2px;
+  transition: all 0.3s ease;
+}
+
+.lightbox-counter:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7), 0 0 40px rgba(104, 194, 217, 0.5);
+  transform: translateX(-50%) scale(1.05);
+}
+
+.lightbox-nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(15px);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  color: white;
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 100001;
+  padding: 0;
+  margin: 0;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 30px rgba(104, 194, 217, 0.4);
+}
+
+.lightbox-nav i {
+  font-size: 1.8rem;
+  pointer-events: none;
+  color: white !important;
+}
+
+.lightbox-nav:hover {
+  background: rgba(104, 194, 217, 0.95);
+  border-color: var(--accent-cyan);
+  color: white;
+  transform: translateY(-50%) scale(1.2);
+  box-shadow: 0 8px 30px rgba(104, 194, 217, 0.7), 0 0 50px rgba(104, 194, 217, 0.6);
+}
+
+.lightbox-nav:active {
+  transform: translateY(-50%) scale(1.05);
+}
+
+.lightbox-prev {
+  left: 40px;
+}
+
+.lightbox-prev:hover {
+  left: 35px;
+}
+
+.lightbox-next {
+  right: 40px;
+}
+
+.lightbox-next:hover {
+  right: 35px;
+}
+
+@media (max-width: 768px) {
+  .lightbox-container {
+    width: 95%;
+    padding: 1rem;
+  }
+
+  .lightbox-close {
+    top: 15px;
+    right: 15px;
+    width: 45px;
+    height: 45px;
+    font-size: 1.3rem;
+  }
+
+  .lightbox-nav {
+    width: 50px;
+    height: 50px;
+    font-size: 1.5rem;
+  }
+
+  .lightbox-prev {
+    left: 15px;
+  }
+
+  .lightbox-prev:hover {
+    left: 12px;
+  }
+
+  .lightbox-next {
+    right: 15px;
+  }
+
+  .lightbox-next:hover {
+    right: 12px;
+  }
+
+  .lightbox-counter {
+    bottom: 20px;
+    font-size: 0.9rem;
+    padding: 0.6rem 1.2rem;
   }
 }

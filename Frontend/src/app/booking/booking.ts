@@ -181,39 +181,39 @@ export class BookingComponent implements OnInit {
 
 		// Try to restore state if no query params
 		if (!hasQueryParams) {
-			const savedState = this.bookingStateService.loadState();
-			if (savedState) {
-				this.booking = { ...this.booking, ...savedState };
-				if (savedState.pickupDateTime) {
-					const restoredPickup = new Date(savedState.pickupDateTime);
-					// Validate restored pickup date is not in the past
-					if (this.isPastDateTime(restoredPickup)) {
-						this.booking.pickupDateTime = null;
-						this.toastService.info('Previous pickup date was in the past. Please select a new date.');
-					} else {
-						this.booking.pickupDateTime = restoredPickup;
-						this.pickupTimeStr = `${restoredPickup.getHours().toString().padStart(2,'0')}:${restoredPickup.getMinutes().toString().padStart(2,'0')}`;
-					}
-				}
-				if (savedState.returnDateTime) {
-					const restoredReturn = new Date(savedState.returnDateTime);
-					// Validate restored return date is not in the past
-					if (this.isPastDateTime(restoredReturn)) {
-						this.booking.returnDateTime = null;
-						if (this.booking.pickupDateTime) {
-							this.toastService.info('Previous return date was in the past. Please select a new date.');
-						}
-					} else {
-						this.booking.returnDateTime = restoredReturn;
-						this.returnTimeStr = `${restoredReturn.getHours().toString().padStart(2,'0')}:${restoredReturn.getMinutes().toString().padStart(2,'0')}`;
-					}
-				}
+        const savedState = this.bookingStateService.loadState();
+        if (savedState) {
+            this.booking = { ...this.booking, ...savedState };
+            if (savedState.pickupDateTime) {
+                const restoredPickup = new Date(savedState.pickupDateTime);
+                // Validate restored pickup date is not in the past
+                if (this.isPastDateTime(restoredPickup)) {
+                    this.booking.pickupDateTime = null;
+                    this.toastService.info('Previous pickup date was in the past. Please select a new date.');
+                } else {
+                    this.booking.pickupDateTime = restoredPickup;
+                    this.pickupTimeStr = `${restoredPickup.getHours().toString().padStart(2,'0')}:${restoredPickup.getMinutes().toString().padStart(2,'0')}`;
+                }
+            }
+            if (savedState.returnDateTime) {
+                const restoredReturn = new Date(savedState.returnDateTime);
+                // Validate restored return date is not in the past
+                if (this.isPastDateTime(restoredReturn)) {
+                    this.booking.returnDateTime = null;
+                    if (this.booking.pickupDateTime) {
+                        this.toastService.info('Previous return date was in the past. Please select a new date.');
+                    }
+                } else {
+                    this.booking.returnDateTime = restoredReturn;
+                    this.returnTimeStr = `${restoredReturn.getHours().toString().padStart(2,'0')}:${restoredReturn.getMinutes().toString().padStart(2,'0')}`;
+                }
+            }
 				// Recalculate price if we have dates and car is already loaded
 				if (this.booking.pickupDateTime && this.booking.returnDateTime && this.car) {
 					this.onDatesChange();
 				}
 			}
-		}
+        }
 	}
 
 	onImageError(): void {

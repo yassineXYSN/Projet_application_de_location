@@ -413,7 +413,7 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
         categoryIds.push(String(current.category_id));
       } else if (current.category) {
         // Try to find by category name
-        const categoryMatch = this.categories().find(c => c.name === current.category);
+      const categoryMatch = this.categories().find(c => c.name === current.category);
         if (categoryMatch) {
           categoryIds.push(categoryMatch._id);
         }

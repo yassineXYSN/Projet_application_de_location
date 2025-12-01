@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
@@ -35,6 +35,10 @@ export class CarDetailComponent implements OnInit {
   loading = signal(true);
   error = signal<string | null>(null);
   currentMainPhoto: string = '';
+  
+  // Lightbox state
+  lightboxOpen = signal(false);
+  lightboxCurrentIndex = signal(0);
 
   constructor(
     private route: ActivatedRoute,
@@ -224,6 +228,93 @@ export class CarDetailComponent implements OnInit {
       window.history.back();
     } else {
       this.router.navigate(['/catalogue']);
+    }
+  }
+
+  // Lightbox methods
+  openLightbox(index: number): void {
+    const photos = this.getCarPhotos();
+    if (photos.length === 0) {
+      return;
+    }
+    const validIndex = Math.max(0, Math.min(index, photos.length - 1));
+    this.lightboxCurrentIndex.set(validIndex);
+    this.lightboxOpen.set(true);
+    // Prevent body scroll when lightbox is open
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  closeLightbox(): void {
+    this.lightboxOpen.set(false);
+    // Restore body scroll
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+    }
+  }
+
+  nextImage(): void {
+    const photos = this.getCarPhotos();
+    if (photos.length === 0) return;
+    const currentIndex = this.lightboxCurrentIndex();
+    const nextIndex = (currentIndex + 1) % photos.length;
+    this.lightboxCurrentIndex.set(nextIndex);
+  }
+
+  previousImage(): void {
+    const photos = this.getCarPhotos();
+    if (photos.length === 0) return;
+    const currentIndex = this.lightboxCurrentIndex();
+    const prevIndex = (currentIndex - 1 + photos.length) % photos.length;
+    this.lightboxCurrentIndex.set(prevIndex);
+  }
+
+  getCurrentLightboxImage(): string {
+    const photos = this.getCarPhotos();
+    if (photos.length === 0) {
+      return '/aboutus/CarFleet.jpg';
+    }
+    const index = this.lightboxCurrentIndex();
+    const validIndex = Math.max(0, Math.min(index, photos.length - 1));
+    return photos[validIndex] || '/aboutus/CarFleet.jpg';
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if (!this.lightboxOpen()) return;
+    
+    switch (event.key) {
+      case 'Escape':
+        this.closeLightbox();
+        break;
+      case 'ArrowLeft':
+        event.preventDefault();
+        this.previousImage();
+        break;
+      case 'ArrowRight':
+        event.preventDefault();
+        this.nextImage();
+        break;
+    }
+  }
+
+  onMainPhotoClick(): void {
+    const photos = this.getCarPhotos();
+    if (photos.length === 0) {
+      return;
+    }
+    const currentIndex = photos.indexOf(this.currentMainPhoto);
+    const indexToOpen = currentIndex >= 0 ? currentIndex : 0;
+    this.openLightbox(indexToOpen);
+  }
+
+  onThumbnailClick(photo: string, event: Event): void {
+    event.stopPropagation();
+    const photos = this.getCarPhotos();
+    const index = photos.indexOf(photo);
+    if (index >= 0) {
+      this.openLightbox(index);
     }
   }
 }
