@@ -14,7 +14,7 @@ export interface DashboardStats {
 export class DashboardService {
   private readonly API_BASE = 'http://localhost:8000';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   private getAuthHeaders(): HttpHeaders {
     // Get token from localStorage (same way AuthService does it)
@@ -26,14 +26,14 @@ export class DashboardService {
     } catch (error) {
       console.error('[DashboardService] Error getting token:', error);
     }
-    
+
     if (token) {
       return new HttpHeaders({
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       });
     }
-    
+
     return new HttpHeaders({
       'Content-Type': 'application/json'
     });
@@ -95,7 +95,7 @@ export class DashboardService {
     const url = `${this.API_BASE}/dashboard/reservations/current`;
     console.log('[DEBUG] DashboardService.getCurrentReservations - URL:', url);
     console.log('[DEBUG] DashboardService.getCurrentReservations - Headers:', headers.keys());
-    
+
     return this.http.get<Reservation[]>(url, { headers }).pipe(
       tap((reservations) => {
         console.log('[DEBUG] DashboardService.getCurrentReservations - Response received:', reservations);
@@ -163,10 +163,46 @@ export class DashboardService {
    */
   getModels(brandId?: string): Observable<any[]> {
     // Models endpoint doesn't need auth
-    const url = brandId 
+    const url = brandId
       ? `${this.API_BASE}/models?brand_id=${brandId}`
       : `${this.API_BASE}/models`;
     return this.http.get<any[]>(url);
+  }
+
+  /**
+   * Get revenue trend chart data
+   * Expected endpoint: GET /dashboard/charts/revenue-trend?months=6
+   */
+  getRevenueTrendData(months: number = 6): Observable<RevenueChartData> {
+    const headers = this.getAuthHeaders();
+    return this.http.get<RevenueChartData>(
+      `${this.API_BASE}/dashboard/charts/revenue-trend?months=${months}`,
+      { headers }
+    );
+  }
+
+  /**
+   * Get reservation status chart data
+   * Expected endpoint: GET /dashboard/charts/reservation-status
+   */
+  getReservationStatusChartData(): Observable<StatusChartData> {
+    const headers = this.getAuthHeaders();
+    return this.http.get<StatusChartData>(
+      `${this.API_BASE}/dashboard/charts/reservation-status`,
+      { headers }
+    );
+  }
+
+  /**
+   * Get fleet utilization chart data
+   * Expected endpoint: GET /dashboard/charts/fleet-utilization
+   */
+  getFleetUtilizationChartData(): Observable<UtilizationChartData> {
+    const headers = this.getAuthHeaders();
+    return this.http.get<UtilizationChartData>(
+      `${this.API_BASE}/dashboard/charts/fleet-utilization`,
+      { headers }
+    );
   }
 }
 
@@ -246,3 +282,19 @@ export interface UserProfileResponse {
   recent_reservations: Reservation[];
 }
 
+// Chart data interfaces
+export interface RevenueChartData {
+  labels: string[];
+  data: number[];
+}
+
+export interface StatusChartData {
+  labels: string[];
+  data: number[];
+  colors: string[];
+}
+
+export interface UtilizationChartData {
+  labels: string[];
+  data: number[];
+}

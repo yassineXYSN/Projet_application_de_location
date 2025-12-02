@@ -254,10 +254,12 @@
 }
 
 @keyframes sectionGlow {
+
   0%,
   100% {
     opacity: 0.5;
   }
+
   50% {
     opacity: 1;
   }
@@ -505,7 +507,8 @@
   font-weight: 700;
   color: var(--accent-cyan);
   text-shadow: 0 0 10px rgba(104, 194, 217, 0.4);
-  line-height: 1; /* Added line-height: 1 to eliminate extra spacing */
+  line-height: 1;
+  /* Added line-height: 1 to eliminate extra spacing */
   /* Updated to cyan with glow */
 }
 
@@ -559,4 +562,77 @@
   .performance-grid {
     grid-template-columns: 1fr;
   }
+
+  .charts-container {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-wrapper {
+    height: 250px;
+  }
+}/* Charts Container */
+.charts-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+}
+
+.chart-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px) saturate(150%);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    transition: var(--transition);
+}
+
+.chart-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(104, 194, 217, 0.05) 0%, transparent 50%);
+    pointer-events: none;
+    border-radius: 12px;
+}
+
+.chart-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-cyan);
+    box-shadow: var(--glow-cyan), 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+
+.chart-card h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    color: var(--accent-cyan);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 0 8px rgba(104, 194, 217, 0.2);
+}
+
+.chart-card h3 i {
+    filter: drop-shadow(var(--glow-cyan));
+}
+
+.chart-wrapper {
+    position: relative;
+    height: 300px;
+    width: 100%;
+    z-index: 1;
+}
+
+.chart-wrapper canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
 }

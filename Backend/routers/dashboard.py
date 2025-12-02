@@ -871,3 +871,335 @@ def get_analytics(user_id: str = Depends(get_current_user_id)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"An error occurred while fetching analytics: {str(e)}"
         )
+
+
+# ===== Chart Data Endpoints =====
+
+# Response models for charts
+class RevenueChartData(BaseModel):
+    labels: list[str]
+    data: list[float]
+
+
+class StatusChartData(BaseModel):
+    labels: list[str]
+    data: list[int]
+    colors: list[str]
+
+
+class UtilizationChartData(BaseModel):
+    labels: list[str]
+    data: list[float]
+
+
+@router.get("/charts/revenue-trend", response_model=RevenueChartData)
+def get_revenue_trend_chart(months: int = 6, user_id: str = Depends(get_current_user_id)):
+    """
+    Get monthly revenue trend data for chart visualization.
+    - months: Number of months to show (default: 6, max: 12)
+    - Returns: Monthly revenue data for line chart
+    """
+    try:
+        from bson import ObjectId
+        from collections import defaultdict
+        from dateutil.relativedelta import relativedelta
+        
+        # Validate months parameter
+        if months < 1 or months > 12:
+            months = 6
+        
+        # Get user role
+        user_role = get_current_user_role(user_id)
+        
+        if not user_role:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+        
+        # Determine seller_id based on role
+        seller_id = None
+        if user_role == "seller":
+            seller_id = user_id
+        elif user_role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied. Seller or admin role required."
+            )
+        
+        reservations_col = db["reservations"]
+        cars_col = db["cars"]
+        
+        # Get seller's car IDs if user is seller
+        seller_car_ids = []
+        if seller_id:
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(seller_id)}, {"_id": 1}))
+            seller_car_ids = [str(car["_id"]) for car in seller_cars]
+        
+        # Calculate date range
+        now = datetime.now()
+        start_date = now - relativedelta(months=months)
+        
+        # Build match query
+        match_query = {
+            "status": "completed",
+            "created_at": {"$gte": start_date}
+        }
+        if seller_id:
+            match_query["car_id"] = {"$in": seller_car_ids}
+        
+        # Aggregate revenue by month
+        pipeline = [
+            {"$match": match_query},
+            {
+                "$group": {
+                    "_id": {
+                        "year": {"$year": "$created_at"},
+                        "month": {"$month": "$created_at"}
+                    },
+                    "total_revenue": {"$sum": "$total_price"}
+                }
+            },
+            {"$sort": {"_id.year": 1, "_id.month": 1}}
+        ]
+        
+        results = list(reservations_col.aggregate(pipeline))
+        
+        # Create month labels and data for the last N months
+        labels = []
+        data = []
+        revenue_map = {(r["_id"]["year"], r["_id"]["month"]): r["total_revenue"] for r in results}
+        
+        for i in range(months):
+            month_date = now - relativedelta(months=months - 1 - i)
+            month_label = month_date.strftime("%b %Y")
+            month_key = (month_date.year, month_date.month)
+            
+            labels.append(month_label)
+            data.append(float(revenue_map.get(month_key, 0)))
+        
+        return RevenueChartData(labels=labels, data=data)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred while fetching revenue trend: {str(e)}"
+        )
+
+
+@router.get("/charts/reservation-status", response_model=StatusChartData)
+def get_reservation_status_chart(user_id: str = Depends(get_current_user_id)):
+    """
+    Get reservation status breakdown for donut chart visualization.
+    Returns: Status counts with labels and colors
+    """
+    try:
+        from bson import ObjectId
+        from collections import Counter
+        
+        # Get user role
+        user_role = get_current_user_role(user_id)
+        
+        if not user_role:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+        
+        # Determine seller_id based on role
+        seller_id = None
+        if user_role == "seller":
+            seller_id = user_id
+        elif user_role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied. Seller or admin role required."
+            )
+        
+        reservations_col = db["reservations"]
+        cars_col = db["cars"]
+        
+        # Get seller's car IDs if user is seller
+        seller_car_ids = []
+        if seller_id:
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(seller_id)}, {"_id": 1}))
+            seller_car_ids = [str(car["_id"]) for car in seller_cars]
+        
+        # Build match query
+        match_query = {}
+        if seller_id:
+            match_query["car_id"] = {"$in": seller_car_ids}
+        
+        # Get all reservations and count by status
+        all_reservations = list(reservations_col.find(match_query, {"status": 1}))
+        status_counts = Counter(res.get("status", "unknown") for res in all_reservations)
+        
+        # Define status order and colors
+        status_config = {
+            "pending": {"label": "Pending", "color": "#f59e0b"},
+            "confirmed": {"label": "Confirmed", "color": "#10b981"},
+            "started": {"label": "Started", "color": "#68c2d9"},
+            "ended": {"label": "Ended", "color": "#8b5cf6"},
+            "completed": {"label": "Completed", "color": "#4a9eff"},
+            "canceled": {"label": "Canceled", "color": "#ef4444"},
+            "refused": {"label": "Refused", "color": "#f87171"}
+        }
+        
+        # Build response data
+        labels = []
+        data = []
+        colors = []
+        
+        for status, config in status_config.items():
+            count = status_counts.get(status, 0)
+            if count > 0:  # Only include statuses with data
+                labels.append(config["label"])
+                data.append(count)
+                colors.append(config["color"])
+        
+        # If no data, return empty chart
+        if not labels:
+            labels = ["No Data"]
+            data = [1]
+            colors = ["#3a4050"]
+        
+        return StatusChartData(labels=labels, data=data, colors=colors)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred while fetching reservation status: {str(e)}"
+        )
+
+
+@router.get("/charts/fleet-utilization", response_model=UtilizationChartData)
+def get_fleet_utilization_chart(user_id: str = Depends(get_current_user_id)):
+    """
+    Get fleet utilization percentage per car for bar chart visualization.
+    Utilization = (number of reservations / days since car creation) * average rental days * 100
+    Returns: Car labels and utilization percentages
+    """
+    try:
+        from bson import ObjectId
+        
+        # Get user role
+        user_role = get_current_user_role(user_id)
+        
+        if not user_role:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+        
+        # Determine seller_id based on role
+        seller_id = None
+        if user_role == "seller":
+            seller_id = user_id
+        elif user_role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied. Seller or admin role required."
+            )
+        
+        cars_col = db["cars"]
+        brands_col = db["brands"]
+        reservations_col = db["reservations"]
+        
+        # Build car query
+        car_query = {}
+        if seller_id:
+            car_query["seller_id"] = ObjectId(seller_id)
+        
+        # Get all cars with their brands
+        pipeline = [
+            {"$match": car_query},
+            {
+                "$addFields": {
+                    "brand_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$brand"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$brand",
+                                    "to": "objectId",
+                                    "onError": None,
+                                    "onNull": None
+                                }
+                            },
+                            "else": "$brand"
+                        }
+                    }
+                }
+            },
+            {
+                "$lookup": {
+                    "from": "brands",
+                    "localField": "brand_obj",
+                    "foreignField": "_id",
+                    "as": "brand_info"
+                }
+            },
+            {"$unwind": {"path": "$brand_info", "preserveNullAndEmptyArrays": True}},
+            {
+                "$project": {
+                    "_id": 1,
+                    "brand_name": {"$ifNull": ["$brand_info.name", "Unknown"]},
+                    "model": 1,
+                    "year": 1,
+                    "reservations_count": {"$ifNull": ["$reservations_count", 0]},
+                    "created_at": 1
+                }
+            },
+            {"$limit": 10}  # Limit to top 10 cars for readability
+        ]
+        
+        cars_data = list(cars_col.aggregate(pipeline))
+        
+        if not cars_data:
+            return UtilizationChartData(labels=["No Cars"], data=[0])
+        
+        labels = []
+        data = []
+        
+        for car in cars_data:
+            # Create label: "Brand Model (Year)"
+            label = f"{car['brand_name']} {car['model']} ({car['year']})"
+            labels.append(label)
+            
+            # Calculate utilization based on reservations_count
+            # Simple metric: assume each car should average 1 reservation per month
+            car_id_str = str(car["_id"])
+            
+            # Count actual reservations for this car
+            reservation_count = reservations_col.count_documents({"car_id": car_id_str})
+            
+            # Calculate months since car creation
+            if car.get("created_at"):
+                months_active = max(1, (datetime.now() - car["created_at"]).days / 30)
+                expected_reservations = months_active  # Expect 1 reservation per month
+                utilization = min(100, (reservation_count / expected_reservations) * 100)
+            else:
+                # If no created_at, use reservations_count as rough estimate
+                utilization = min(100, reservation_count * 10)  # Rough estimate
+            
+            data.append(round(utilization, 2))
+        
+        return UtilizationChartData(labels=labels, data=data)
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred while fetching fleet utilization: {str(e)}"
+        )

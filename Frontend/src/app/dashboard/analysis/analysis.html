@@ -7,10 +7,14 @@
             </div>
             <div class="insight-content">
                 <h4>Quick Insight</h4>
-                <p *ngIf="getUtilizationRate() > 80">Your fleet utilization is excellent! Consider adding more cars to meet demand.</p>
-                <p *ngIf="getUtilizationRate() <= 80 && getUtilizationRate() > 50">Good fleet utilization. Monitor trends to optimize availability.</p>
-                <p *ngIf="getUtilizationRate() <= 50 && getUtilizationRate() > 0">Fleet utilization is low. Consider promotional strategies to increase bookings.</p>
-                <p *ngIf="getUtilizationRate() === 0">No active reservations. Start promoting your fleet to attract customers.</p>
+                <p *ngIf="getUtilizationRate() > 80">Your fleet utilization is excellent! Consider adding more cars to
+                    meet demand.</p>
+                <p *ngIf="getUtilizationRate() <= 80 && getUtilizationRate() > 50">Good fleet utilization. Monitor
+                    trends to optimize availability.</p>
+                <p *ngIf="getUtilizationRate() <= 50 && getUtilizationRate() > 0">Fleet utilization is low. Consider
+                    promotional strategies to increase bookings.</p>
+                <p *ngIf="getUtilizationRate() === 0">No active reservations. Start promoting your fleet to attract
+                    customers.</p>
             </div>
         </div>
         <div class="insight-item">
@@ -20,8 +24,8 @@
             <div class="insight-content">
                 <h4>Performance Summary</h4>
                 <p>
-                    <span class="highlight">{{ stats.total_cars }}</span> total cars • 
-                    <span class="highlight">{{ stats.available_cars }}</span> available • 
+                    <span class="highlight">{{ stats.total_cars }}</span> total cars •
+                    <span class="highlight">{{ stats.available_cars }}</span> available •
                     <span class="highlight">{{ stats.active_reservations }}</span> active reservations
                 </p>
             </div>
@@ -33,8 +37,9 @@
             <div class="insight-content">
                 <h4>Revenue Overview</h4>
                 <p>
-                    Total income: <span class="highlight">{{ formatCurrency(stats.total_income) }}</span> • 
-                    Avg per reservation: <span class="highlight">{{ formatCurrency(getAverageReservationValue()) }}</span>
+                    Total income: <span class="highlight">{{ formatCurrency(stats.total_income) }}</span> •
+                    Avg per reservation: <span class="highlight">{{ formatCurrency(getAverageReservationValue())
+                        }}</span>
                 </p>
             </div>
         </div>
@@ -107,7 +112,8 @@
                 </div>
                 <div class="stat-item">
                     <span class="stat-label">Unavailable Cars:</span>
-                    <span class="stat-value unavailable">{{ stats.total_cars - stats.available_cars - stats.active_reservations }}</span>
+                    <span class="stat-value unavailable">{{ stats.total_cars - stats.available_cars -
+                        stats.active_reservations }}</span>
                 </div>
             </div>
         </div>
@@ -122,9 +128,9 @@
                         <span class="status-count">{{ statusItem.count }}</span>
                     </div>
                     <div class="status-bar">
-                        <div class="status-bar-fill" 
-                             [style.width.%]="getTotalReservationsCount() > 0 ? (statusItem.count / getTotalReservationsCount()) * 100 : 0"
-                             [ngClass]="'status-' + statusItem.status">
+                        <div class="status-bar-fill"
+                            [style.width.%]="getTotalReservationsCount() > 0 ? (statusItem.count / getTotalReservationsCount()) * 100 : 0"
+                            [ngClass]="'status-' + statusItem.status">
                         </div>
                     </div>
                 </div>
@@ -162,5 +168,28 @@
             </div>
         </div>
     </div>
-</div>
 
+    <!-- Charts Section -->
+    <div class="charts-container">
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-line"></i> Revenue Trend (Last 6 Months)</h3>
+            <div class="chart-wrapper">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-pie"></i> Reservation Status</h3>
+            <div class="chart-wrapper">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-bar"></i> Fleet Utilization</h3>
+            <div class="chart-wrapper">
+                <canvas id="utilizationChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
