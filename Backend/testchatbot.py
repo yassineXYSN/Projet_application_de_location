@@ -18,7 +18,7 @@ while True:
         "session_id": session_id,
     }
 
-    response = session.post(webhook_url, json=data)
+    response = requests.post(webhook_url, json=data)
 
     print("Status code:", response.status_code)
     print("Response:", response.text)

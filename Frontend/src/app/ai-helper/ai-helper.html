@@ -15,17 +15,62 @@
   <section class="chat-section">
     <div class="container">
       <div class="chat-container">
-        <div class="chat-window" id="chatWindow">
-          <div class="message bot-message">
+        <div class="chat-window" #chatWindow>
+          <div *ngFor="let msg of messages" class="message" [class.bot-message]="msg.isBot" [class.user-message]="!msg.isBot">
+            <div class="message-avatar" [class.avatar-bot]="msg.isBot" [class.avatar-user]="!msg.isBot">
+              <img *ngIf="msg.isBot" src="/aihelper/CarBroker.png" alt="Samsar AI avatar">
+              <span *ngIf="!msg.isBot">U</span>
+            </div>
+            <div class="message-content">
+              <p *ngIf="msg.text">{{ msg.text }}</p>
+              
+              <!-- Car Recommendations -->
+              <div *ngIf="msg.carRecommendations && msg.carRecommendations.length > 0" class="car-recommendations">
+                <div *ngFor="let rec of msg.carRecommendations" class="car-recommendation-card">
+                  <div class="car-image-container">
+                    <img 
+                      [src]="rec.car?.pictures?.[0] || rec.car?.image || '/aboutus/CarFleet.jpg'" 
+                      [alt]="(rec.car?.brand || 'Car') + ' ' + (rec.car?.model || '')"
+                      class="car-image"
+                      (error)="$event.target.src='/aboutus/CarFleet.jpg'">
+                  </div>
+                  <div class="car-info">
+                    <h4 *ngIf="rec.car">{{ rec.car.brand }} {{ rec.car.model }}</h4>
+                    <h4 *ngIf="!rec.car">Car #{{ rec.car_id }}</h4>
+                    <p class="car-reason">{{ rec.reason }}</p>
+                    <button 
+                      *ngIf="rec.mongo_id"
+                      class="view-details-btn"
+                      (click)="viewCarDetails(rec.mongo_id!)">
+                      View Details
+                    </button>
+                    <div *ngIf="!rec.car" class="loading-car">Loading car details...</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="isInitializing" class="message bot-message">
             <div class="message-avatar avatar-bot"><img src="/aihelper/CarBroker.png" alt="Samsar AI avatar"></div>
             <div class="message-content">
-              <p>Hello! I'm <strong>Samsar</strong>. How can I help you find the perfect car today? You can ask me about:</p>
-              <ul>
-                <li>Car recommendations based on your needs</li>
-                <li>Pricing and availability</li>
-                <li>Features and specifications</li>
-                <li>Booking assistance</li>
-              </ul>
+              <div class="loading-message">
+                <div class="typing-indicator">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+                <p>Loading AI assistant and car inventory...</p>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="isLoading" class="message bot-message">
+            <div class="message-avatar avatar-bot"><img src="/aihelper/CarBroker.png" alt="Samsar AI avatar"></div>
+            <div class="message-content">
+              <div class="typing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
             </div>
           </div>
         </div>
@@ -33,17 +78,27 @@
         <div class="quick-questions">
           <h3>Quick Questions:</h3>
           <div class="question-chips">
-            <button class="chip">Best car for family?</button>
-            <button class="chip">Cheapest rental?</button>
-            <button class="chip">Best fuel economy?</button>
-            <button class="chip">Luxury options?</button>
+            <button class="chip" (click)="sendQuickQuestion('Best car for family?')" [disabled]="isLoading || isInitializing">Best car for family?</button>
+            <button class="chip" (click)="sendQuickQuestion('Cheapest rental?')" [disabled]="isLoading || isInitializing">Cheapest rental?</button>
+            <button class="chip" (click)="sendQuickQuestion('Best fuel economy?')" [disabled]="isLoading || isInitializing">Best fuel economy?</button>
+            <button class="chip" (click)="sendQuickQuestion('Luxury options?')" [disabled]="isLoading || isInitializing">Luxury options?</button>
           </div>
         </div>
 
         <div class="chat-input-area">
           <div class="input-wrapper">
-            <input type="text" placeholder="Type your question here..." id="messageInput">
-            <button class="send-btn" id="sendBtn">
+            <input 
+              type="text" 
+              placeholder="Type your question here..." 
+              [(ngModel)]="userMessage"
+              (keypress)="onKeyPress($event)"
+              [disabled]="isLoading"
+              #messageInput>
+            <button 
+              class="send-btn" 
+              (click)="sendMessage()"
+              [disabled]="isLoading || isInitializing || !userMessage.trim()"
+              [title]="isInitializing ? 'Loading AI assistant...' : ''">
               <span>Send</span>
               <svg class="send-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg>
             </button>
