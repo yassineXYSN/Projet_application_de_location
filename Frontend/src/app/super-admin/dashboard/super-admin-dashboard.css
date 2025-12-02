@@ -105,6 +105,7 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -384,9 +385,12 @@
 }
 
 @keyframes float {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px);
   }
+
   50% {
     transform: translateY(-10px);
   }
@@ -507,3 +511,128 @@
   }
 }
 
+/* New Styles for Edit Functionality */
+.section-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.section-header-row h2 {
+  margin: 0;
+}
+
+.cancel-btn {
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(230, 57, 70, 0.4);
+  background: rgba(230, 57, 70, 0.1);
+  color: #e63946;
+  border-radius: 50px;
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.3s ease;
+  font-size: 0.9rem;
+}
+
+.cancel-btn:hover {
+  background: rgba(230, 57, 70, 0.2);
+  border-color: #e63946;
+  transform: translateY(-2px);
+}
+
+.data-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.action-btn {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  font-size: 0.9rem;
+}
+
+.action-btn.edit {
+  background: rgba(104, 194, 217, 0.1);
+  color: #68c2d9;
+  border: 1px solid rgba(104, 194, 217, 0.3);
+}
+
+.action-btn.edit:hover {
+  background: rgba(104, 194, 217, 0.2);
+  transform: scale(1.1);
+  box-shadow: 0 0 10px rgba(104, 194, 217, 0.3);
+}
+
+.action-btn.delete {
+  background: rgba(230, 57, 70, 0.1);
+  color: #e63946;
+  border: 1px solid rgba(230, 57, 70, 0.3);
+}
+
+.action-btn.delete:hover {
+  background: rgba(230, 57, 70, 0.2);
+  transform: scale(1.1);
+  box-shadow: 0 0 10px rgba(230, 57, 70, 0.3);
+}
+
+.form-group textarea {
+  padding: 0.85rem 1.25rem;
+  border: 1px solid rgba(104, 194, 217, 0.2);
+  border-radius: 10px;
+  background: rgba(43, 49, 64, 0.5);
+  color: #f7f7f7;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.form-group textarea:focus {
+  outline: none;
+  border-color: #68c2d9;
+  box-shadow: 0 0 15px rgba(104, 194, 217, 0.3);
+  background: rgba(43, 49, 64, 0.7);
+}
+
+.form-group textarea.error {
+  border-color: #e63946;
+}
+
+/* Category Item Specific Styles */
+.category-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.data-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.data-header strong {
+  color: #f7f7f7;
+  font-size: 1.1rem;
+}
+
+.data-description {
+  color: #a0a0a0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0;
+  white-space: pre-wrap;
+  /* Preserves newlines and wraps text */
+}

@@ -40,6 +40,10 @@
     </button>
   </div>
 
+  <!-- Hidden file input for photo upload -->
+  <input type="file" #photoUploadInput id="photo-upload-input" accept="image/*" multiple
+    (change)="onPhotoFileSelected($event)" class="file-input-hidden">
+
   <ng-container *ngIf="!loading() && !error() && car() as current">
     <section class="content-section hero-section">
       <div class="hero-info">
@@ -81,33 +85,27 @@
               </select>
             </div>
             <div class="form-group">
-              <label>Categories * (Select one or more)</label>
+              <label>Categories</label>
               <div class="category-dropdown-wrapper">
-                <div class="category-dropdown-trigger" 
-                     [class.open]="categoryDropdownOpen()"
-                     [class.has-selection]="editCategoryIds().length > 0"
-                     [class.disabled]="loadingDropdownData()"
-                     (click)="!loadingDropdownData() && toggleCategoryDropdown($event)">
+                <div class="category-dropdown-trigger" [class.open]="categoryDropdownOpen()"
+                  [class.has-selection]="editCategoryIds().length > 0" [class.disabled]="loadingDropdownData()"
+                  (click)="!loadingDropdownData() && toggleCategoryDropdown($event)">
                   <span class="dropdown-text">{{ getSelectedCategoryNames() }}</span>
-                  <i class="fas" [class.fa-chevron-down]="!categoryDropdownOpen()" [class.fa-chevron-up]="categoryDropdownOpen()"></i>
+                  <i class="fas" [class.fa-chevron-down]="!categoryDropdownOpen()"
+                    [class.fa-chevron-up]="categoryDropdownOpen()"></i>
                 </div>
                 <div class="category-dropdown-menu" *ngIf="categoryDropdownOpen() && !loadingDropdownData()">
                   <div class="category-dropdown-header">
                     <span class="header-text">Select Categories</span>
-                    <button type="button" class="clear-all-btn" 
-                            *ngIf="editCategoryIds().length > 0"
-                            (click)="editCategoryIds.set([]); $event.stopPropagation()">
+                    <button type="button" class="clear-all-btn" *ngIf="editCategoryIds().length > 0"
+                      (click)="editCategoryIds.set([]); $event.stopPropagation()">
                       Clear All
                     </button>
                   </div>
                   <div class="category-dropdown-list">
                     <label class="category-dropdown-item" *ngFor="let category of categories()">
-                      <input 
-                        type="checkbox" 
-                        [value]="category._id"
-                        [checked]="isCategorySelected(category._id)"
-                        (change)="toggleCategory(category._id, $event)"
-                        (click)="$event.stopPropagation()">
+                      <input type="checkbox" [value]="category._id" [checked]="isCategorySelected(category._id)"
+                        (change)="toggleCategory(category._id, $event)" (click)="$event.stopPropagation()">
                       <span class="category-item-label">{{ category.name }}</span>
                       <span class="category-item-description" *ngIf="category.description">
                         {{ category.description }}
@@ -125,8 +123,8 @@
             </div>
             <div class="form-group">
               <label>Color *</label>
-              <input type="text" [ngModel]="editColor()" (ngModelChange)="editColor.set($event)" 
-                     class="form-input" placeholder="e.g., Red, Black, White">
+              <input type="text" [ngModel]="editColor()" (ngModelChange)="editColor.set($event)" class="form-input"
+                placeholder="e.g., Red, Black, White">
             </div>
           </div>
         </div>
@@ -254,14 +252,19 @@
       </div>
     </section>
 
-    <section class="content-section gallery" *ngIf="hasGallery(); else emptyGalleryState">
+    <section class="content-section gallery" *ngIf="hasGallery() || showUploadArea(); else emptyGalleryState">
       <div class="gallery-header">
         <div>
           <h3><i class="fas fa-images"></i>Media Gallery</h3>
           <p>{{ picturesOrder().length }} curated photos</p>
         </div>
         <div class="gallery-actions">
-          <span class="drag-hint">
+          <button class="add-photo-btn" type="button" (click)="triggerPhotoUpload()" [disabled]="uploadingPhotos()"
+            title="Add photos">
+            <i class="fas fa-plus"></i>
+            Add Photos
+          </button>
+          <span class="drag-hint" *ngIf="picturesOrder().length > 0">
             <i class="fas fa-arrows-up-down-left-right"></i>
             Drag cards to rearrange
           </span>
@@ -277,7 +280,37 @@
           </button>
         </div>
       </div>
-      <div class="gallery-grid" #galleryList [class.drag-disabled]="savingOrder()">
+      
+      <!-- Hidden file input -->
+      <input type="file" #photoUploadInput id="photo-upload-input" accept="image/*" multiple
+        (change)="onPhotoFileSelected($event)" class="file-input-hidden">
+
+      <!-- Upload Area -->
+      <div class="photo-upload-area" *ngIf="showUploadArea() && !uploadingPhotos()"
+        (dragover)="onPhotoDragOver($event)"
+        (dragleave)="onPhotoDragLeave($event)"
+        (drop)="onPhotoDrop($event)"
+        [class.drag-over]="isDragOver()"
+        (click)="triggerPhotoUpload()">
+        <div class="upload-area-content">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <p class="upload-text">
+            <span class="upload-link">Click here</span> or drag and drop images
+          </p>
+          <p class="upload-hint">PNG, JPG, GIF up to 10MB each</p>
+          <button type="button" class="cancel-upload-btn" (click)="showUploadArea.set(false); $event.stopPropagation()">
+            <i class="fas fa-times"></i> Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Uploading State -->
+      <div class="uploading-state" *ngIf="uploadingPhotos()">
+        <i class="fas fa-circle-notch fa-spin"></i>
+        <p>Uploading photos...</p>
+      </div>
+
+      <div class="gallery-grid" #galleryList [class.drag-disabled]="savingOrder()" *ngIf="picturesOrder().length > 0">
         <button class="thumb" type="button"
           *ngFor="let picture of picturesOrder(); let idx = index; trackBy: trackByPicture"
           [attr.data-picture]="picture" [class.dragging]="dragging()" [class.active]="picture === heroImage()"
@@ -288,6 +321,10 @@
             <span class="drag-handle" title="Drag to reorder">
               <i class="fas fa-grip-lines"></i>
             </span>
+            <button class="delete-photo-btn" type="button" (click)="deletePhoto(picture, $event)"
+              [disabled]="deletingPhoto() === picture" title="Delete photo">
+              <i class="fas" [ngClass]="deletingPhoto() === picture ? 'fa-circle-notch fa-spin' : 'fa-trash'"></i>
+            </button>
           </div>
         </button>
       </div>
@@ -299,11 +336,42 @@
     <section class="content-section gallery empty">
       <div class="gallery-header">
         <h3><i class="fas fa-images"></i>Media Gallery</h3>
+        <button class="add-photo-btn" type="button" (click)="triggerPhotoUpload()" [disabled]="uploadingPhotos()"
+          title="Add photos">
+          <i class="fas fa-plus"></i>
+          Add Photos
+        </button>
       </div>
-      <div class="empty-gallery">
+
+      <!-- Upload Area -->
+      <div class="photo-upload-area" *ngIf="showUploadArea() && !uploadingPhotos()"
+        (dragover)="onPhotoDragOver($event)"
+        (dragleave)="onPhotoDragLeave($event)"
+        (drop)="onPhotoDrop($event)"
+        [class.drag-over]="isDragOver()"
+        (click)="triggerPhotoUpload()">
+        <div class="upload-area-content">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <p class="upload-text">
+            <span class="upload-link">Click here</span> or drag and drop images
+          </p>
+          <p class="upload-hint">PNG, JPG, GIF up to 10MB each</p>
+          <button type="button" class="cancel-upload-btn" (click)="showUploadArea.set(false); $event.stopPropagation()">
+            <i class="fas fa-times"></i> Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Uploading State -->
+      <div class="uploading-state" *ngIf="uploadingPhotos()">
+        <i class="fas fa-circle-notch fa-spin"></i>
+        <p>Uploading photos...</p>
+      </div>
+
+      <div class="empty-gallery" *ngIf="!showUploadArea() && !uploadingPhotos()">
         <i class="fas fa-camera"></i>
         <p>No media uploaded for this asset yet.</p>
-        <p class="hint">Add photos from the dashboard to start curating your gallery.</p>
+        <p class="hint">Click "Add Photos" to start curating your gallery.</p>
       </div>
     </section>
   </ng-template>

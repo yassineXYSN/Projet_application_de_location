@@ -7,14 +7,11 @@
         <p>Browse our extensive collection of vehicles across Tunisia</p>
       </div>
       <div class="search-bar">
-        <input 
-          type="text" 
-          placeholder="Search by brand, model..." 
-          [(ngModel)]="searchQuery"
-          (keyup.enter)="onSearch()">
+        <input type="text" placeholder="Search by brand, model..." [(ngModel)]="searchQuery" (keyup.enter)="onSearch()">
         <button class="search-btn" (click)="onSearch()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" />
           </svg>
           Search
         </button>
@@ -39,21 +36,15 @@
             {{ minPrice | number:'1.0-0' }} - {{ maxPrice | number:'1.0-0' }} TND
           </span>
         </div>
-        
+
         <div class="price-inputs">
           <div class="price-field">
             <label>Minimum Price</label>
             <div class="price-input-wrapper">
               <div class="input-content">
                 <span class="currency-label">TND</span>
-                <input 
-                  type="number" 
-                  [(ngModel)]="minPrice" 
-                  (change)="onPriceInputChange('min')" 
-                  [min]="0" 
-                  [max]="getMaxPrice()"
-                  placeholder="0"
-                  class="price-input">
+                <input type="number" [(ngModel)]="minPrice" (change)="onPriceInputChange('min')" [min]="0"
+                  [max]="getMaxPrice()" placeholder="0" class="price-input">
               </div>
               <div class="spinner-buttons">
                 <button type="button" class="spinner-btn spinner-up" (click)="adjustPrice('min', 1)" tabindex="-1">
@@ -70,14 +61,8 @@
             <div class="price-input-wrapper">
               <div class="input-content">
                 <span class="currency-label">TND</span>
-                <input 
-                  type="number" 
-                  [(ngModel)]="maxPrice" 
-                  (change)="onPriceInputChange('max')" 
-                  [min]="0" 
-                  [max]="getMaxPrice()"
-                  placeholder="0"
-                  class="price-input">
+                <input type="number" [(ngModel)]="maxPrice" (change)="onPriceInputChange('max')" [min]="0"
+                  [max]="getMaxPrice()" placeholder="0" class="price-input">
               </div>
               <div class="spinner-buttons">
                 <button type="button" class="spinner-btn spinner-up" (click)="adjustPrice('max', 1)" tabindex="-1">
@@ -94,42 +79,49 @@
         <div class="slider-container">
           <div class="slider-wrapper">
             <div class="slider-track">
-              <div class="slider-range" 
-                   [style.left]="getProgressLeft() + '%'" 
-                   [style.width]="getProgressWidth() + '%'">
+              <div class="slider-range" [style.left]="getProgressLeft() + '%'" [style.width]="getProgressWidth() + '%'">
               </div>
             </div>
-            <input 
-              type="range" 
-              class="slider-input slider-min" 
-              [min]="0" 
-              [max]="getMaxPrice()" 
-              [(ngModel)]="minPrice" 
-              (input)="onRangeInputChange('min')"
-              (change)="onPriceChange()">
-            <input 
-              type="range" 
-              class="slider-input slider-max" 
-              [min]="0" 
-              [max]="getMaxPrice()" 
-              [(ngModel)]="maxPrice" 
-              (input)="onRangeInputChange('max')"
-              (change)="onPriceChange()">
+            <input type="range" class="slider-input slider-min" [min]="0" [max]="getMaxPrice()" [(ngModel)]="minPrice"
+              (input)="onRangeInputChange('min')" (change)="onPriceChange()">
+            <input type="range" class="slider-input slider-max" [min]="0" [max]="getMaxPrice()" [(ngModel)]="maxPrice"
+              (input)="onRangeInputChange('max')" (change)="onPriceChange()">
           </div>
         </div>
       </div>
 
       <div class="filter-divider"></div>
 
-      <!-- Quick Filter Categories -->
-      <div class="quick-categories">
-        <button 
-          *ngFor="let cat of ['all', 'economy', 'compact', 'suv', 'luxury']"
-          class="category-chip"
-          [class.active]="selectedCategory === cat"
-          (click)="selectedCategory = cat; onFilterChange()">
-          {{ cat === 'all' ? 'All' : (cat | titlecase) }}
-        </button>
+      <!-- Category Dropdown Filter -->
+      <div class="filter-group">
+        <label>Categories</label>
+        <div class="category-dropdown-wrapper">
+          <div class="category-dropdown-trigger" [class.open]="categoryDropdownOpen"
+            [class.has-selection]="selectedCategories.length > 0" (click)="toggleCategoryDropdown()">
+            <span class="dropdown-text">{{ getSelectedCategoryLabel() }}</span>
+            <i class="fas" [class.fa-chevron-down]="!categoryDropdownOpen"
+              [class.fa-chevron-up]="categoryDropdownOpen"></i>
+          </div>
+          <div class="category-dropdown-menu" *ngIf="categoryDropdownOpen">
+            <div class="category-dropdown-header">
+              <span class="header-text">Select Categories</span>
+              <button type="button" class="clear-all-btn" *ngIf="selectedCategories.length > 0"
+                (click)="selectedCategories = []; onFilterChange(); $event.stopPropagation()">
+                Clear All
+              </button>
+            </div>
+            <div class="category-dropdown-list">
+              <label class="category-dropdown-item" *ngFor="let cat of availableCategories">
+                <input type="checkbox" *ngIf="cat !== 'all'" [value]="cat" [checked]="selectedCategories.includes(cat)"
+                  (change)="toggleCategory(cat); $event.stopPropagation()" (click)="$event.stopPropagation()">
+                <span class="category-item-label">{{ cat === 'all' ? 'All Categories' : (cat | titlecase) }}</span>
+              </label>
+            </div>
+            <div class="category-dropdown-footer" *ngIf="selectedCategories.length > 0">
+              <span class="footer-text">{{ selectedCategories.length }} selected</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="filter-divider"></div>
@@ -217,7 +209,7 @@
               <button class="quick-view-btn" (click)="viewCarDetails(car.id)">Quick View</button>
             </div>
           </div>
-          
+
           <div class="car-body">
             <div class="car-header">
               <div>
@@ -264,16 +256,10 @@
 
             <!-- Seller Info -->
             <div class="seller-badge">
-              <img 
-                *ngIf="car.seller_profile_picture" 
-                [src]="car.seller_profile_picture" 
-                [alt]="getSellerName(car.seller_id)" 
-                class="seller-logo">
-              <img 
-                *ngIf="!car.seller_profile_picture" 
-                [src]="getSellerLogo(car.seller_id)" 
-                [alt]="getSellerName(car.seller_id)" 
-                class="seller-logo">
+              <img *ngIf="car.seller_profile_picture" [src]="car.seller_profile_picture"
+                [alt]="getSellerName(car.seller_id)" class="seller-logo">
+              <img *ngIf="!car.seller_profile_picture" [src]="getSellerLogo(car.seller_id)"
+                [alt]="getSellerName(car.seller_id)" class="seller-logo">
               <span class="seller-name">{{ getSellerName(car.seller_id) }}</span>
             </div>
 
@@ -296,25 +282,16 @@
 
       <!-- Pagination -->
       <div class="pagination-wrapper" *ngIf="totalPages > 1 && !loading()">
-        <button 
-          class="page-btn"
-          (click)="goToPage(currentPage - 1)"
-          [disabled]="currentPage === 1">
+        <button class="page-btn" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">
           ← Previous
         </button>
         <div class="page-numbers">
-          <button 
-            *ngFor="let page of getPageNumbers()"
-            class="page-number"
-            [class.active]="currentPage === page"
+          <button *ngFor="let page of getPageNumbers()" class="page-number" [class.active]="currentPage === page"
             (click)="goToPage(page)">
             {{ page }}
           </button>
         </div>
-        <button 
-          class="page-btn"
-          (click)="goToPage(currentPage + 1)"
-          [disabled]="currentPage === totalPages">
+        <button class="page-btn" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">
           Next →
         </button>
       </div>

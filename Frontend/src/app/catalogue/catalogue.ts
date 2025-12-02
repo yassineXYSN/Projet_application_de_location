@@ -30,7 +30,7 @@ export class Catalogue implements OnInit {
     private auth: AuthService,
     private carsService: CarsService,
     private dashboardService: DashboardService,
-  ) {}
+  ) { }
 
   private categoriesData: { _id: string; name: string }[] = []
   allCars: CarDisplay[] = []
@@ -40,7 +40,7 @@ export class Catalogue implements OnInit {
   displayedCars: CarDisplay[] = []
 
   searchQuery = ""
-  selectedCategory = "all"
+  selectedCategories: string[] = []
   selectedBrand = "all"
   selectedModel = "all"
   selectedTransmission = "all"
@@ -54,7 +54,7 @@ export class Catalogue implements OnInit {
   availableModels: string[] = []
   availableSellers: string[] = []
 
-  categories = ["all", "economy", "compact", "suv", "luxury"]
+  categories: string[] = []
   brands: string[] = []
   transmissions = ["all", "Automatic", "Manual"]
   fuelTypes = ["all", "Gasoline", "Hybrid", "Electric"]
@@ -63,6 +63,9 @@ export class Catalogue implements OnInit {
   currentPage = 1
   itemsPerPage = 9
   totalPages = 1
+
+  // Category dropdown state
+  categoryDropdownOpen = false
 
   ngOnInit() {
     this.loading.set(true)
@@ -178,38 +181,18 @@ export class Catalogue implements OnInit {
   }
 
   updateFilterOptions() {
-    // Get all cars that match current filters
-    const availableCars = this.allCars.filter((car) => {
-      const matchesSearch =
-        this.searchQuery === "" || `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase())
-      const matchesCategory = this.selectedCategory === "all" || car.categoryName.toLowerCase() === this.selectedCategory
-      const matchesBrand = this.selectedBrand === "all" || car.brand === this.selectedBrand
-      const matchesModel = this.selectedModel === "all" || car.model === this.selectedModel
-      const matchesTransmission = this.selectedTransmission === "all" || car.transmission === this.selectedTransmission
-      const matchesFuelType = this.selectedFuelType === "all" || car.fuelType === this.selectedFuelType
-      const matchesSeller =
-        this.selectedSeller === "all" || (car.seller_name || "Unknown seller") === this.selectedSeller
-      const matchesPrice = car.price >= this.minPrice && car.price <= this.maxPrice
-      return (
-        matchesSearch &&
-        matchesCategory &&
-        matchesBrand &&
-        matchesModel &&
-        matchesTransmission &&
-        matchesFuelType &&
-        matchesSeller &&
-        matchesPrice
-      )
-    })
+    // Categories should ALWAYS be available (never filtered out)
+    // This is already set in loadCars() and should not change
 
-    // Update available categories based on filtered cars
-    this.availableCategories = ["all", ...new Set(availableCars.map((car) => car.categoryName.toLowerCase()))]
-
-    // Update available brands based on filtered cars (only if category is selected)
-    if (this.selectedCategory === "all") {
+    // Update available brands based on selected categories (if any)
+    if (this.selectedCategories.length === 0) {
+      // No category filter - show all brands
       this.availableBrands = ["all", ...new Set(this.allCars.map((car) => car.brand))]
     } else {
-      const categoryCars = this.allCars.filter((car) => car.categoryName.toLowerCase() === this.selectedCategory)
+      // Show brands from selected categories only
+      const categoryCars = this.allCars.filter((car) =>
+        this.selectedCategories.includes(car.categoryName.toLowerCase())
+      )
       this.availableBrands = ["all", ...new Set(categoryCars.map((car) => car.brand))]
     }
 
@@ -229,7 +212,7 @@ export class Catalogue implements OnInit {
         this.searchQuery === "" || `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase())
 
       // Category filter
-      const matchesCategory = this.selectedCategory === "all" || car.categoryName.toLowerCase() === this.selectedCategory
+      const matchesCategory = this.selectedCategories.length === 0 || this.selectedCategories.includes(car.categoryName.toLowerCase())
 
       // Brand filter
       const matchesBrand = this.selectedBrand === "all" || car.brand === this.selectedBrand
@@ -277,6 +260,36 @@ export class Catalogue implements OnInit {
     this.applyFilters()
   }
 
+  toggleCategory(category: string): void {
+    if (category === "all") {
+      // Clear all selections
+      this.selectedCategories = []
+    } else {
+      // Toggle the category
+      const index = this.selectedCategories.indexOf(category)
+      if (index > -1) {
+        this.selectedCategories.splice(index, 1)
+      } else {
+        this.selectedCategories.push(category)
+      }
+    }
+    this.onFilterChange()
+  }
+
+  toggleCategoryDropdown(): void {
+    this.categoryDropdownOpen = !this.categoryDropdownOpen
+  }
+
+  getSelectedCategoryLabel(): string {
+    if (this.selectedCategories.length === 0) {
+      return 'All Categories'
+    }
+    if (this.selectedCategories.length === 1) {
+      return this.selectedCategories[0].charAt(0).toUpperCase() + this.selectedCategories[0].slice(1)
+    }
+    return `${this.selectedCategories.length} categories selected`
+  }
+
   onFilterChange() {
     // When category changes, reset brand filter if not available
     if (this.selectedBrand !== "all" && !this.availableBrands.includes(this.selectedBrand)) {
@@ -298,7 +311,7 @@ export class Catalogue implements OnInit {
 
   clearFilters() {
     this.searchQuery = ""
-    this.selectedCategory = "all"
+    this.selectedCategories = []
     this.selectedBrand = "all"
     this.selectedModel = "all"
     this.selectedTransmission = "all"
@@ -444,7 +457,7 @@ export class Catalogue implements OnInit {
   adjustPrice(type: "min" | "max", direction: number): void {
     const step = 10
     const actualMaxPrice = this.getMaxPrice()
-    
+
     if (type === "min") {
       this.minPrice = Math.max(0, Math.min(this.minPrice + (direction * step), actualMaxPrice))
       if (this.maxPrice - this.minPrice < this.priceGap) {
@@ -456,7 +469,7 @@ export class Catalogue implements OnInit {
         this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
       }
     }
-    
+
     this.onPriceChange()
   }
 

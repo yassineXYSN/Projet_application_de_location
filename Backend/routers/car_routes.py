@@ -810,6 +810,7 @@ class CarUpdateRequest(BaseModel):
     torque: Optional[float] = None
     fuel_consumption: Optional[float] = None
     purchase_price: Optional[float] = None
+    pictures: Optional[List[str]] = None  # Allow updating pictures array
 
 
 @router.patch("/{car_id}")
@@ -948,6 +949,9 @@ def update_car(
         
         if payload.purchase_price is not None:
             update_data["purchase_price"] = payload.purchase_price
+        
+        if payload.pictures is not None:
+            update_data["pictures"] = payload.pictures
         
         # Add updated_at timestamp
         update_data["updated_at"] = datetime.utcnow()

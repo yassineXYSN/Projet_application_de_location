@@ -65,6 +65,12 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
   readonly filteredModels = signal<{ _id: string; name: string; brand_id: string }[]>([]);
   readonly loadingDropdownData = signal(false);
 
+  // Photo management state
+  readonly uploadingPhotos = signal(false);
+  readonly deletingPhoto = signal<string | null>(null);
+  readonly showUploadArea = signal(false);
+  readonly isDragOver = signal(false);
+
   // Removed colorOptions - now using text input
 
   // Year range
@@ -127,6 +133,7 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
   });
 
   @ViewChild('galleryList') galleryList?: ElementRef<HTMLElement>;
+  @ViewChild('photoUploadInput') photoUploadInput?: ElementRef<HTMLInputElement>;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -655,6 +662,174 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
       if (!newOrder.includes(this.heroImage())) {
         this.heroImage.set(newOrder[0] || '/aboutus/CarFleet.jpg');
       }
+    }
+  }
+
+  // Photo management methods
+  triggerPhotoUpload(): void {
+    this.showUploadArea.set(true);
+    // Small delay to ensure the upload area is visible, then trigger file input
+    setTimeout(() => {
+      this.photoUploadInput?.nativeElement.click();
+    }, 100);
+  }
+
+  onPhotoFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const files = Array.from(input.files);
+      this.uploadPhotos(files);
+      // Reset input
+      input.value = '';
+    }
+  }
+
+  async uploadPhotos(files: File[]): Promise<void> {
+    const current = this.car();
+    if (!current || this.uploadingPhotos()) return;
+
+    // Validate files
+    const imageFiles = files.filter(file => file.type.startsWith('image/'));
+    if (imageFiles.length === 0) {
+      this.toastService.error('Please select image files only.');
+      return;
+    }
+
+    // Validate file size (max 10MB per file)
+    const invalidFiles = imageFiles.filter(file => file.size > 10 * 1024 * 1024);
+    if (invalidFiles.length > 0) {
+      this.toastService.error('Some images exceed the 10MB limit. Please select smaller files.');
+      return;
+    }
+
+    this.uploadingPhotos.set(true);
+
+    try {
+      // Convert files to base64
+      const base64Promises = imageFiles.map(file => this.fileToBase64(file));
+      const base64Images = await Promise.all(base64Promises);
+
+      // Get current pictures
+      const currentPictures = [...this.picturesOrder()];
+      const newPictures = [...currentPictures, ...base64Images];
+
+      // Update car with new pictures
+      this.carsService.updateCar(current._id, { pictures: newPictures })
+        .pipe(
+          catchError(error => {
+            console.error('[AdminCarDetail] Failed to upload photos', error);
+            const message = error?.error?.detail || 'Failed to upload photos. Please try again.';
+            this.toastService.error(message);
+            return of(null);
+          }),
+          finalize(() => this.uploadingPhotos.set(false))
+        )
+        .subscribe(updatedCar => {
+          if (!updatedCar) return;
+          
+          // Update local state
+          this.car.set(updatedCar);
+          const pictures = [...(updatedCar.pictures ?? [])];
+          this.picturesOrder.set(pictures);
+          
+          // Update hero image if it's the first image
+          if (pictures.length > 0 && currentPictures.length === 0) {
+            this.heroImage.set(pictures[0]);
+          }
+
+          this.showUploadArea.set(false);
+          this.toastService.success(`${imageFiles.length} photo(s) uploaded successfully`);
+          this.refreshDragulaContainers();
+        });
+    } catch (error) {
+      console.error('[AdminCarDetail] Error converting files to base64', error);
+      this.toastService.error('Failed to process images. Please try again.');
+      this.uploadingPhotos.set(false);
+    }
+  }
+
+  deletePhoto(pictureUrl: string, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+
+    const current = this.car();
+    if (!current || this.deletingPhoto() !== null) return;
+
+    // Confirm deletion
+    if (!confirm('Are you sure you want to delete this photo?')) {
+      return;
+    }
+
+    this.deletingPhoto.set(pictureUrl);
+
+    // Get current pictures and remove the deleted one
+    const currentPictures = [...this.picturesOrder()];
+    const newPictures = currentPictures.filter(pic => pic !== pictureUrl);
+
+    // Update car with new pictures array
+    this.carsService.updateCar(current._id, { pictures: newPictures })
+      .pipe(
+        catchError(error => {
+          console.error('[AdminCarDetail] Failed to delete photo', error);
+          const message = error?.error?.detail || 'Failed to delete photo. Please try again.';
+          this.toastService.error(message);
+          return of(null);
+        }),
+        finalize(() => this.deletingPhoto.set(null))
+      )
+      .subscribe(updatedCar => {
+        if (!updatedCar) return;
+
+        // Update local state
+        this.car.set(updatedCar);
+        const pictures = [...(updatedCar.pictures ?? [])];
+        this.picturesOrder.set(pictures);
+
+        // Update hero image if deleted photo was the hero
+        if (pictureUrl === this.heroImage()) {
+          this.heroImage.set(pictures[0] || '/aboutus/CarFleet.jpg');
+        }
+
+        this.toastService.success('Photo deleted successfully');
+        this.refreshDragulaContainers();
+      });
+  }
+
+  private fileToBase64(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = reader.result as string;
+        resolve(result);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Drag and drop handlers for photo upload
+  onPhotoDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(true);
+  }
+
+  onPhotoDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(false);
+  }
+
+  onPhotoDrop(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(false);
+    this.showUploadArea.set(true);
+
+    if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      const files = Array.from(event.dataTransfer.files);
+      this.uploadPhotos(files);
     }
   }
 }

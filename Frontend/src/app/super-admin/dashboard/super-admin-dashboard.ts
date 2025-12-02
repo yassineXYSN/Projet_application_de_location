@@ -1,12 +1,12 @@
-import { Component, OnInit, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
-import { SuperAdminService, BrandCreateRequest, ModelCreateRequest, SellerCreateRequest } from '../../services/super-admin.service';
+import { SuperAdminService, BrandCreateRequest, ModelCreateRequest, SellerCreateRequest, Category, CategoryCreateRequest, CategoryUpdateRequest, BrandUpdateRequest, ModelUpdateRequest } from '../../services/super-admin.service';
 import { CarsService } from '../../services/cars.service';
 import { DashboardService } from '../../services/dashboard.service';
 import { ToastService } from '../../services/toast.service';
-import { catchError, of } from 'rxjs';
+import { catchError, of, finalize } from 'rxjs';
 
 interface Brand {
   _id: string;
@@ -33,16 +33,19 @@ export class SuperAdminDashboardComponent implements OnInit {
   brandForm: FormGroup;
   modelForm: FormGroup;
   sellerForm: FormGroup;
+  categoryForm: FormGroup;
 
   // Data
   brands: Brand[] = [];
   models: Model[] = [];
+  categories: Category[] = [];
   filteredModels: Model[] = [];
   loadingBrands = false;
   loadingModels = false;
+  loadingCategories = false;
 
   // Active tab
-  activeTab: 'brands' | 'models' | 'sellers' = 'brands';
+  activeTab: 'brands' | 'models' | 'sellers' | 'categories' = 'brands';
 
   // Brand filter for models
   selectedBrandFilter: string = '';
@@ -51,6 +54,12 @@ export class SuperAdminDashboardComponent implements OnInit {
   submittingBrand = false;
   submittingModel = false;
   submittingSeller = false;
+  submittingCategory = false;
+
+  // Edit states
+  editingBrandId: string | null = null;
+  editingModelId: string | null = null;
+  editingCategoryId: string | null = null;
 
   // Profile picture file upload
   @ViewChild('profilePictureInput') profilePictureInput?: ElementRef<HTMLInputElement>;
@@ -64,7 +73,8 @@ export class SuperAdminDashboardComponent implements OnInit {
     private carsService: CarsService,
     private dashboardService: DashboardService,
     private toastService: ToastService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {
     this.brandForm = this.fb.group({
       name: ['', [Validators.required]],
@@ -83,11 +93,17 @@ export class SuperAdminDashboardComponent implements OnInit {
       address: ['', [Validators.required]],
       phone_number: ['', [Validators.required]]
     });
+
+    this.categoryForm = this.fb.group({
+      name: ['', [Validators.required]],
+      description: ['', [Validators.required]]
+    });
   }
 
   ngOnInit(): void {
     this.loadBrands();
     this.loadModels();
+    this.loadCategories();
   }
 
   loadBrands(): void {
@@ -126,12 +142,27 @@ export class SuperAdminDashboardComponent implements OnInit {
       this.models = enrichedModels;
       this.applyBrandFilter();
       this.loadingModels = false;
+      // Mark for check to avoid ExpressionChangedAfterItHasBeenCheckedError
+      this.cdr.markForCheck();
+    });
+  }
+
+  loadCategories(): void {
+    this.loadingCategories = true;
+    this.superAdminService.getCategories().pipe(
+      catchError(error => {
+        this.loadingCategories = false;
+        return of([]);
+      })
+    ).subscribe(categories => {
+      this.categories = categories;
+      this.loadingCategories = false;
     });
   }
 
   applyBrandFilter(): void {
     if (!this.selectedBrandFilter) {
-      this.filteredModels = this.models;
+      this.filteredModels = [...this.models];
     } else {
       this.filteredModels = this.models.filter(model => model.brand_id === this.selectedBrandFilter);
     }
@@ -141,8 +172,26 @@ export class SuperAdminDashboardComponent implements OnInit {
     this.applyBrandFilter();
   }
 
-  setActiveTab(tab: 'brands' | 'models' | 'sellers'): void {
+  setActiveTab(tab: 'brands' | 'models' | 'sellers' | 'categories'): void {
     this.activeTab = tab;
+    // Reset edit states when switching tabs
+    this.cancelEditBrand();
+    this.cancelEditModel();
+    this.cancelEditCategory();
+  }
+
+  // Brand Management
+  startEditBrand(brand: Brand): void {
+    this.editingBrandId = brand._id;
+    this.brandForm.patchValue({
+      name: brand.name,
+      country: brand.country
+    });
+  }
+
+  cancelEditBrand(): void {
+    this.editingBrandId = null;
+    this.brandForm.reset();
   }
 
   onSubmitBrand(): void {
@@ -151,23 +200,55 @@ export class SuperAdminDashboardComponent implements OnInit {
     }
 
     this.submittingBrand = true;
-    const brandData: BrandCreateRequest = this.brandForm.value;
+    const brandData = this.brandForm.value;
 
-    this.superAdminService.createBrand(brandData).pipe(
-      catchError(error => {
-        this.submittingBrand = false;
-        const message = error?.error?.detail || 'Failed to create brand';
-        this.toastService.error(message);
-        return of(null);
-      })
-    ).subscribe(response => {
-      this.submittingBrand = false;
-      if (response) {
-        this.toastService.success(`Brand "${response.name}" created successfully`);
-        this.brandForm.reset();
-        this.loadBrands();
-      }
+    if (this.editingBrandId) {
+      // Update existing brand
+      this.superAdminService.updateBrand(this.editingBrandId, brandData).pipe(
+        catchError(error => {
+          const message = error?.error?.detail || 'Failed to update brand';
+          this.toastService.error(message);
+          return of(null);
+        }),
+        finalize(() => this.submittingBrand = false)
+      ).subscribe((response: any) => {
+        if (response) {
+          this.toastService.success(`Brand "${response.name}" updated successfully`);
+          this.cancelEditBrand();
+          this.loadBrands();
+        }
+      });
+    } else {
+      // Create new brand
+      this.superAdminService.createBrand(brandData).pipe(
+        catchError(error => {
+          const message = error?.error?.detail || 'Failed to create brand';
+          this.toastService.error(message);
+          return of(null);
+        }),
+        finalize(() => this.submittingBrand = false)
+      ).subscribe((response: any) => {
+        if (response) {
+          this.toastService.success(`Brand "${response.name}" created successfully`);
+          this.brandForm.reset();
+          this.loadBrands();
+        }
+      });
+    }
+  }
+
+  // Model Management
+  startEditModel(model: Model): void {
+    this.editingModelId = model._id;
+    this.modelForm.patchValue({
+      name: model.name,
+      brand_id: model.brand_id
     });
+  }
+
+  cancelEditModel(): void {
+    this.editingModelId = null;
+    this.modelForm.reset();
   }
 
   onSubmitModel(): void {
@@ -176,22 +257,114 @@ export class SuperAdminDashboardComponent implements OnInit {
     }
 
     this.submittingModel = true;
-    const modelData: ModelCreateRequest = this.modelForm.value;
+    const modelData = this.modelForm.value;
 
-    this.superAdminService.createModel(modelData).pipe(
+    if (this.editingModelId) {
+      // Update existing model
+      this.superAdminService.updateModel(this.editingModelId, modelData).pipe(
+        catchError(error => {
+          const message = error?.error?.detail || 'Failed to update model';
+          this.toastService.error(message);
+          return of(null);
+        }),
+        finalize(() => this.submittingModel = false)
+      ).subscribe((response: any) => {
+        if (response) {
+          this.toastService.success(`Model "${response.name}" updated successfully`);
+          this.cancelEditModel();
+          this.loadModels(this.selectedBrandFilter || undefined);
+        }
+      });
+    } else {
+      // Create new model
+      this.superAdminService.createModel(modelData).pipe(
+        catchError(error => {
+          const message = error?.error?.detail || 'Failed to create model';
+          this.toastService.error(message);
+          return of(null);
+        }),
+        finalize(() => this.submittingModel = false)
+      ).subscribe((response: any) => {
+        if (response) {
+          this.toastService.success(`Model "${response.name}" created successfully`);
+          this.modelForm.reset();
+          this.loadModels(this.selectedBrandFilter || undefined);
+        }
+      });
+    }
+  }
+
+  // Category Management
+  startEditCategory(category: Category): void {
+    this.editingCategoryId = category._id;
+    this.categoryForm.patchValue({
+      name: category.name,
+      description: category.description
+    });
+  }
+
+  cancelEditCategory(): void {
+    this.editingCategoryId = null;
+    this.categoryForm.reset();
+  }
+
+  onSubmitCategory(): void {
+    if (this.categoryForm.invalid) {
+      return;
+    }
+
+    this.submittingCategory = true;
+    const categoryData = this.categoryForm.value;
+
+    if (this.editingCategoryId) {
+      // Update existing category
+      this.superAdminService.updateCategory(this.editingCategoryId, categoryData).pipe(
+        catchError(error => {
+          const message = error?.error?.detail || 'Failed to update category';
+          this.toastService.error(message);
+          return of(null);
+        }),
+        finalize(() => this.submittingCategory = false)
+      ).subscribe((response: any) => {
+        if (response) {
+          this.toastService.success(`Category "${response.name}" updated successfully`);
+          this.cancelEditCategory();
+          this.loadCategories();
+        }
+      });
+    } else {
+      // Create new category
+      this.superAdminService.createCategory(categoryData).pipe(
+        catchError(error => {
+          const message = error?.error?.detail || 'Failed to create category';
+          this.toastService.error(message);
+          return of(null);
+        }),
+        finalize(() => this.submittingCategory = false)
+      ).subscribe((response: any) => {
+        if (response) {
+          this.toastService.success(`Category "${response.name}" created successfully`);
+          this.categoryForm.reset();
+          this.loadCategories();
+        }
+      });
+    }
+  }
+
+  deleteCategory(category: Category): void {
+    if (!confirm(`Are you sure you want to delete the category "${category.name}"?`)) {
+      return;
+    }
+
+    this.superAdminService.deleteCategory(category._id).pipe(
       catchError(error => {
-        this.submittingModel = false;
-        const message = error?.error?.detail || 'Failed to create model';
+        const message = error?.error?.detail || 'Failed to delete category';
         this.toastService.error(message);
         return of(null);
       })
     ).subscribe(response => {
-      this.submittingModel = false;
-      if (response) {
-        this.toastService.success(`Model "${response.name}" created successfully`);
-        this.modelForm.reset();
-        this.loadModels(this.selectedBrandFilter || undefined);
-      }
+      this.toastService.success(`Category "${category.name}" deleted successfully`);
+      this.loadCategories();
     });
   }
 
@@ -210,13 +383,12 @@ export class SuperAdminDashboardComponent implements OnInit {
 
       this.superAdminService.createSeller(sellerData).pipe(
         catchError(error => {
-          this.submittingSeller = false;
           const message = error?.error?.detail || 'Failed to create seller account';
           this.toastService.error(message);
           return of(null);
-        })
-      ).subscribe(response => {
-        this.submittingSeller = false;
+        }),
+        finalize(() => this.submittingSeller = false)
+      ).subscribe((response: any) => {
         if (response) {
           this.toastService.success(`Seller account "${response.company_name}" created successfully`);
           this.sellerForm.reset();

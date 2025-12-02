@@ -19,15 +19,47 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "30"))
 
 # Password hashing
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
+auth_scheme = HTTPBearer()
 
 # Database
 client = connect_to_db()
 db = client[os.getenv("MONGO_DB", "carrent")]
 users_col = db["users"]
+# ... existing code ...
+users_col = db["users"]
 brands_col = db["brands"]
 models_col = db["models"]
+categories_col = db["carcategories"]
 
-auth_scheme = HTTPBearer(auto_error=False)
+# ... existing code ...
+
+class BrandUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    country: Optional[str] = None
+
+class ModelUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    brand_id: Optional[str] = None
+
+class CategoryCreateRequest(BaseModel):
+    name: str
+    description: str
+    image_url: Optional[str] = None
+
+class CategoryUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    image_url: Optional[str] = None
+
+class CategoryResponse(BaseModel):
+    _id: str
+    name: str
+    description: str
+    image_url: Optional[str] = None
+
+# ... existing code ...
+
+
 
 # Super admin email (configured via environment variable)
 SUPER_ADMIN_EMAIL = os.getenv("SUPER_ADMIN_EMAIL", "superadmin@carrent.com")
@@ -343,5 +375,153 @@ def get_super_admin_info(user: dict = Depends(get_super_admin_user)):
     return {
         "email": user.get("email"),
         "role": user.get("role")
+    }
+
+# New Endpoints for Updates and Categories
+
+@router.put("/brands/{brand_id}", response_model=BrandResponse)
+def update_brand(brand_id: str, brand_data: BrandUpdateRequest, user: dict = Depends(get_super_admin_user)):
+    """
+    Update a car brand.
+    """
+    try:
+        if not ObjectId.is_valid(brand_id):
+            raise HTTPException(status_code=400, detail="Invalid brand ID")
+        
+        update_data = {k: v for k, v in brand_data.dict().items() if v is not None}
+        if not update_data:
+            raise HTTPException(status_code=400, detail="No data provided for update")
+        
+        update_data["updated_at"] = datetime.utcnow()
+        
+        result = brands_col.update_one(
+            {"_id": ObjectId(brand_id)},
+            {"$set": update_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Brand not found")
+            
+        updated_brand = brands_col.find_one({"_id": ObjectId(brand_id)})
+        updated_brand["_id"] = str(updated_brand["_id"])
+        return updated_brand
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating brand: {str(e)}")
+
+@router.put("/models/{model_id}", response_model=ModelResponse)
+def update_model(model_id: str, model_data: ModelUpdateRequest, user: dict = Depends(get_super_admin_user)):
+    """
+    Update a car model.
+    """
+    try:
+        if not ObjectId.is_valid(model_id):
+            raise HTTPException(status_code=400, detail="Invalid model ID")
+            
+        update_data = {k: v for k, v in model_data.dict().items() if v is not None}
+        if not update_data:
+            raise HTTPException(status_code=400, detail="No data provided for update")
+            
+        if "brand_id" in update_data:
+            if not ObjectId.is_valid(update_data["brand_id"]):
+                raise HTTPException(status_code=400, detail="Invalid brand ID")
+            # Verify brand exists
+            if not brands_col.find_one({"_id": ObjectId(update_data["brand_id"])}):
+                raise HTTPException(status_code=400, detail="Brand not found")
+        
+        update_data["updated_at"] = datetime.utcnow()
+        
+        result = models_col.update_one(
+            {"_id": ObjectId(model_id)},
+            {"$set": update_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Model not found")
+            
+        updated_model = models_col.find_one({"_id": ObjectId(model_id)})
+        updated_model["_id"] = str(updated_model["_id"])
+        return updated_model
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating model: {str(e)}")
+
+@router.post("/categories", response_model=CategoryResponse, status_code=status.HTTP_201_CREATED)
+def create_category(category_data: CategoryCreateRequest, user: dict = Depends(get_super_admin_user)):
+    """
+    Create a new category.
+    """
+    try:
+        # Check if category already exists
+        existing = categories_col.find_one({"name": {"$regex": f"^{category_data.name}$", "$options": "i"}})
+        if existing:
+            raise HTTPException(status_code=400, detail=f"Category '{category_data.name}' already exists")
+            
+        category_doc = category_data.dict()
+        category_doc["created_at"] = datetime.utcnow()
+        category_doc["updated_at"] = datetime.utcnow()
+        
+        result = categories_col.insert_one(category_doc)
+        
+        return {
+            "_id": str(result.inserted_id),
+            **category_data.dict()
         }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error creating category: {str(e)}")
+
+@router.put("/categories/{category_id}", response_model=CategoryResponse)
+def update_category(category_id: str, category_data: CategoryUpdateRequest, user: dict = Depends(get_super_admin_user)):
+    """
+    Update a category.
+    """
+    try:
+        if not ObjectId.is_valid(category_id):
+            raise HTTPException(status_code=400, detail="Invalid category ID")
+            
+        update_data = {k: v for k, v in category_data.dict().items() if v is not None}
+        if not update_data:
+            raise HTTPException(status_code=400, detail="No data provided for update")
+            
+        update_data["updated_at"] = datetime.utcnow()
+        
+        result = categories_col.update_one(
+            {"_id": ObjectId(category_id)},
+            {"$set": update_data}
+        )
+        
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Category not found")
+            
+        updated_category = categories_col.find_one({"_id": ObjectId(category_id)})
+        updated_category["_id"] = str(updated_category["_id"])
+        return updated_category
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating category: {str(e)}")
+
+@router.delete("/categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_category(category_id: str, user: dict = Depends(get_super_admin_user)):
+    """
+    Delete a category.
+    """
+    try:
+        if not ObjectId.is_valid(category_id):
+            raise HTTPException(status_code=400, detail="Invalid category ID")
+            
+        result = categories_col.delete_one({"_id": ObjectId(category_id)})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Category not found")
+            
+        return None
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error deleting category: {str(e)}")
 
