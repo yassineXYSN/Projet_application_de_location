@@ -34,7 +34,7 @@ async def get_cars_mapping():
         cars = list(cars_col.find({}))
         mapping = []
         
-        for idx, car in enumerate(cars, start=1):
+        for idx, car in enumerate(cars, start=2):
             # Get brand name using the same function as export_cars
             brand = get_brand_name(car.get("brand", ""))
             
