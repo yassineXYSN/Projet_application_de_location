@@ -1,195 +1,164 @@
 <div class="analysis-container">
-    <!-- Quick Insights Panel -->
-    <div class="insights-panel">
-        <div class="insight-item">
-            <div class="insight-icon">
-                <i class="fas fa-lightbulb"></i>
-            </div>
-            <div class="insight-content">
-                <h4>Quick Insight</h4>
-                <p *ngIf="getUtilizationRate() > 80">Your fleet utilization is excellent! Consider adding more cars to
-                    meet demand.</p>
-                <p *ngIf="getUtilizationRate() <= 80 && getUtilizationRate() > 50">Good fleet utilization. Monitor
-                    trends to optimize availability.</p>
-                <p *ngIf="getUtilizationRate() <= 50 && getUtilizationRate() > 0">Fleet utilization is low. Consider
-                    promotional strategies to increase bookings.</p>
-                <p *ngIf="getUtilizationRate() === 0">No active reservations. Start promoting your fleet to attract
-                    customers.</p>
-            </div>
-        </div>
-        <div class="insight-item">
-            <div class="insight-icon">
-                <i class="fas fa-arrow-trend-up"></i>
-            </div>
-            <div class="insight-content">
-                <h4>Performance Summary</h4>
-                <p>
-                    <span class="highlight">{{ stats.total_cars }}</span> total cars •
-                    <span class="highlight">{{ stats.available_cars }}</span> available •
-                    <span class="highlight">{{ stats.active_reservations }}</span> active reservations
-                </p>
-            </div>
-        </div>
-        <div class="insight-item">
-            <div class="insight-icon">
-                <i class="fas fa-dollar-sign"></i>
-            </div>
-            <div class="insight-content">
-                <h4>Revenue Overview</h4>
-                <p>
-                    Total income: <span class="highlight">{{ formatCurrency(stats.total_income) }}</span> •
-                    Avg per reservation: <span class="highlight">{{ formatCurrency(getAverageReservationValue())
-                        }}</span>
-                </p>
-            </div>
-        </div>
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-overlay">
+    <div class="loading-spinner"></div>
+    <p>Loading analytics...</p>
+  </div>
+  <!-- Key Metrics Cards -->
+  <div class="metrics-grid">
+    <div class="metric-card revenue">
+      <div class="metric-icon">
+        <i class="fas fa-money-bill-wave"></i>
+      </div>
+      <div class="metric-content">
+        <h3>{{ formatCurrency(stats.total_income) }}</h3>
+        <p>Total Revenue</p>
+        <span class="metric-trend">
+          <i class="fas fa-arrow-up"></i> All-time income
+        </span>
+      </div>
     </div>
 
-    <!-- Key Metrics Grid -->
-    <div class="metrics-grid">
-        <div class="metric-card">
-            <div class="metric-icon utilization">
-                <i class="fas fa-percentage"></i>
-            </div>
-            <div class="metric-content">
-                <h3>{{ getUtilizationRate() }}%</h3>
-                <p>Fleet Utilization</p>
-                <span class="metric-detail">{{ stats.active_reservations }} of {{ stats.total_cars }} cars in use</span>
-            </div>
-        </div>
-
-        <div class="metric-card">
-            <div class="metric-icon availability">
-                <i class="fas fa-check-circle"></i>
-            </div>
-            <div class="metric-content">
-                <h3>{{ getAvailabilityRate() }}%</h3>
-                <p>Availability Rate</p>
-                <span class="metric-detail">{{ stats.available_cars }} cars ready for booking</span>
-            </div>
-        </div>
-
-        <div class="metric-card">
-            <div class="metric-icon average">
-                <i class="fas fa-dollar-sign"></i>
-            </div>
-            <div class="metric-content">
-                <h3>{{ formatCurrency(getAverageReservationValue()) }}</h3>
-                <p>Average Reservation Value</p>
-                <span class="metric-detail">Based on {{ getTotalReservationsCount() }} total reservations</span>
-            </div>
-        </div>
-
-        <div class="metric-card">
-            <div class="metric-icon income">
-                <i class="fas fa-money-bill-wave"></i>
-            </div>
-            <div class="metric-content">
-                <h3>{{ formatCurrency(stats.total_income) }}</h3>
-                <p>Total Revenue</p>
-                <span class="metric-detail">All-time income from rentals</span>
-            </div>
-        </div>
+    <div class="metric-card utilization">
+      <div class="metric-icon">
+        <i class="fas fa-percentage"></i>
+      </div>
+      <div class="metric-content">
+        <h3>{{ getUtilizationRate() }}%</h3>
+        <p>Fleet Utilization</p>
+        <span class="metric-trend">
+          {{ stats.active_reservations }} of {{ stats.total_cars }} cars in use
+        </span>
+      </div>
     </div>
 
-    <!-- Detailed Statistics -->
-    <div class="stats-sections">
-        <!-- Fleet Statistics -->
-        <div class="stat-section">
-            <h3><i class="fas fa-car"></i> Fleet Statistics</h3>
-            <div class="stat-details">
-                <div class="stat-item">
-                    <span class="stat-label">Total Cars:</span>
-                    <span class="stat-value">{{ stats.total_cars }}</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-label">Available Cars:</span>
-                    <span class="stat-value available">{{ stats.available_cars }}</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-label">Reserved Cars:</span>
-                    <span class="stat-value reserved">{{ stats.active_reservations }}</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-label">Unavailable Cars:</span>
-                    <span class="stat-value unavailable">{{ stats.total_cars - stats.available_cars -
-                        stats.active_reservations }}</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Reservation Status Breakdown -->
-        <div class="stat-section">
-            <h3><i class="fas fa-calendar-alt"></i> Reservation Status Breakdown</h3>
-            <div class="status-breakdown">
-                <div *ngFor="let statusItem of getReservationsByStatus()" class="status-item">
-                    <div class="status-header">
-                        <span class="status-label">{{ statusItem.status | titlecase }}</span>
-                        <span class="status-count">{{ statusItem.count }}</span>
-                    </div>
-                    <div class="status-bar">
-                        <div class="status-bar-fill"
-                            [style.width.%]="getTotalReservationsCount() > 0 ? (statusItem.count / getTotalReservationsCount()) * 100 : 0"
-                            [ngClass]="'status-' + statusItem.status">
-                        </div>
-                    </div>
-                </div>
-                <div *ngIf="getReservationsByStatus().length === 0" class="no-data">
-                    <i class="fas fa-info-circle"></i>
-                    <p>No reservation data available</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Performance Indicators -->
-        <div class="stat-section">
-            <h3><i class="fas fa-tachometer-alt"></i> Performance Indicators</h3>
-            <div class="performance-grid">
-                <div class="performance-item">
-                    <div class="performance-label">Fleet Efficiency</div>
-                    <div class="performance-value">
-                        <div class="progress-ring" [style.--progress]="getUtilizationRate()">
-                            <svg class="progress-svg">
-                                <circle class="progress-bg" cx="50" cy="50" r="45"></circle>
-                                <circle class="progress-fill" cx="50" cy="50" r="45"></circle>
-                            </svg>
-                            <span class="progress-text">{{ getUtilizationRate() }}%</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="performance-item">
-                    <div class="performance-label">Revenue per Car</div>
-                    <div class="performance-value">
-                        <span class="revenue-value">
-                            {{ formatCurrency(getRevenuePerCar()) }}
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="metric-card availability">
+      <div class="metric-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <div class="metric-content">
+        <h3>{{ getAvailabilityRate() }}%</h3>
+        <p>Availability Rate</p>
+        <span class="metric-trend">
+          {{ stats.available_cars }} cars ready for booking
+        </span>
+      </div>
     </div>
 
-    <!-- Charts Section -->
-    <div class="charts-container">
-        <div class="chart-card">
-            <h3><i class="fas fa-chart-line"></i> Revenue Trend (Last 6 Months)</h3>
-            <div class="chart-wrapper">
-                <canvas id="revenueChart"></canvas>
-            </div>
-        </div>
-
-        <div class="chart-card">
-            <h3><i class="fas fa-chart-pie"></i> Reservation Status</h3>
-            <div class="chart-wrapper">
-                <canvas id="statusChart"></canvas>
-            </div>
-        </div>
-
-        <div class="chart-card">
-            <h3><i class="fas fa-chart-bar"></i> Fleet Utilization</h3>
-            <div class="chart-wrapper">
-                <canvas id="utilizationChart"></canvas>
-            </div>
-        </div>
+    <div class="metric-card average">
+      <div class="metric-icon">
+        <i class="fas fa-dollar-sign"></i>
+      </div>
+      <div class="metric-content">
+        <h3>{{ formatCurrency(getAverageReservationValue()) }}</h3>
+        <p>Avg Reservation Value</p>
+        <span class="metric-trend">
+          Based on {{ getTotalReservationsCount() }} reservations
+        </span>
+      </div>
     </div>
+  </div>
+
+  <!-- Charts Section -->
+  <div class="charts-section">
+    <!-- Revenue Trend -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3><i class="fas fa-chart-line"></i> Revenue Trend</h3>
+        <p class="chart-subtitle">Last 6 months revenue overview</p>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Reservation Status -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3><i class="fas fa-chart-pie"></i> Reservation Status</h3>
+        <p class="chart-subtitle">Distribution by status</p>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Fleet Utilization -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <h3><i class="fas fa-chart-bar"></i> Fleet Performance</h3>
+        <p class="chart-subtitle">Utilization vs Availability</p>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="utilizationChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Additional Insights -->
+  <div class="insights-section">
+    <!-- Monthly Reservations Chart -->
+    <div class="insight-card chart-insight">
+      <div class="insight-header">
+        <h3><i class="fas fa-calendar-alt"></i> Monthly Reservations</h3>
+        <p>Reservation count by month</p>
+      </div>
+      <div class="chart-wrapper-small">
+        <canvas id="monthlyRevenueChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Top Performing Cars -->
+    <div class="insight-card">
+      <div class="insight-header">
+        <h3><i class="fas fa-trophy"></i> Top Performing Cars</h3>
+        <p>Best revenue generators</p>
+      </div>
+      <div class="top-cars-list" *ngIf="topCars.length > 0; else noTopCars">
+        <div *ngFor="let car of topCars; let i = index" class="top-car-item">
+          <div class="car-rank">{{ i + 1 }}</div>
+          <div class="car-info">
+            <h4>{{ car.brand }} {{ car.model }}</h4>
+            <p>{{ car.reservations }} reservation{{ car.reservations !== 1 ? 's' : '' }}</p>
+          </div>
+          <div class="car-revenue">
+            <strong>{{ formatCurrency(car.revenue) }}</strong>
+          </div>
+        </div>
+      </div>
+      <ng-template #noTopCars>
+        <div class="no-data">
+          <i class="fas fa-info-circle"></i>
+          <p>No completed reservations yet</p>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Performance Summary -->
+    <div class="insight-card">
+      <div class="insight-header">
+        <h3><i class="fas fa-tachometer-alt"></i> Performance Summary</h3>
+        <p>Key performance indicators</p>
+      </div>
+      <div class="performance-metrics">
+        <div class="performance-item">
+          <div class="performance-label">Revenue per Car</div>
+          <div class="performance-value">{{ formatCurrency(getRevenuePerCar()) }}</div>
+        </div>
+        <div class="performance-item">
+          <div class="performance-label">Total Cars</div>
+          <div class="performance-value">{{ stats.total_cars }}</div>
+        </div>
+        <div class="performance-item">
+          <div class="performance-label">Active Reservations</div>
+          <div class="performance-value">{{ stats.active_reservations }}</div>
+        </div>
+        <div class="performance-item">
+          <div class="performance-label">Available Cars</div>
+          <div class="performance-value">{{ stats.available_cars }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

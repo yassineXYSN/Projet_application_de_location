@@ -23,7 +23,7 @@ import { catchError, of, finalize } from 'rxjs';
 export class DashboardComponent implements OnInit, OnDestroy {
   user: any = null;
   userProfile = signal<any>(null); // Full user profile with profile_picture
-  
+
   // Dashboard statistics
   stats: DashboardStats = {
     total_cars: 0,
@@ -31,27 +31,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
     active_reservations: 0,
     total_income: 0
   };
-  
+
   // Current reservations
   reservations: Reservation[] = [];
   reservationsLoading = signal(false);
-  
+
   // All reservations for analytics
   allReservations: Reservation[] = [];
   allReservationsLoading = signal(false);
-  
+
   // Analytics data from backend
   analyticsData: AnalyticsData | null = null;
   analyticsLoading = signal(false);
-  
+
   // Use signals for reactive properties with zoneless change detection
   loading = signal(true);
   error = signal<string | null>(null);
-  
+
   // Add Car Modal
   showAddCarModal = signal(false);
   @ViewChild(AddCarModalComponent) addCarModal: any;
-  
+
   // Fleet Management
   fleetCars: Car[] = [];
   fleetLoading = signal(false);
@@ -67,7 +67,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private dashboardService: DashboardService,
     private toastService: ToastService,
     private carsService: CarsService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     // Set dark theme on body (matching dashboard theme)
@@ -75,13 +75,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
       document.body.style.backgroundColor = '#1a1f2e';
       document.body.style.color = '#f7f7f7';
     }
-    
+
     // Auth guard handles authentication check - get user data
     this.user = this.auth.user();
-    
+
     // Load full user profile to get profile picture
     this.loadUserProfile();
-    
+
     // If user is not available yet (shouldn't happen after guard, but just in case)
     if (!this.user) {
       // Wait a bit for signal to update if guard just restored session
@@ -99,7 +99,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       }
     }
   }
-  
+
   ngOnDestroy(): void {
     // Reset body styles when leaving dashboard (optional - if you want to restore original)
     // if (typeof document !== 'undefined') {
@@ -128,7 +128,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // Option 1: Fetch all stats from a single endpoint
     this.dashboardService.getDashboardStats().pipe(
       catchError((error) => {
-        
+
         this.error.set('Failed to load dashboard data. Please try again later.');
         // Return default values on error
         return of<DashboardStats>({
@@ -155,7 +155,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     // Load current reservations
     this.loadCurrentReservations();
-    
+
     // Load fleet cars
     this.loadFleetCars();
 
@@ -173,7 +173,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
    */
   loadFleetCars(): void {
     this.fleetLoading.set(true);
-    
+
     this.carsService.getSellerCars().pipe(
       catchError((error) => {
         return of<Car[]>([]);
@@ -194,7 +194,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   loadCurrentReservations(): void {
     console.log('[DEBUG] loadCurrentReservations called');
     this.reservationsLoading.set(true);
-    
+
     this.dashboardService.getCurrentReservations().pipe(
       catchError((error) => {
         console.error('[DEBUG] Error loading reservations:', error);
@@ -234,9 +234,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * Load all reservations for analytics
    */
   loadAllReservations(): void {
+    // Refresh dashboard stats as well
+    this.loadDashboardData();
+
     this.allReservationsLoading.set(true);
     this.analyticsLoading.set(true);
-    
+
     // Load both all reservations and analytics data
     this.dashboardService.getAllReservations().pipe(
       catchError((error) => {
@@ -250,7 +253,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.allReservations = reservations;
       }
     });
-    
+
     // Load analytics data from backend
     this.dashboardService.getAnalytics().pipe(
       catchError((error) => {
@@ -273,10 +276,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   formatDate(dateString: string): string {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-      year: 'numeric', 
-      month: 'short', 
-      day: 'numeric' 
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
     });
   }
 
@@ -463,7 +466,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   closeAddCarModal(): void {
     this.showAddCarModal.set(false);
   }
-  
+
   /**
    * View car details
    */
@@ -496,21 +499,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
   toggleCarAvailability(car: Car): void {
     const updatingIds = this.availabilityUpdatingIds();
     if (updatingIds.has(car._id)) return;
-    
+
     // Create new Set to trigger change detection
     const newSet = new Set(updatingIds);
     newSet.add(car._id);
     this.availabilityUpdatingIds.set(newSet);
-    
+
     const newAvailability = !car.is_available;
     const carId = car._id;
-    
+
     // Optimistically update the UI
     const carIndex = this.fleetCars.findIndex(c => c._id === carId);
     if (carIndex !== -1) {
       this.fleetCars[carIndex].is_available = newAvailability;
     }
-    
+
     this.carsService.setCarAvailability(carId, newAvailability)
       .pipe(
         finalize(() => {
@@ -540,7 +543,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         }
       });
   }
-  
+
   /**
    * Handle car form submission from modal
    */

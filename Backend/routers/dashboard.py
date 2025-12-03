@@ -940,22 +940,23 @@ def get_revenue_trend_chart(months: int = 6, user_id: str = Depends(get_current_
         now = datetime.now()
         start_date = now - relativedelta(months=months)
         
-        # Build match query
+        # Build match query - include both completed and confirmed for revenue
+        # Use start_date for filtering to show when rentals actually happened
         match_query = {
-            "status": "completed",
-            "created_at": {"$gte": start_date}
+            "status": {"$in": ["completed", "confirmed"]},
+            "start_date": {"$gte": start_date}
         }
         if seller_id:
             match_query["car_id"] = {"$in": seller_car_ids}
         
-        # Aggregate revenue by month
+        # Aggregate revenue by month using start_date
         pipeline = [
             {"$match": match_query},
             {
                 "$group": {
                     "_id": {
-                        "year": {"$year": "$created_at"},
-                        "month": {"$month": "$created_at"}
+                        "year": {"$year": "$start_date"},
+                        "month": {"$month": "$start_date"}
                     },
                     "total_revenue": {"$sum": "$total_price"}
                 }
