@@ -28,6 +28,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   stats: DashboardStats = {
     total_cars: 0,
     available_cars: 0,
+    reserved_cars: 0,
     active_reservations: 0,
     total_income: 0
   };
@@ -134,6 +135,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         return of<DashboardStats>({
           total_cars: 0,
           available_cars: 0,
+          reserved_cars: 0,
           active_reservations: 0,
           total_income: 0
         });

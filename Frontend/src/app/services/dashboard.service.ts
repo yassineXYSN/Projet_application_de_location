@@ -6,6 +6,7 @@ import { tap } from 'rxjs/operators';
 export interface DashboardStats {
   total_cars: number;
   available_cars: number;
+  reserved_cars: number;  // Currently reserved/unavailable cars
   active_reservations: number;
   total_income: number;
 }

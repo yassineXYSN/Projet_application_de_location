@@ -75,6 +75,7 @@ def get_current_user_role(user_id: str) -> Optional[str]:
 class DashboardStatsResponse(BaseModel):
     total_cars: int
     available_cars: int
+    reserved_cars: int  # Currently reserved/unavailable cars
     active_reservations: int
     total_income: float
 
@@ -111,12 +112,14 @@ def get_dashboard_stats(user_id: str = Depends(get_current_user_id)):
         # Get stats using functions from cars and reservations routers
         total_cars = cars.get_total_cars_count(seller_id=seller_id)
         available_cars = cars.get_available_cars_count(seller_id=seller_id)
+        reserved_cars = cars.get_currently_reserved_cars_count(seller_id=seller_id)
         active_reservations = reservations.get_active_reservations_count(seller_id=seller_id)
         total_income = reservations.get_total_income(seller_id=seller_id)
         
         return DashboardStatsResponse(
             total_cars=total_cars,
             available_cars=available_cars,
+            reserved_cars=reserved_cars,
             active_reservations=active_reservations,
             total_income=total_income
         )
@@ -140,14 +143,7 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
     """
     try:
         from bson import ObjectId
-        import logging
-        
-        logger = logging.getLogger(__name__)
-        
-        logger.info(f"[DEBUG] get_current_reservations called with user_id: {user_id}")
-        
         user_role = get_current_user_role(user_id)
-        logger.info(f"[DEBUG] User role: {user_role}")
         
         if not user_role:
             raise HTTPException(
@@ -158,34 +154,17 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
         reservations_col = db["reservations"]
         cars_col = db["cars"]
         
-        # Debug: Count total reservations in database
-        total_reservations_count = reservations_col.count_documents({})
-        logger.info(f"[DEBUG] Total reservations in database: {total_reservations_count}")
-        
-        # Debug: Show sample reservations
-        sample_reservations = list(reservations_col.find({}).limit(3))
-        logger.info(f"[DEBUG] Sample reservations (first 3): {[str(r.get('_id', 'N/A')) + ' - car_id: ' + str(r.get('car_id', 'N/A')) + ' - status: ' + str(r.get('status', 'N/A')) for r in sample_reservations]}")
+
         
         seller_car_ids = []
         if user_role == "seller":
             # Find cars belonging to the seller and get their ObjectIds
             seller_cars = list(cars_col.find({"seller_id": ObjectId(user_id)}, {"_id": 1}))
             seller_car_ids = [car["_id"] for car in seller_cars]
-            logger.info(f"[DEBUG] Seller has {len(seller_car_ids)} cars. Car IDs: {[str(cid) for cid in seller_car_ids]}")
             
-            # Debug: Check reservations for these cars (before date filtering)
-            reservations_for_seller_cars = list(reservations_col.find({"car_id": {"$in": seller_car_ids}}))
-            logger.info(f"[DEBUG] Reservations for seller's cars (all statuses): {len(reservations_for_seller_cars)}")
-            for res in reservations_for_seller_cars:
-                logger.info(f"[DEBUG]   - Reservation ID: {res.get('_id')}, Car ID: {res.get('car_id')}, Status: {res.get('status')}, Start: {res.get('start_date')}, End: {res.get('end_date')}")
-        else:
-            logger.info(f"[DEBUG] User is admin, will fetch all reservations")
-        
         utc_now = datetime.now(timezone.utc)
         # Use naive datetime for comparison since DB dates appear to be naive
         today_start = datetime.combine(utc_now.date(), time.min)
-        
-        logger.info(f"[DEBUG] Current date: {today_start}")
 
         # Show pending, confirmed, and canceled reservations (regardless of date)
         match_query: dict = {
@@ -211,11 +190,7 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
                 ]
             }
         
-        logger.info(f"[DEBUG] Match query: {match_query}")
-        
-        # Debug: Count matching reservations before aggregation
-        match_count = reservations_col.count_documents(match_query)
-        logger.info(f"[DEBUG] Reservations matching query (before aggregation): {match_count}")
+
         
         pipeline = [
             {"$match": match_query},
@@ -349,23 +324,15 @@ def get_current_reservations(user_id: str = Depends(get_current_user_id)):
         ]
         
         reservations = list(reservations_col.aggregate(pipeline))
-        logger.info(f"[DEBUG] Reservations after aggregation: {len(reservations)}")
         
         serialized_reservations = [_serialize_doc(res) for res in reservations]
         
-        logger.info(f"[DEBUG] Returning {len(serialized_reservations)} reservations")
-        if serialized_reservations:
-            logger.info(f"[DEBUG] First reservation sample: ID={serialized_reservations[0].get('_id')}, Car={serialized_reservations[0].get('car', {}).get('brand', 'N/A')}, Status={serialized_reservations[0].get('status')}")
-            
         return serialized_reservations
     
     except HTTPException:
         raise
     except Exception as e:
         import traceback
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.error(f"[DEBUG] Exception in get_current_reservations: {str(e)}")
         traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -380,28 +347,21 @@ def get_reservations_debug(user_id: str = Depends(get_current_user_id)):
     No filters applied - shows everything.
     """
     try:
-        import logging
-        from bson import ObjectId
-        
-        logger = logging.getLogger(__name__)
-        logger.info(f"[DEBUG] get_reservations_debug called with user_id: {user_id}")
-        
         user_role = get_current_user_role(user_id)
-        logger.info(f"[DEBUG] User role: {user_role}")
         
         reservations_col = db["reservations"]
         cars_col = db["cars"]
         
         # Get all reservations
         all_reservations = list(reservations_col.find({}))
-        logger.info(f"[DEBUG] Total reservations in DB: {len(all_reservations)}")
+
         
         # Get seller's cars if seller
         seller_car_ids = []
         if user_role == "seller":
             seller_cars = list(cars_col.find({"seller_id": ObjectId(user_id)}, {"_id": 1}))
             seller_car_ids = [car["_id"] for car in seller_cars]
-            logger.info(f"[DEBUG] Seller car IDs (ObjectId): {[str(cid) for cid in seller_car_ids]}")
+
         
         debug_info = {
             "total_reservations": len(all_reservations),
@@ -444,10 +404,7 @@ def get_reservations_debug(user_id: str = Depends(get_current_user_id)):
         return debug_info
     
     except Exception as e:
-        import logging
         import traceback
-        logger = logging.getLogger(__name__)
-        logger.error(f"[DEBUG] Exception in get_reservations_debug: {str(e)}")
         traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -601,10 +558,6 @@ def get_user_profile(target_user_id: str, user_id: str = Depends(get_current_use
     """
     try:
         from bson import ObjectId
-        import logging
-
-        logger = logging.getLogger(__name__)
-        logger.info(f"[DEBUG] get_user_profile called by user {user_id} for target {target_user_id}")
 
         user_role = get_current_user_role(user_id)
         if not user_role:
@@ -759,10 +712,7 @@ def get_user_profile(target_user_id: str, user_id: str = Depends(get_current_use
     except HTTPException:
         raise
     except Exception as e:
-        import logging
         import traceback
-        logger = logging.getLogger(__name__)
-        logger.error(f"[DEBUG] Exception in get_user_profile: {str(e)}")
         traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

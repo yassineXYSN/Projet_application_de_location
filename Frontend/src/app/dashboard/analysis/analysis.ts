@@ -30,6 +30,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() stats: DashboardStats = {
     total_cars: 0,
     available_cars: 0,
+    reserved_cars: 0,
     active_reservations: 0,
     total_income: 0
   };
@@ -47,7 +48,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
   topCars: TopCar[] = [];
   monthlyData: MonthlyData[] = [];
 
-  constructor(private dashboardService: DashboardService) {}
+  constructor(private dashboardService: DashboardService) { }
 
   ngOnInit(): void {
     // Use input data if available, otherwise load from service
@@ -71,10 +72,10 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
 
   loadData(): void {
     this.loading = true;
-    
+
     let analyticsLoaded = false;
     let reservationsLoaded = false;
-    
+
     // Timeout fallback to ensure loading state clears
     const timeout = setTimeout(() => {
       if (this.loading) {
@@ -86,7 +87,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
         }, 100);
       }
     }, 10000); // 10 second timeout
-    
+
     const checkComplete = () => {
       if (analyticsLoaded && reservationsLoaded) {
         clearTimeout(timeout);
@@ -97,7 +98,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
         }, 100);
       }
     };
-    
+
     // Load analytics
     this.dashboardService.getAnalytics().subscribe({
       next: (analytics) => {
@@ -140,7 +141,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Calculate top performing cars
     const carStats = new Map<string, { brand: string; model: string; reservations: number; revenue: number }>();
-    
+
     this.reservations.forEach(res => {
       if (res.car && res.status === 'completed') {
         const carId = res.car._id || res.car_id;
@@ -165,13 +166,13 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Calculate monthly data
     const monthlyMap = new Map<string, { revenue: number; reservations: number }>();
-    
+
     this.reservations.forEach(res => {
       if (res.start_date) {
         const date = new Date(res.start_date);
         const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         const monthName = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-        
+
         if (!monthlyMap.has(monthKey)) {
           monthlyMap.set(monthKey, { revenue: 0, reservations: 0 });
         }
@@ -210,7 +211,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     // Ensure we have data
-    const labels = this.monthlyData.length > 0 
+    const labels = this.monthlyData.length > 0
       ? this.monthlyData.map(d => d.month)
       : ['No Data'];
     const data = this.monthlyData.length > 0

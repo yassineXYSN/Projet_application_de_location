@@ -14,6 +14,7 @@ export class DashboardMainComponent {
   @Input() stats: DashboardStats = {
     total_cars: 0,
     available_cars: 0,
+    reserved_cars: 0,
     active_reservations: 0,
     total_income: 0
   };
