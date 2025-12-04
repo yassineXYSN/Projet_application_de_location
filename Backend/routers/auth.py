@@ -4,7 +4,9 @@ from typing import Optional, List
 import urllib.parse
 import httpx
 
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+import shutil
+import uuid
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, UploadFile, File
 from fastapi.security import OAuth2PasswordRequestForm, HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import RedirectResponse, JSONResponse
 from jose import JWTError, jwt
@@ -745,6 +747,50 @@ def update_profile(
 class ChangePasswordRequest(BaseModel):
     current_password: str
     new_password: str
+
+
+@router.post("/upload")
+async def upload_image(file: UploadFile = File(...)):
+    """
+    Upload an image file and return its URL.
+    """
+    try:
+        # Validate file type
+        if not file.content_type.startswith("image/"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="File must be an image"
+            )
+        
+        # Generate unique filename
+        file_ext = file.filename.split(".")[-1] if "." in file.filename else "jpg"
+        filename = f"{uuid.uuid4()}.{file_ext}"
+        # Ensure directory exists (redundant if main.py does it, but safe)
+        os.makedirs("static/uploads", exist_ok=True)
+        
+        file_path = f"static/uploads/{filename}"
+        
+        # Save file
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+            
+        # Return URL
+        # Use relative path or full URL depending on requirement. 
+        # Frontend expects full URL usually, but relative is more portable.
+        # Let's return full URL based on BACKEND_BASE_URL env var or request.base_url
+        backend_base = os.getenv("BACKEND_BASE_URL", "http://localhost:8000")
+        # Remove trailing slash from backend_base to avoid double slashes
+        backend_base = backend_base.rstrip('/')
+        url = f"{backend_base}/{file_path}"
+        
+        return {"url": url}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to upload image: {str(e)}"
+        )
 
 
 @router.post("/change-password")

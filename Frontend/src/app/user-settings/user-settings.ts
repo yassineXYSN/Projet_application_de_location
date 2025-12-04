@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 interface UpdateProfileData {
     first_name?: string;
@@ -81,41 +82,65 @@ export class UserSettingsComponent implements OnInit {
         });
     }
 
+    private buildImageUrl(imagePath: string | null | undefined): string | null {
+        if (!imagePath) return null;
+        
+        let url: string;
+        
+        // If already a full URL, use it as-is
+        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+            url = imagePath;
+        } else {
+            // Remove leading slash if present to avoid double slashes
+            const cleanPath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
+            
+            // Ensure API_BASE doesn't end with a slash
+            const baseUrl = this.API_BASE.endsWith('/') ? this.API_BASE.slice(0, -1) : this.API_BASE;
+            
+            url = `${baseUrl}/${cleanPath}`;
+        }
+        
+        // Normalize URL: replace double slashes (except after protocol) with single slash
+        // This handles cases like http://localhost:8000//path -> http://localhost:8000/path
+        return url.replace(/([^:]\/)\/+/g, '$1');
+    }
+
     loadUserData() {
         this.loading.set(true);
-        const user = this.auth.user() as any;
+        
+        // Fetch full user profile from API to get all fields including images
+        this.auth.getMe().subscribe({
+            next: (user) => {
+                this.profileForm = {
+                    first_name: user.first_name || '',
+                    last_name: user.last_name || '',
+                    phone_number: user.phone_number || '',
+                    address: user.address || ''
+                };
 
-        if (user) {
-            this.profileForm = {
-                first_name: user.first_name || '',
-                last_name: user.last_name || '',
-                phone_number: user.phone_number || '',
-                address: user.address || ''
-            };
-
-            // Set image previews with full URLs
-            if (user.profile_picture) {
-                // Check if it's already a full URL or a relative path
-                const profilePicUrl = user.profile_picture.startsWith('http')
-                    ? user.profile_picture
-                    : `${this.API_BASE}${user.profile_picture}`;
-                this.profilePicPreview.set(profilePicUrl);
+                // Set image previews with full URLs
+                const profilePicUrl = this.buildImageUrl(user.profile_picture);
+                if (profilePicUrl) {
+                    this.profilePicPreview.set(profilePicUrl);
+                }
+                
+                const idFrontUrl = this.buildImageUrl(user.national_id_front_image);
+                if (idFrontUrl) {
+                    this.idFrontPreview.set(idFrontUrl);
+                }
+                
+                const idBackUrl = this.buildImageUrl(user.national_id_back_image);
+                if (idBackUrl) {
+                    this.idBackPreview.set(idBackUrl);
+                }
+                
+                this.loading.set(false);
+            },
+            error: (err) => {
+                console.error('Error loading user data:', err);
+                this.loading.set(false);
             }
-            if (user.national_id_front_image) {
-                const idFrontUrl = user.national_id_front_image.startsWith('http')
-                    ? user.national_id_front_image
-                    : `${this.API_BASE}${user.national_id_front_image}`;
-                this.idFrontPreview.set(idFrontUrl);
-            }
-            if (user.national_id_back_image) {
-                const idBackUrl = user.national_id_back_image.startsWith('http')
-                    ? user.national_id_back_image
-                    : `${this.API_BASE}${user.national_id_back_image}`;
-                this.idBackPreview.set(idBackUrl);
-            }
-        }
-
-        this.loading.set(false);
+        });
     }
 
     async updateProfile() {
@@ -264,24 +289,30 @@ export class UserSettingsComponent implements OnInit {
         this.uploadingProfilePic.set(true);
         this.profilePicMessage.set(null);
 
-        const formData = new FormData();
-        formData.append('profile_picture', this.profilePicFile);
+        try {
+            // Upload the image file first
+            const response = await firstValueFrom(this.auth.uploadImage(this.profilePicFile));
+            
+            // Then update the profile with the URL
+            const updatedUser = await firstValueFrom(this.auth.updateProfile({
+                profile_picture: response.url
+            }));
 
-        this.http.patch(`${this.API_BASE}/auth/me`, formData, { headers: this.getHeaders() })
-            .subscribe({
-                next: () => {
-                    this.profilePicMessage.set({ type: 'success', text: 'Profile picture updated successfully!' });
-                    this.auth.getMe().subscribe();
-                    this.uploadingProfilePic.set(false);
-                    this.profilePicFile = null;
-                    setTimeout(() => this.profilePicMessage.set(null), 3000);
-                },
-                error: (err) => {
-                    console.error('Error uploading profile picture:', err);
-                    this.profilePicMessage.set({ type: 'error', text: err.error?.detail || 'Failed to upload image' });
-                    this.uploadingProfilePic.set(false);
-                }
-            });
+            // Update preview with the new URL
+            const profilePicUrl = this.buildImageUrl(updatedUser.profile_picture);
+            if (profilePicUrl) {
+                this.profilePicPreview.set(profilePicUrl);
+            }
+
+            this.profilePicMessage.set({ type: 'success', text: 'Profile picture updated successfully!' });
+            this.profilePicFile = null;
+            setTimeout(() => this.profilePicMessage.set(null), 3000);
+        } catch (err: any) {
+            console.error('Error uploading profile picture:', err);
+            this.profilePicMessage.set({ type: 'error', text: err.error?.detail || 'Failed to upload image' });
+        } finally {
+            this.uploadingProfilePic.set(false);
+        }
     }
 
     async uploadIdPhotos() {
@@ -294,32 +325,62 @@ export class UserSettingsComponent implements OnInit {
         this.uploadingIdBack.set(!!this.idBackFile);
         this.idPhotosMessage.set(null);
 
-        const formData = new FormData();
-        if (this.idFrontFile) {
-            formData.append('national_id_front_image', this.idFrontFile);
-        }
-        if (this.idBackFile) {
-            formData.append('national_id_back_image', this.idBackFile);
-        }
+        try {
+            const updateData: any = {};
 
-        this.http.patch(`${this.API_BASE}/auth/me`, formData, { headers: this.getHeaders() })
-            .subscribe({
-                next: () => {
-                    this.idPhotosMessage.set({ type: 'success', text: 'ID photos updated successfully!' });
-                    this.auth.getMe().subscribe();
+            // Upload front ID image if provided
+            if (this.idFrontFile) {
+                try {
+                    const response = await firstValueFrom(this.auth.uploadImage(this.idFrontFile));
+                    updateData.national_id_front_image = response.url;
+                } catch (err) {
+                    console.error('Error uploading front ID:', err);
+                    this.idPhotosMessage.set({ type: 'error', text: 'Failed to upload front ID image' });
                     this.uploadingIdFront.set(false);
                     this.uploadingIdBack.set(false);
-                    this.idFrontFile = null;
-                    this.idBackFile = null;
-                    setTimeout(() => this.idPhotosMessage.set(null), 3000);
-                },
-                error: (err) => {
-                    console.error('Error uploading ID photos:', err);
-                    this.idPhotosMessage.set({ type: 'error', text: err.error?.detail || 'Failed to upload images' });
-                    this.uploadingIdFront.set(false);
-                    this.uploadingIdBack.set(false);
+                    return;
                 }
-            });
+            }
+
+            // Upload back ID image if provided
+            if (this.idBackFile) {
+                try {
+                    const response = await firstValueFrom(this.auth.uploadImage(this.idBackFile));
+                    updateData.national_id_back_image = response.url;
+                } catch (err) {
+                    console.error('Error uploading back ID:', err);
+                    this.idPhotosMessage.set({ type: 'error', text: 'Failed to upload back ID image' });
+                    this.uploadingIdFront.set(false);
+                    this.uploadingIdBack.set(false);
+                    return;
+                }
+            }
+
+            // Update profile with the uploaded image URLs
+            const updatedUser = await firstValueFrom(this.auth.updateProfile(updateData));
+
+            // Update previews with the new URLs
+            const idFrontUrl = this.buildImageUrl(updatedUser.national_id_front_image);
+            if (idFrontUrl) {
+                this.idFrontPreview.set(idFrontUrl);
+            }
+            
+            const idBackUrl = this.buildImageUrl(updatedUser.national_id_back_image);
+            if (idBackUrl) {
+                this.idBackPreview.set(idBackUrl);
+            }
+
+            this.idPhotosMessage.set({ type: 'success', text: 'ID photos updated successfully!' });
+            this.idFrontFile = null;
+            this.idBackFile = null;
+            setTimeout(() => this.idPhotosMessage.set(null), 3000);
+        } catch (err: any) {
+            console.error('Error uploading ID photos:', err);
+            this.idPhotosMessage.set({ type: 'error', text: err.error?.detail || 'Failed to upload images' });
+        } finally {
+            this.uploadingIdFront.set(false);
+            this.uploadingIdBack.set(false);
+        }
     }
 
     getUserInitials(): string {

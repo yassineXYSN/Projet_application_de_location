@@ -84,7 +84,8 @@
               (click)="showDropdown = false">
               <span>👤</span> My Profile
             </a>
-            <a *ngIf="auth.user()?.role === 'customer'" routerLink="/" class="dropdown-item">
+            <a *ngIf="auth.user()?.role === 'customer'" routerLink="/my-reservations" class="dropdown-item"
+              (click)="showDropdown = false">
               <span>🔖</span> My Reservations
             </a>
             <a routerLink="/settings" class="dropdown-item" (click)="showDropdown = false">

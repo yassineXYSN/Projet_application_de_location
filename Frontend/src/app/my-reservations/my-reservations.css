@@ -1,0 +1,629 @@
+/* ============================================================================
+   🎨 IKRI.TN MY RESERVATIONS PAGE - Cyberpunk theme matching the application
+   ============================================================================ */
+
+/* CSS Variables */
+:root {
+  --background-primary: #0a0e27;
+  --background-secondary: #111827;
+  --text-primary: #f0f9ff;
+  --text-secondary: #94a3b8;
+  --accent-cyan: #68c2d9;
+  --brand-red: #d92a2a;
+  --accent-dark-blue: #1e3a5f;
+  --glass-bg: rgba(17, 24, 39, 0.7);
+  --glass-border: rgba(104, 194, 217, 0.2);
+  --glow-cyan: 0 0 15px rgba(104, 194, 217, 0.5);
+  --glow-red: 0 0 15px rgba(217, 42, 42, 0.5);
+}
+
+/* Page Container */
+.my-reservations-page {
+  min-height: calc(100vh - 300px);
+  background: var(--background-primary);
+  padding: 2rem 0;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Background Grid Animation */
+.my-reservations-page::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: linear-gradient(rgba(104, 194, 217, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(104, 194, 217, 0.08) 1px, transparent 1px);
+  background-size: 50px 50px;
+  animation: gridScroll 20s linear infinite;
+  opacity: 0.3;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes gridScroll {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(50px); }
+}
+
+/* Loading & Error States */
+.loading-container,
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  color: var(--text-primary);
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+
+.spinner {
+  width: 80px;
+  height: 80px;
+  border: 5px solid rgba(104, 194, 217, 0.2);
+  border-top-color: var(--accent-cyan);
+  border-right-color: var(--brand-red);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  box-shadow: var(--glow-cyan);
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.error-container i {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  color: var(--brand-red);
+  text-shadow: var(--glow-red);
+}
+
+.btn-retry {
+  margin-top: 1rem;
+  padding: 0.75rem 2rem;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-dark-blue));
+  color: var(--text-primary);
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: var(--glow-cyan);
+  text-transform: uppercase;
+}
+
+.btn-retry:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 25px rgba(104, 194, 217, 0.7);
+}
+
+/* Container */
+.reservations-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 2rem;
+  position: relative;
+  z-index: 2;
+}
+
+/* Page Header */
+.page-header {
+  margin-bottom: 3rem;
+  text-align: center;
+}
+
+.header-content {
+  position: relative;
+}
+
+.page-title {
+  font-size: 2.8rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-shadow: var(--glow-cyan);
+  animation: textGlow 2s ease-in-out infinite;
+}
+
+@keyframes textGlow {
+  0%, 100% { text-shadow: var(--glow-cyan); }
+  50% { text-shadow: 0 0 25px rgba(104, 194, 217, 0.8); }
+}
+
+.page-title i {
+  font-size: 2.5rem;
+  color: var(--accent-cyan);
+}
+
+.page-subtitle {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Statistics Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 3rem;
+}
+
+.stat-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(15px);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: all 0.4s ease;
+  position: relative;
+  overflow: hidden;
+  min-width: 0; /* Allow flex items to shrink */
+}
+
+.stat-card::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(45deg, var(--accent-cyan), var(--brand-red), var(--accent-cyan));
+  border-radius: 16px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 0;
+  animation: rotateBorder 4s linear infinite;
+}
+
+@keyframes rotateBorder {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.stat-card:hover::before {
+  opacity: 0.6;
+}
+
+.stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 30px rgba(104, 194, 217, 0.3);
+  border-color: var(--accent-cyan);
+}
+
+.stat-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.2), rgba(74, 158, 255, 0.2));
+  color: var(--accent-cyan);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.stat-content {
+  flex: 1;
+  position: relative;
+  z-index: 1;
+  min-width: 0; /* Allow text to wrap */
+  overflow: hidden;
+}
+
+.stat-content h3 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem 0;
+  color: var(--text-primary);
+  word-break: break-word;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* For currency values specifically */
+.stat-card-currency .stat-content h3.currency-value {
+  font-size: 1.15rem;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.stat-content p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* Tabs */
+.tabs-container {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  padding: 0.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.tab-button {
+  flex: 1;
+  padding: 1rem 1.5rem;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  position: relative;
+}
+
+.tab-button:hover {
+  background: rgba(104, 194, 217, 0.1);
+  color: var(--accent-cyan);
+}
+
+.tab-button.active {
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-dark-blue));
+  color: var(--text-primary);
+  box-shadow: var(--glow-cyan);
+}
+
+.tab-button .badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--text-primary);
+  padding: 0.25rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-left: 0.5rem;
+}
+
+/* Reservations Content */
+.reservations-content {
+  background: var(--glass-bg);
+  backdrop-filter: blur(15px);
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(104, 194, 217, 0.05);
+  border: 1px solid var(--glass-border);
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--text-secondary);
+}
+
+.empty-icon {
+  font-size: 4rem;
+  color: var(--accent-cyan);
+  margin-bottom: 1rem;
+  opacity: 0.6;
+}
+
+.empty-state h3 {
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-primary);
+}
+
+.empty-state p {
+  margin-bottom: 2rem;
+  color: var(--text-secondary);
+}
+
+.btn-browse {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-dark-blue));
+  color: var(--text-primary);
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  box-shadow: var(--glow-cyan);
+}
+
+.btn-browse:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 25px rgba(104, 194, 217, 0.7);
+}
+
+/* Reservations Grid */
+.reservations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  gap: 1.5rem;
+}
+
+/* Reservation Card */
+.reservation-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(15px);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: all 0.4s ease;
+  position: relative;
+}
+
+.reservation-card::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(45deg, var(--accent-cyan), var(--brand-red), var(--accent-cyan));
+  border-radius: 16px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 0;
+  animation: rotateBorder 4s linear infinite;
+}
+
+.reservation-card:hover::before {
+  opacity: 0.4;
+}
+
+.reservation-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 30px rgba(104, 194, 217, 0.3);
+  border-color: var(--accent-cyan);
+}
+
+
+/* Card Header */
+.card-header {
+  display: flex;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--glass-border);
+  position: relative;
+  z-index: 1;
+}
+
+.car-image-wrapper {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid var(--glass-border);
+}
+
+.car-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.status-badge {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.status-pending {
+  background: rgba(255, 193, 7, 0.9);
+  color: #856404;
+}
+
+.status-confirmed {
+  background: rgba(40, 167, 69, 0.9);
+  color: white;
+}
+
+.status-completed {
+  background: rgba(0, 123, 255, 0.9);
+  color: white;
+}
+
+.status-canceled {
+  background: rgba(220, 53, 69, 0.9);
+  color: white;
+}
+
+.car-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.car-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem 0;
+  color: var(--text-primary);
+}
+
+.car-details {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin: 0 0 0.75rem 0;
+}
+
+.price-tag {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.price-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.price-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  text-shadow: var(--glow-cyan);
+}
+
+/* Card Body */
+.card-body {
+  padding: 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.info-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.info-row:last-child {
+  margin-bottom: 0;
+}
+
+.info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.info-item i {
+  color: var(--accent-cyan);
+  font-size: 1.1rem;
+  margin-top: 0.25rem;
+  flex-shrink: 0;
+}
+
+.info-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.info-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.info-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Card Footer */
+.card-footer {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: rgba(10, 14, 39, 0.5);
+  border-top: 1px solid var(--glass-border);
+  position: relative;
+  z-index: 1;
+}
+
+.btn-view-car {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-view-car {
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-dark-blue));
+  color: var(--text-primary);
+  box-shadow: var(--glow-cyan);
+}
+
+.btn-view-car:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 25px rgba(104, 194, 217, 0.7);
+}
+
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .my-reservations-page {
+    padding: 1rem 0;
+  }
+
+  .reservations-container {
+    padding: 0 1rem;
+  }
+
+  .page-title {
+    font-size: 1.75rem;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reservations-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card-header {
+    flex-direction: column;
+  }
+
+  .car-image-wrapper {
+    width: 100%;
+    height: 200px;
+  }
+
+  .info-row {
+    grid-template-columns: 1fr;
+  }
+
+  .card-footer {
+    flex-direction: column;
+  }
+
+  .tabs-container {
+    flex-direction: column;
+  }
+}

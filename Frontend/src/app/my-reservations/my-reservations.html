@@ -1,0 +1,208 @@
+<div class="my-reservations-page">
+  <!-- Loading State -->
+  <div *ngIf="loading()" class="loading-container">
+    <div class="spinner"></div>
+    <p>Loading your reservations...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error() && !loading()" class="error-container">
+    <i class="fas fa-exclamation-circle"></i>
+    <p>{{ error() }}</p>
+    <button class="btn-retry" (click)="loadReservations()">
+      <i class="fas fa-redo"></i> Try Again
+    </button>
+  </div>
+
+  <!-- Main Content -->
+  <div *ngIf="!loading() && !error()" class="reservations-container">
+    <!-- Header Section -->
+    <div class="page-header">
+      <div class="header-content">
+        <h1 class="page-title">
+          <i class="fas fa-calendar-check"></i>
+          My Reservations
+        </h1>
+        <p class="page-subtitle">Manage and track all your car rental bookings</p>
+      </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid" *ngIf="statistics()">
+      <div class="stat-card">
+        <div class="stat-icon stat-total">
+          <i class="fas fa-list"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ statistics()!.total_reservations }}</h3>
+          <p>Total Reservations</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-active">
+          <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ statistics()!.current_reservations_count }}</h3>
+          <p>Active Bookings</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-completed">
+          <i class="fas fa-check-double"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ statistics()!.past_reservations_count }}</h3>
+          <p>Completed Trips</p>
+        </div>
+      </div>
+      <div class="stat-card stat-card-currency">
+        <div class="stat-icon stat-spent">
+          <i class="fas fa-coins"></i>
+        </div>
+        <div class="stat-content">
+          <h3 class="currency-value">{{ formatCurrency(statistics()!.total_spent) }}</h3>
+          <p>Total Spent</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-container">
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab() === 'current'"
+        (click)="setActiveTab('current')">
+        <i class="fas fa-calendar-alt"></i>
+        Current Reservations
+        <span class="badge" *ngIf="currentReservations().length > 0">
+          {{ currentReservations().length }}
+        </span>
+      </button>
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab() === 'past'"
+        (click)="setActiveTab('past')">
+        <i class="fas fa-history"></i>
+        Past Reservations
+        <span class="badge" *ngIf="pastReservations().length > 0">
+          {{ pastReservations().length }}
+        </span>
+      </button>
+    </div>
+
+    <!-- Reservations List -->
+    <div class="reservations-content">
+      <!-- Empty State -->
+      <div *ngIf="getVisibleReservations().length === 0" class="empty-state">
+        <div class="empty-icon">
+          <i class="fas fa-calendar-times"></i>
+        </div>
+        <h3>No {{ activeTab() === 'current' ? 'Active' : 'Past' }} Reservations</h3>
+        <p *ngIf="activeTab() === 'current'">
+          You don't have any active bookings at the moment.
+        </p>
+        <p *ngIf="activeTab() === 'past'">
+          Your completed and canceled reservations will appear here.
+        </p>
+        <a routerLink="/catalogue" class="btn-browse" *ngIf="activeTab() === 'current'">
+          <i class="fas fa-search"></i> Browse Cars
+        </a>
+      </div>
+
+      <!-- Reservations Grid -->
+      <div class="reservations-grid" *ngIf="getVisibleReservations().length > 0">
+        <div 
+          class="reservation-card" 
+          *ngFor="let reservation of getVisibleReservations(); trackBy: trackByReservationId">
+          
+          <!-- Card Header -->
+          <div class="card-header">
+            <div class="car-image-wrapper">
+              <img 
+                [src]="getCarImage(reservation.car)" 
+                [alt]="reservation.car.brand + ' ' + reservation.car.model"
+                class="car-image"
+                (error)="$event.target.src='/assets/default-car.jpg'">
+              <span class="status-badge" [ngClass]="getStatusClass(reservation.status)">
+                <i [class]="'fas ' + getStatusIcon(reservation.status)"></i>
+                {{ reservation.status | titlecase }}
+              </span>
+            </div>
+            <div class="car-info">
+              <h3 class="car-name">{{ reservation.car.brand }} {{ reservation.car.model }}</h3>
+              <p class="car-details">{{ reservation.car.year }} • {{ reservation.car.color }}</p>
+              <div class="price-tag">
+                <span class="price-label">Total Price</span>
+                <span class="price-value">{{ formatCurrency(reservation.total_price) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Body -->
+          <div class="card-body">
+            <div class="info-row">
+              <div class="info-item">
+                <i class="fas fa-calendar-alt"></i>
+                <div class="info-content">
+                  <span class="info-label">Pickup Date</span>
+                  <span class="info-value">{{ formatDate(reservation.start_date) }}</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <i class="fas fa-calendar-check"></i>
+                <div class="info-content">
+                  <span class="info-label">Dropoff Date</span>
+                  <span class="info-value">{{ formatDate(reservation.end_date) }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="info-row">
+              <div class="info-item">
+                <i class="fas fa-map-marker-alt"></i>
+                <div class="info-content">
+                  <span class="info-label">Pickup Location</span>
+                  <span class="info-value">{{ reservation.pickup_location || 'Not specified' }}</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <i class="fas fa-map-marker-alt"></i>
+                <div class="info-content">
+                  <span class="info-label">Dropoff Location</span>
+                  <span class="info-value">{{ reservation.dropoff_location || 'Not specified' }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="info-row">
+              <div class="info-item">
+                <i class="fas fa-hourglass-half"></i>
+                <div class="info-content">
+                  <span class="info-label">Duration</span>
+                  <span class="info-value">{{ calculateDays(reservation.start_date, reservation.end_date) }} days</span>
+                </div>
+              </div>
+              <div class="info-item">
+                <i class="fas fa-tag"></i>
+                <div class="info-content">
+                  <span class="info-label">Daily Rate</span>
+                  <span class="info-value">{{ formatCurrency(reservation.car.price_per_day) }}/day</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Footer -->
+          <div class="card-footer">
+            <button 
+              class="btn-view-car"
+              (click)="viewCar(reservation.car._id)">
+              <i class="fas fa-car"></i>
+              View Car Details
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

@@ -27,6 +27,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from fastapi.staticfiles import StaticFiles
+import os
+
+# Create static directory if it doesn't exist
+os.makedirs("static/uploads", exist_ok=True)
+
+# Mount static files
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
 
 # Global exception handlers
 @app.exception_handler(RequestValidationError)
@@ -37,8 +47,21 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     
     # Log validation errors for debugging
     print(f"[FastAPI] Validation error on {request.method} {request.url}")
-    print(f"[FastAPI] Request body: {await request.body()}")
+    # print(f"[FastAPI] Request body: {await request.body()}") # Commented out to avoid potential issues with large bodies
+    
+    serializable_errors = []
     for error in errors:
+        # Ensure error content is serializable
+        safe_error = error.copy()
+        if "input" in safe_error:
+            # If input is bytes or complex object, convert to string or remove
+            if isinstance(safe_error["input"], (bytes, bytearray)):
+                safe_error["input"] = "<bytes>"
+            else:
+                safe_error["input"] = str(safe_error["input"])
+        
+        serializable_errors.append(safe_error)
+        
         field = " -> ".join(str(loc) for loc in error["loc"])
         message = error["msg"]
         error_type = error.get("type", "unknown")
@@ -49,7 +72,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content={
             "detail": "; ".join(error_messages),
-            "errors": errors
+            "errors": serializable_errors
         }
     )
 
