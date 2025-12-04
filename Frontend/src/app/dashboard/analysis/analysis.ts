@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, Input, OnInit, AfterViewInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DashboardStats, Reservation, AnalyticsData, DashboardService } from '../../services/dashboard.service';
 import { CarsService, Car } from '../../services/cars.service';
@@ -59,8 +59,8 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
   topCars: TopCar[] = [];
   monthlyData: MonthlyData[] = [];
   cars: Car[] = [];
-  totalPurchasePrice: number = 0;
-  totalRevenue: number = 0;
+  totalPurchasePrice = signal<number>(0);
+  totalRevenue = signal<number>(0);
   carProfitability: CarProfitability[] = [];
 
   constructor(
@@ -192,18 +192,20 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
 
   calculateProfitability(): void {
     // Calculate total purchase price from all cars
-    this.totalPurchasePrice = this.cars.reduce((sum, car) => {
+    const purchasePrice = this.cars.reduce((sum, car) => {
       const price = car.purchase_price || 0;
       console.log(`Car ${car._id} (${car.brand} ${car.model}): purchase_price = ${price}`);
       return sum + price;
     }, 0);
 
-    console.log(`Total cars: ${this.cars.length}, Total purchase price: ${this.totalPurchasePrice}`);
+    this.totalPurchasePrice.set(purchasePrice);
+    console.log(`Total cars: ${this.cars.length}, Total purchase price: ${purchasePrice}`);
 
     // Calculate total revenue from completed/confirmed reservations
-    this.totalRevenue = this.getTotalRevenue();
+    const revenue = this.getTotalRevenue();
+    this.totalRevenue.set(revenue);
 
-    console.log(`Total revenue: ${this.totalRevenue}, Net profit: ${this.totalRevenue - this.totalPurchasePrice}`);
+    console.log(`Total revenue: ${revenue}, Net profit: ${revenue - purchasePrice}`);
 
     // Calculate profitability per car
     this.calculateCarProfitability();
@@ -395,8 +397,8 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
       this.profitabilityChart.destroy();
     }
 
-    const purchasePrice = this.totalPurchasePrice || 0;
-    const revenue = this.totalRevenue || 0;
+    const purchasePrice = this.totalPurchasePrice() || 0;
+    const revenue = this.totalRevenue() || 0;
     const profit = revenue - purchasePrice;
     const roi = purchasePrice > 0 ? ((profit / purchasePrice) * 100) : 0;
 
@@ -772,8 +774,8 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     if (this.profitabilityChart) {
-      const purchasePrice = this.totalPurchasePrice || 0;
-      const revenue = this.totalRevenue || 0;
+      const purchasePrice = this.totalPurchasePrice() || 0;
+      const revenue = this.totalRevenue() || 0;
       const profit = revenue - purchasePrice;
       const roi = purchasePrice > 0 ? ((profit / purchasePrice) * 100) : 0;
 

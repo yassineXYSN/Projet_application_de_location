@@ -148,22 +148,22 @@
       <div class="performance-metrics">
         <div class="performance-item">
           <div class="performance-label">Total Investment</div>
-          <div class="performance-value">{{ formatCurrency(totalPurchasePrice) }}</div>
+          <div class="performance-value">{{ formatCurrency(totalPurchasePrice()) }}</div>
         </div>
         <div class="performance-item">
           <div class="performance-label">Total Revenue</div>
-          <div class="performance-value revenue">{{ formatCurrency(totalRevenue) }}</div>
+          <div class="performance-value revenue">{{ formatCurrency(totalRevenue()) }}</div>
         </div>
         <div class="performance-item">
           <div class="performance-label">Net Profit</div>
-          <div class="performance-value" [class.profit]="(totalRevenue - totalPurchasePrice) >= 0" [class.loss]="(totalRevenue - totalPurchasePrice) < 0">
-            {{ formatCurrency(totalRevenue - totalPurchasePrice) }}
+          <div class="performance-value" [class.profit]="(totalRevenue() - totalPurchasePrice()) >= 0" [class.loss]="(totalRevenue() - totalPurchasePrice()) < 0">
+            {{ formatCurrency(totalRevenue() - totalPurchasePrice()) }}
           </div>
         </div>
-        <div class="performance-item" *ngIf="totalPurchasePrice > 0">
+        <div class="performance-item" *ngIf="totalPurchasePrice() > 0">
           <div class="performance-label">ROI</div>
-          <div class="performance-value" [class.profit]="((totalRevenue - totalPurchasePrice) / totalPurchasePrice * 100) >= 0" [class.loss]="((totalRevenue - totalPurchasePrice) / totalPurchasePrice * 100) < 0">
-            {{ (((totalRevenue - totalPurchasePrice) / totalPurchasePrice) * 100).toFixed(1) }}%
+          <div class="performance-value" [class.profit]="((totalRevenue() - totalPurchasePrice()) / totalPurchasePrice() * 100) >= 0" [class.loss]="((totalRevenue() - totalPurchasePrice()) / totalPurchasePrice() * 100) < 0">
+            {{ (((totalRevenue() - totalPurchasePrice()) / totalPurchasePrice()) * 100).toFixed(1) }}%
           </div>
         </div>
         <div class="performance-item">
