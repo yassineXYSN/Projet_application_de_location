@@ -543,6 +543,18 @@
   text-shadow: 0 0 10px rgba(104, 194, 217, 0.3);
 }
 
+.performance-value.revenue {
+  color: var(--success);
+}
+
+.performance-value.profit {
+  color: var(--success);
+}
+
+.performance-value.loss {
+  color: var(--danger);
+}
+
 /* No Data State */
 .no-data {
   text-align: center;

@@ -81,28 +81,6 @@
       <div class="chart-wrapper">
         <canvas id="profitabilityChart"></canvas>
       </div>
-      <div class="profitability-stats" *ngIf="totalPurchasePrice > 0 || totalRevenue > 0">
-        <div class="profitability-item">
-          <span class="label">Total Investment:</span>
-          <span class="value">{{ formatCurrency(totalPurchasePrice) }}</span>
-        </div>
-        <div class="profitability-item">
-          <span class="label">Total Revenue:</span>
-          <span class="value revenue">{{ formatCurrency(totalRevenue) }}</span>
-        </div>
-        <div class="profitability-item">
-          <span class="label">Net Profit:</span>
-          <span class="value" [class.profit]="(totalRevenue - totalPurchasePrice) >= 0" [class.loss]="(totalRevenue - totalPurchasePrice) < 0">
-            {{ formatCurrency(totalRevenue - totalPurchasePrice) }}
-          </span>
-        </div>
-        <div class="profitability-item" *ngIf="totalPurchasePrice > 0">
-          <span class="label">ROI:</span>
-          <span class="value" [class.profit]="((totalRevenue - totalPurchasePrice) / totalPurchasePrice * 100) >= 0" [class.loss]="((totalRevenue - totalPurchasePrice) / totalPurchasePrice * 100) < 0">
-            {{ (((totalRevenue - totalPurchasePrice) / totalPurchasePrice) * 100).toFixed(1) }}%
-          </span>
-        </div>
-      </div>
     </div>
 
     <!-- Car Profitability Comparison -->
@@ -168,6 +146,26 @@
         <p>Key performance indicators</p>
       </div>
       <div class="performance-metrics">
+        <div class="performance-item">
+          <div class="performance-label">Total Investment</div>
+          <div class="performance-value">{{ formatCurrency(totalPurchasePrice) }}</div>
+        </div>
+        <div class="performance-item">
+          <div class="performance-label">Total Revenue</div>
+          <div class="performance-value revenue">{{ formatCurrency(totalRevenue) }}</div>
+        </div>
+        <div class="performance-item">
+          <div class="performance-label">Net Profit</div>
+          <div class="performance-value" [class.profit]="(totalRevenue - totalPurchasePrice) >= 0" [class.loss]="(totalRevenue - totalPurchasePrice) < 0">
+            {{ formatCurrency(totalRevenue - totalPurchasePrice) }}
+          </div>
+        </div>
+        <div class="performance-item" *ngIf="totalPurchasePrice > 0">
+          <div class="performance-label">ROI</div>
+          <div class="performance-value" [class.profit]="((totalRevenue - totalPurchasePrice) / totalPurchasePrice * 100) >= 0" [class.loss]="((totalRevenue - totalPurchasePrice) / totalPurchasePrice * 100) < 0">
+            {{ (((totalRevenue - totalPurchasePrice) / totalPurchasePrice) * 100).toFixed(1) }}%
+          </div>
+        </div>
         <div class="performance-item">
           <div class="performance-label">Revenue per Car</div>
           <div class="performance-value">{{ formatCurrency(getRevenuePerCar()) }}</div>
