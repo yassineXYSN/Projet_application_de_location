@@ -1,0 +1,241 @@
+<!-- User Settings Page -->
+<div class="settings-page">
+    <!-- Loading State -->
+    <div *ngIf="loading()" class="loading-container">
+        <div class="loading-spinner"></div>
+        <p>Loading settings...</p>
+    </div>
+
+    <!-- Settings Content -->
+    <div *ngIf="!loading()" class="settings-content">
+        <div class="settings-header">
+            <h1 class="page-title">
+                <i class="fas fa-cog"></i> Settings
+            </h1>
+            <p class="page-subtitle">Manage your account settings and preferences</p>
+        </div>
+
+        <!-- Personal Information Section -->
+        <div class="settings-section">
+            <div class="section-header">
+                <h2><i class="fas fa-user"></i> Personal Information</h2>
+            </div>
+
+            <div class="section-content">
+                <form class="settings-form" (ngSubmit)="updateProfile()">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="first_name">
+                                <i class="fas fa-user-tie"></i> First Name
+                            </label>
+                            <input type="text" id="first_name" [(ngModel)]="profileForm.first_name" name="first_name"
+                                placeholder="Enter your first name" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="last_name">
+                                <i class="fas fa-user-tie"></i> Last Name
+                            </label>
+                            <input type="text" id="last_name" [(ngModel)]="profileForm.last_name" name="last_name"
+                                placeholder="Enter your last name" class="form-input">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="phone_number">
+                                <i class="fas fa-phone"></i> Phone Number
+                            </label>
+                            <input type="tel" id="phone_number" [(ngModel)]="profileForm.phone_number"
+                                name="phone_number" placeholder="Enter your phone number" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="address">
+                                <i class="fas fa-map-marker-alt"></i> Address
+                            </label>
+                            <input type="text" id="address" [(ngModel)]="profileForm.address" name="address"
+                                placeholder="Enter your address" class="form-input">
+                        </div>
+                    </div>
+
+                    <!-- Message -->
+                    <div *ngIf="profileMessage()" class="message"
+                        [ngClass]="profileMessage()!.type === 'success' ? 'message-success' : 'message-error'">
+                        <i
+                            [class]="profileMessage()!.type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'"></i>
+                        {{ profileMessage()!.text }}
+                    </div>
+
+                    <button type="submit" class="btn-save" [disabled]="savingProfile()">
+                        <i [class]="savingProfile() ? 'fas fa-circle-notch fa-spin' : 'fas fa-save'"></i>
+                        {{ savingProfile() ? 'Saving...' : 'Save Changes' }}
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Profile Picture Section -->
+        <div class="settings-section">
+            <div class="section-header">
+                <h2><i class="fas fa-image"></i> Profile Picture</h2>
+            </div>
+
+            <div class="section-content">
+                <div class="image-upload-container">
+                    <div class="image-preview-wrapper">
+                        <div class="image-preview">
+                            <div *ngIf="!profilePicPreview()" class="avatar-placeholder">
+                                {{ getUserInitials() }}
+                            </div>
+                            <img *ngIf="profilePicPreview()" [src]="profilePicPreview()!" alt="Profile Picture">
+                        </div>
+                        <div class="image-label">Current Profile Picture</div>
+                    </div>
+
+                    <div class="upload-controls">
+                        <input type="file" id="profile_pic" (change)="onProfilePicSelected($event)"
+                            accept="image/jpeg,image/jpg,image/png,image/webp" class="file-input" #profilePicInput>
+
+                        <label for="profile_pic" class="btn-upload">
+                            <i class="fas fa-cloud-upload-alt"></i> Choose Image
+                        </label>
+
+                        <button type="button" class="btn-save" (click)="uploadProfilePicture()"
+                            [disabled]="!profilePicFile || uploadingProfilePic()">
+                            <i [class]="uploadingProfilePic() ? 'fas fa-circle-notch fa-spin' : 'fas fa-check'"></i>
+                            {{ uploadingProfilePic() ? 'Uploading...' : 'Upload Picture' }}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Message -->
+                <div *ngIf="profilePicMessage()" class="message"
+                    [ngClass]="profilePicMessage()!.type === 'success' ? 'message-success' : 'message-error'">
+                    <i
+                        [class]="profilePicMessage()!.type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'"></i>
+                    {{ profilePicMessage()!.text }}
+                </div>
+            </div>
+        </div>
+
+        <!-- ID Photos Section -->
+        <div class="settings-section">
+            <div class="section-header">
+                <h2><i class="fas fa-id-card"></i> ID Photos</h2>
+            </div>
+
+            <div class="section-content">
+                <div class="id-photos-container">
+                    <!-- Front ID -->
+                    <div class="id-photo-item">
+                        <div class="image-preview-wrapper">
+                            <div class="image-preview id-preview">
+                                <div *ngIf="!idFrontPreview()" class="preview-placeholder">
+                                    <i class="fas fa-id-card"></i>
+                                    <span>Front</span>
+                                </div>
+                                <img *ngIf="idFrontPreview()" [src]="idFrontPreview()!" alt="ID Front">
+                            </div>
+                            <div class="image-label">ID Front</div>
+                        </div>
+
+                        <input type="file" id="id_front" (change)="onIdFrontSelected($event)"
+                            accept="image/jpeg,image/jpg,image/png,image/webp" class="file-input" #idFrontInput>
+
+                        <label for="id_front" class="btn-upload">
+                            <i class="fas fa-cloud-upload-alt"></i> Choose Front Image
+                        </label>
+                    </div>
+
+                    <!-- Back ID -->
+                    <div class="id-photo-item">
+                        <div class="image-preview-wrapper">
+                            <div class="image-preview id-preview">
+                                <div *ngIf="!idBackPreview()" class="preview-placeholder">
+                                    <i class="fas fa-id-card"></i>
+                                    <span>Back</span>
+                                </div>
+                                <img *ngIf="idBackPreview()" [src]="idBackPreview()!" alt="ID Back">
+                            </div>
+                            <div class="image-label">ID Back</div>
+                        </div>
+
+                        <input type="file" id="id_back" (change)="onIdBackSelected($event)"
+                            accept="image/jpeg,image/jpg,image/png,image/webp" class="file-input" #idBackInput>
+
+                        <label for="id_back" class="btn-upload">
+                            <i class="fas fa-cloud-upload-alt"></i> Choose Back Image
+                        </label>
+                    </div>
+                </div>
+
+                <button type="button" class="btn-save btn-full-width" (click)="uploadIdPhotos()"
+                    [disabled]="(!idFrontFile && !idBackFile) || uploadingIdFront() || uploadingIdBack()">
+                    <i
+                        [class]="(uploadingIdFront() || uploadingIdBack()) ? 'fas fa-circle-notch fa-spin' : 'fas fa-check'"></i>
+                    {{ (uploadingIdFront() || uploadingIdBack()) ? 'Uploading...' : 'Upload ID Photos' }}
+                </button>
+
+                <!-- Message -->
+                <div *ngIf="idPhotosMessage()" class="message"
+                    [ngClass]="idPhotosMessage()!.type === 'success' ? 'message-success' : 'message-error'">
+                    <i
+                        [class]="idPhotosMessage()!.type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'"></i>
+                    {{ idPhotosMessage()!.text }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Password Section -->
+        <div class="settings-section">
+            <div class="section-header">
+                <h2><i class="fas fa-lock"></i> Change Password</h2>
+            </div>
+
+            <div class="section-content">
+                <form class="settings-form" (ngSubmit)="updatePassword()">
+                    <div class="form-group">
+                        <label for="current_password">
+                            <i class="fas fa-key"></i> Current Password
+                        </label>
+                        <input type="password" id="current_password" [(ngModel)]="passwordForm.current_password"
+                            name="current_password" placeholder="Enter your current password" class="form-input"
+                            required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="new_password">
+                                <i class="fas fa-lock"></i> New Password
+                            </label>
+                            <input type="password" id="new_password" [(ngModel)]="passwordForm.new_password"
+                                name="new_password" placeholder="Enter new password" class="form-input" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirm_password">
+                                <i class="fas fa-lock"></i> Confirm Password
+                            </label>
+                            <input type="password" id="confirm_password" [(ngModel)]="passwordForm.confirm_password"
+                                name="confirm_password" placeholder="Confirm new password" class="form-input" required>
+                        </div>
+                    </div>
+
+                    <!-- Message -->
+                    <div *ngIf="passwordMessage()" class="message"
+                        [ngClass]="passwordMessage()!.type === 'success' ? 'message-success' : 'message-error'">
+                        <i
+                            [class]="passwordMessage()!.type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'"></i>
+                        {{ passwordMessage()!.text }}
+                    </div>
+
+                    <button type="submit" class="btn-save" [disabled]="savingPassword()">
+                        <i [class]="savingPassword() ? 'fas fa-circle-notch fa-spin' : 'fas fa-save'"></i>
+                        {{ savingPassword() ? 'Updating...' : 'Update Password' }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

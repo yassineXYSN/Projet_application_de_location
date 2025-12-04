@@ -15,6 +15,7 @@ import { DashboardComponent } from './dashboard/dashboard';
 import { AdminCarDetailComponent } from './dashboard/admin-car-detail/admin-car-detail.component';
 import { UserProfileComponent } from './dashboard/user-profile/user-profile.component';
 import { UserProfileComponent as CustomerProfileComponent } from './user-profile/user-profile';
+import { UserSettingsComponent } from './user-settings/user-settings';
 import { SuperAdminLoginComponent } from './super-admin/login/super-admin-login';
 import { SuperAdminDashboardComponent } from './super-admin/dashboard/super-admin-dashboard';
 import { authGuard } from './services/auth.guard';
@@ -35,6 +36,8 @@ export const routes: Routes = [
   { path: 'booking/:id', component: BookingComponent, canActivate: [customerGuard] },
   // Customer profile page
   { path: 'profile', component: CustomerProfileComponent, canActivate: [customerGuard] },
+  // Settings page - accessible to all authenticated users
+  { path: 'settings', component: UserSettingsComponent, canActivate: [authGuard] },
   // Admin/Seller-only pages - only admin/seller can access dashboard
   { path: 'dashboard', component: DashboardComponent, canActivate: [adminGuard] },
   { path: 'dashboard/cars/:id', component: AdminCarDetailComponent, canActivate: [adminGuard] },
