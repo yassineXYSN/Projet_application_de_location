@@ -1,6 +1,7 @@
 import { Component, Input, OnInit, AfterViewInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DashboardStats, Reservation, AnalyticsData, DashboardService } from '../../services/dashboard.service';
+import { CarsService, Car } from '../../services/cars.service';
 import { Chart, ChartConfiguration, registerables } from 'chart.js';
 
 Chart.register(...registerables);
@@ -39,25 +40,53 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Chart instances
   private revenueChart: Chart | null = null;
-  private statusChart: Chart | null = null;
+  private profitabilityChart: Chart | null = null;
   private utilizationChart: Chart | null = null;
   private monthlyRevenueChart: Chart | null = null;
+  private statusChart: Chart | null = null;
 
   // Data
   loading = true;
   topCars: TopCar[] = [];
   monthlyData: MonthlyData[] = [];
+  cars: Car[] = [];
+  totalPurchasePrice: number = 0;
+  totalRevenue: number = 0;
 
-  constructor(private dashboardService: DashboardService) { }
+  constructor(
+    private dashboardService: DashboardService,
+    private carsService: CarsService
+  ) { }
 
   ngOnInit(): void {
     // Use input data if available, otherwise load from service
     if (this.reservations && this.reservations.length > 0 && this.analytics) {
       this.loading = false;
       this.processReservationsData();
+      // Still need to load cars to calculate purchase price
+      this.loadCars();
     } else {
       this.loadData();
     }
+  }
+
+  loadCars(): void {
+    this.carsService.getSellerCars().subscribe({
+      next: (cars) => {
+        console.log('Cars loaded:', cars?.length || 0);
+        this.cars = cars || [];
+        this.calculateProfitability();
+        // Update chart if already initialized
+        setTimeout(() => {
+          this.updateCharts();
+        }, 100);
+      },
+      error: (err) => {
+        console.error('Error loading cars:', err);
+        this.cars = [];
+        this.calculateProfitability();
+      }
+    });
   }
 
   ngAfterViewInit(): void {
@@ -75,6 +104,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
 
     let analyticsLoaded = false;
     let reservationsLoaded = false;
+    let carsLoaded = false;
 
     // Timeout fallback to ensure loading state clears
     const timeout = setTimeout(() => {
@@ -82,6 +112,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
         console.warn('Loading timeout - clearing loading state');
         this.loading = false;
         this.processReservationsData();
+        this.calculateProfitability();
         setTimeout(() => {
           this.updateCharts();
         }, 100);
@@ -89,9 +120,10 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     }, 10000); // 10 second timeout
 
     const checkComplete = () => {
-      if (analyticsLoaded && reservationsLoaded) {
+      if (analyticsLoaded && reservationsLoaded && carsLoaded) {
         clearTimeout(timeout);
         this.processReservationsData();
+        this.calculateProfitability();
         this.loading = false;
         setTimeout(() => {
           this.updateCharts();
@@ -130,6 +162,38 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
         checkComplete();
       }
     });
+
+    // Load cars to calculate purchase price
+    this.carsService.getSellerCars().subscribe({
+      next: (cars) => {
+        console.log('Cars loaded:', cars?.length || 0);
+        this.cars = cars || [];
+        carsLoaded = true;
+        checkComplete();
+      },
+      error: (err) => {
+        console.error('Error loading cars:', err);
+        this.cars = [];
+        carsLoaded = true;
+        checkComplete();
+      }
+    });
+  }
+
+  calculateProfitability(): void {
+    // Calculate total purchase price from all cars
+    this.totalPurchasePrice = this.cars.reduce((sum, car) => {
+      const price = car.purchase_price || 0;
+      console.log(`Car ${car._id} (${car.brand} ${car.model}): purchase_price = ${price}`);
+      return sum + price;
+    }, 0);
+
+    console.log(`Total cars: ${this.cars.length}, Total purchase price: ${this.totalPurchasePrice}`);
+
+    // Calculate total revenue from completed/confirmed reservations
+    this.totalRevenue = this.getTotalRevenue();
+    
+    console.log(`Total revenue: ${this.totalRevenue}, Net profit: ${this.totalRevenue - this.totalPurchasePrice}`);
   }
 
   processReservationsData(): void {
@@ -143,7 +207,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     const carStats = new Map<string, { brand: string; model: string; reservations: number; revenue: number }>();
 
     this.reservations.forEach(res => {
-      if (res.car && res.status === 'completed') {
+      if (res.car && (res.status === 'completed' || res.status === 'confirmed')) {
         const carId = res.car._id || res.car_id;
         if (!carStats.has(carId)) {
           carStats.set(carId, {
@@ -195,7 +259,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
 
   initializeCharts(): void {
     this.initializeRevenueChart();
-    this.initializeStatusChart();
+    this.initializeProfitabilityChart();
     this.initializeUtilizationChart();
     this.initializeMonthlyRevenueChart();
   }
@@ -274,6 +338,85 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     this.revenueChart = new Chart(canvas, config);
   }
 
+  private initializeProfitabilityChart(): void {
+    const canvas = document.getElementById('profitabilityChart') as HTMLCanvasElement;
+    if (!canvas) {
+      console.warn('Profitability chart canvas not found');
+      return;
+    }
+    if (this.profitabilityChart) {
+      this.profitabilityChart.destroy();
+    }
+
+    const purchasePrice = this.totalPurchasePrice || 0;
+    const revenue = this.totalRevenue || 0;
+    const profit = revenue - purchasePrice;
+    const roi = purchasePrice > 0 ? ((profit / purchasePrice) * 100) : 0;
+
+    const config: ChartConfiguration = {
+      type: 'bar',
+      data: {
+        labels: ['Investment', 'Revenue', 'Net Profit'],
+        datasets: [{
+          label: 'Amount (TND)',
+          data: [purchasePrice, revenue, profit],
+          backgroundColor: [
+            'rgba(239, 68, 68, 0.7)',
+            'rgba(16, 185, 129, 0.7)',
+            profit >= 0 ? 'rgba(104, 194, 217, 0.7)' : 'rgba(239, 68, 68, 0.7)'
+          ],
+          borderColor: [
+            '#ef4444',
+            '#10b981',
+            profit >= 0 ? '#68c2d9' : '#ef4444'
+          ],
+          borderWidth: 2,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          title: {
+            display: true,
+            text: `ROI: ${roi.toFixed(1)}%`,
+            color: '#a0a0a0',
+            font: { size: 14 }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(26, 31, 46, 0.95)',
+            titleColor: '#68c2d9',
+            bodyColor: '#f7f7f7',
+            borderColor: '#68c2d9',
+            borderWidth: 1,
+            padding: 12,
+            callbacks: {
+              label: (context) => {
+                const value = context.parsed.y || 0;
+                return `${context.dataset.label}: ${new Intl.NumberFormat('fr-TN', { style: 'currency', currency: 'TND' }).format(value)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { color: '#a0a0a0' },
+            grid: { color: 'rgba(104, 194, 217, 0.1)' }
+          },
+          x: {
+            ticks: { color: '#a0a0a0' },
+            grid: { display: false }
+          }
+        }
+      }
+    };
+
+    this.profitabilityChart = new Chart(canvas, config);
+  }
+
   private initializeStatusChart(): void {
     const canvas = document.getElementById('statusChart') as HTMLCanvasElement;
     if (!canvas) {
@@ -285,19 +428,15 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const statusData = this.getReservationsByStatus();
-    if (statusData.length === 0) {
-      // Initialize with empty data
-      statusData.push({ status: 'No Data', count: 1 });
-    }
-    const colors = ['#68c2d9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+    const { labels, data, colors } = this.prepareStatusChartData(statusData);
 
     const config: ChartConfiguration = {
       type: 'doughnut',
       data: {
-        labels: statusData.map(s => s.status.charAt(0).toUpperCase() + s.status.slice(1)),
+        labels: labels,
         datasets: [{
-          data: statusData.map(s => s.count),
-          backgroundColor: colors.slice(0, statusData.length),
+          data: data,
+          backgroundColor: colors,
           borderColor: '#1a1f2e',
           borderWidth: 3,
           hoverOffset: 10
@@ -318,13 +457,73 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
             bodyColor: '#f7f7f7',
             borderColor: '#68c2d9',
             borderWidth: 1,
-            padding: 12
+            padding: 12,
+            callbacks: {
+              label: (context) => {
+                const label = context.label || '';
+                const value = (context.parsed as number) || 0;
+                const data = context.dataset.data as number[];
+                const total = data.reduce((a: number, b: number) => a + b, 0);
+                const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0';
+                return `${label}: ${value} (${percentage}%)`;
+              }
+            }
           }
         }
       }
     };
 
     this.statusChart = new Chart(canvas, config);
+  }
+
+  private prepareStatusChartData(statusData: { status: string; count: number }[]): { labels: string[]; data: number[]; colors: string[] } {
+    // Status color mapping
+    const statusColors: { [key: string]: string } = {
+      'pending': '#f59e0b',
+      'confirmed': '#10b981',
+      'started': '#68c2d9',
+      'ended': '#8b5cf6',
+      'completed': '#4a9eff',
+      'canceled': '#ef4444',
+      'refused': '#f87171',
+      'no data': '#3a4050'
+    };
+
+    // Status label mapping
+    const statusLabels: { [key: string]: string } = {
+      'pending': 'Pending',
+      'confirmed': 'Confirmed',
+      'started': 'Started',
+      'ended': 'Ended',
+      'completed': 'Completed',
+      'canceled': 'Canceled',
+      'refused': 'Refused',
+      'no data': 'No Data'
+    };
+
+    if (statusData.length === 0) {
+      return {
+        labels: ['No Data'],
+        data: [1],
+        colors: [statusColors['no data']]
+      };
+    }
+
+    const labels: string[] = [];
+    const data: number[] = [];
+    const colors: string[] = [];
+
+    // Sort by count (descending) for better visualization
+    const sortedData = [...statusData].sort((a, b) => b.count - a.count);
+
+    sortedData.forEach(item => {
+      const statusKey = item.status.toLowerCase();
+      labels.push(statusLabels[statusKey] || item.status.charAt(0).toUpperCase() + item.status.slice(1));
+      data.push(item.count);
+      colors.push(statusColors[statusKey] || '#68c2d9');
+    });
+
+    return { labels, data, colors };
   }
 
   private initializeUtilizationChart(): void {
@@ -460,11 +659,30 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
       this.revenueChart.update();
     }
 
-    if (this.statusChart) {
-      const statusData = this.getReservationsByStatus();
-      this.statusChart.data.labels = statusData.map(s => s.status.charAt(0).toUpperCase() + s.status.slice(1));
-      this.statusChart.data.datasets[0].data = statusData.map(s => s.count);
-      this.statusChart.update();
+    if (this.profitabilityChart) {
+      const purchasePrice = this.totalPurchasePrice || 0;
+      const revenue = this.totalRevenue || 0;
+      const profit = revenue - purchasePrice;
+      const roi = purchasePrice > 0 ? ((profit / purchasePrice) * 100) : 0;
+
+      this.profitabilityChart.data.datasets[0].data = [purchasePrice, revenue, profit];
+      this.profitabilityChart.data.datasets[0].backgroundColor = [
+        'rgba(239, 68, 68, 0.7)',
+        'rgba(16, 185, 129, 0.7)',
+        profit >= 0 ? 'rgba(104, 194, 217, 0.7)' : 'rgba(239, 68, 68, 0.7)'
+      ];
+      this.profitabilityChart.data.datasets[0].borderColor = [
+        '#ef4444',
+        '#10b981',
+        profit >= 0 ? '#68c2d9' : '#ef4444'
+      ];
+
+      // Update title with ROI
+      if (this.profitabilityChart.options.plugins?.title) {
+        this.profitabilityChart.options.plugins.title.text = `ROI: ${roi.toFixed(1)}%`;
+      }
+
+      this.profitabilityChart.update();
     }
 
     if (this.utilizationChart) {
@@ -481,9 +699,10 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
 
   destroyCharts(): void {
     this.revenueChart?.destroy();
-    this.statusChart?.destroy();
+    this.profitabilityChart?.destroy();
     this.utilizationChart?.destroy();
     this.monthlyRevenueChart?.destroy();
+    this.statusChart?.destroy();
   }
 
   getUtilizationRate(): number {
@@ -491,7 +710,15 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
       return Math.round(this.analytics.utilization_rate);
     }
     if (this.stats.total_cars === 0) return 0;
-    return Math.round((this.stats.active_reservations / this.stats.total_cars) * 100);
+    // Use reserved_cars (currently in use) instead of active_reservations
+    // Utilization = (cars currently in use / total cars) * 100
+    const carsInUse = this.stats.reserved_cars || (this.stats.total_cars - this.stats.available_cars);
+    return Math.round((carsInUse / this.stats.total_cars) * 100);
+  }
+
+  getCarsInUse(): number {
+    // Get the number of cars currently in use
+    return this.stats.reserved_cars || (this.stats.total_cars - this.stats.available_cars);
   }
 
   getAvailabilityRate(): number {
@@ -537,12 +764,27 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.reservations.length;
   }
 
+  getTotalRevenue(): number {
+    // Calculate total revenue from reservations array (same source as monthly chart)
+    // This ensures consistency between total revenue and monthly revenue chart
+    if (!this.reservations || this.reservations.length === 0) {
+      return this.stats.total_income; // Fallback to stats if no reservations data
+    }
+
+    const total = this.reservations
+      .filter(res => res.status === 'completed' || res.status === 'confirmed')
+      .reduce((sum, res) => sum + (res.total_price || 0), 0);
+
+    return total;
+  }
+
   getRevenuePerCar(): number {
     if (this.analytics?.revenue_per_car !== undefined) {
       return this.analytics.revenue_per_car;
     }
     if (this.stats.total_cars === 0) return 0;
-    return this.stats.total_income / this.stats.total_cars;
+    const totalRevenue = this.getTotalRevenue();
+    return totalRevenue / this.stats.total_cars;
   }
 
   formatCurrency(amount: number): string {

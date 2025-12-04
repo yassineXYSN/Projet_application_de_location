@@ -480,6 +480,21 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
             {"$unwind": "$car"},
             {
                 "$addFields": {
+                    # Convert brand_id to ObjectId for lookup
+                    "brand_id_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$car.brand"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$car.brand",
+                                    "to": "objectId",
+                                    "onError": None,
+                                    "onNull": None
+                                }
+                            },
+                            "else": "$car.brand"
+                        }
+                    },
                     # Convert user_id to ObjectId if it's a string
                     "user_id_obj": {
                         "$cond": {
@@ -498,6 +513,15 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
             },
             {
                 "$lookup": {
+                    "from": "brands",
+                    "localField": "brand_id_obj",
+                    "foreignField": "_id",
+                    "as": "brand"
+                }
+            },
+            {"$unwind": {"path": "$brand", "preserveNullAndEmptyArrays": True}},
+            {
+                "$lookup": {
                     "from": "users",
                     "localField": "user_id_obj",
                     "foreignField": "_id",
@@ -511,7 +535,7 @@ def get_all_reservations(user_id: str = Depends(get_current_user_id)):
                     "user_id": 1,
                     "car_id": 1,
                     "car": {
-                        "brand": "$car.brand",
+                        "brand": {"$ifNull": ["$brand.name", "$car.brand"]},
                         "model": "$car.model",
                         "year": "$car.year",
                         "color": "$car.color", 
@@ -764,16 +788,23 @@ def get_analytics(user_id: str = Depends(get_current_user_id)):
         cars_col = db["cars"]
         
         # Get seller's car IDs if user is seller
-        seller_car_ids = []
+        seller_car_ids_obj = []
         if seller_id:
-            seller_cars = list(cars_col.find({"seller_id": seller_id}, {"_id": 1}))
-            seller_car_ids = [str(car["_id"]) for car in seller_cars]
+            # Convert seller_id to ObjectId for query
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(seller_id)}, {"_id": 1}))
+            seller_car_ids_obj = [car["_id"] for car in seller_cars]
         
         # Get all reservations for analytics
-        # Note: car_id in reservations is stored as string (from reservation creation)
         match_query = {}
         if seller_id:
-            match_query["car_id"] = {"$in": seller_car_ids}
+            # Match car_id as either ObjectId or string
+            seller_car_ids_str = [str(cid) for cid in seller_car_ids_obj]
+            match_query = {
+                "$or": [
+                    {"car_id": {"$in": seller_car_ids_obj}},  # Match ObjectId
+                    {"car_id": {"$in": seller_car_ids_str}}   # Match string
+                ]
+            }
         
         all_reservations = list(reservations_col.find(match_query))
         
@@ -791,11 +822,13 @@ def get_analytics(user_id: str = Depends(get_current_user_id)):
         # Get fleet stats
         total_cars = cars.get_total_cars_count(seller_id=seller_id)
         available_cars = cars.get_available_cars_count(seller_id=seller_id)
+        reserved_cars = cars.get_currently_reserved_cars_count(seller_id=seller_id)
         active_reservations = reservations.get_active_reservations_count(seller_id=seller_id)
         total_income = reservations.get_total_income(seller_id=seller_id)
         
-        # Utilization rate (active reservations / total cars)
-        utilization_rate = (active_reservations / total_cars * 100) if total_cars > 0 else 0.0
+        # Utilization rate (cars currently in use / total cars)
+        # Use reserved_cars (currently reserved) instead of active_reservations count
+        utilization_rate = (reserved_cars / total_cars * 100) if total_cars > 0 else 0.0
         
         # Availability rate (available cars / total cars)
         availability_rate = (available_cars / total_cars * 100) if total_cars > 0 else 0.0

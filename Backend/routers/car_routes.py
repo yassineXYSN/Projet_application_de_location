@@ -226,6 +226,8 @@ def get_seller_cars(user_id: str = Depends(get_current_user_id)):
                 car_dict["torque"] = car_doc["torque"]
             if car_doc.get("fuel_consumption") is not None:
                 car_dict["fuel_consumption"] = car_doc["fuel_consumption"]
+            if car_doc.get("purchase_price") is not None:
+                car_dict["purchase_price"] = car_doc["purchase_price"]
             
             cars_list.append(car_dict)
         
@@ -349,6 +351,8 @@ def get_cars(
                 car_dict["torque"] = car_doc["torque"]
             if car_doc.get("fuel_consumption") is not None:
                 car_dict["fuel_consumption"] = car_doc["fuel_consumption"]
+            if car_doc.get("purchase_price") is not None:
+                car_dict["purchase_price"] = car_doc["purchase_price"]
             
             cars_list.append(car_dict)
         

@@ -11,7 +11,7 @@
         <i class="fas fa-money-bill-wave"></i>
       </div>
       <div class="metric-content">
-        <h3>{{ formatCurrency(stats.total_income) }}</h3>
+        <h3>{{ formatCurrency(getTotalRevenue()) }}</h3>
         <p>Total Revenue</p>
         <span class="metric-trend">
           <i class="fas fa-arrow-up"></i> All-time income
@@ -27,7 +27,7 @@
         <h3>{{ getUtilizationRate() }}%</h3>
         <p>Fleet Utilization</p>
         <span class="metric-trend">
-          {{ stats.active_reservations }} of {{ stats.total_cars }} cars in use
+          {{ getCarsInUse() }} of {{ stats.total_cars }} cars in use
         </span>
       </div>
     </div>
@@ -72,14 +72,36 @@
       </div>
     </div>
 
-    <!-- Reservation Status -->
+    <!-- Profitability Analysis -->
     <div class="chart-card">
       <div class="chart-header">
-        <h3><i class="fas fa-chart-pie"></i> Reservation Status</h3>
-        <p class="chart-subtitle">Distribution by status</p>
+        <h3><i class="fas fa-chart-bar"></i> Profitability Analysis</h3>
+        <p class="chart-subtitle">Purchase Price vs Revenue</p>
       </div>
       <div class="chart-wrapper">
-        <canvas id="statusChart"></canvas>
+        <canvas id="profitabilityChart"></canvas>
+      </div>
+      <div class="profitability-stats" *ngIf="totalPurchasePrice > 0 || totalRevenue > 0">
+        <div class="profitability-item">
+          <span class="label">Total Investment:</span>
+          <span class="value">{{ formatCurrency(totalPurchasePrice) }}</span>
+        </div>
+        <div class="profitability-item">
+          <span class="label">Total Revenue:</span>
+          <span class="value revenue">{{ formatCurrency(totalRevenue) }}</span>
+        </div>
+        <div class="profitability-item">
+          <span class="label">Net Profit:</span>
+          <span class="value" [class.profit]="(totalRevenue - totalPurchasePrice) >= 0" [class.loss]="(totalRevenue - totalPurchasePrice) < 0">
+            {{ formatCurrency(totalRevenue - totalPurchasePrice) }}
+          </span>
+        </div>
+        <div class="profitability-item" *ngIf="totalPurchasePrice > 0">
+          <span class="label">ROI:</span>
+          <span class="value" [class.profit]="((totalRevenue - totalPurchasePrice) / totalPurchasePrice * 100) >= 0" [class.loss]="((totalRevenue - totalPurchasePrice) / totalPurchasePrice * 100) < 0">
+            {{ (((totalRevenue - totalPurchasePrice) / totalPurchasePrice) * 100).toFixed(1) }}%
+          </span>
+        </div>
       </div>
     </div>
 

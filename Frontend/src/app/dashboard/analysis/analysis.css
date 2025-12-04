@@ -15,6 +15,52 @@
   --danger: #ef4444;
 }
 
+/* Profitability Stats */
+.profitability-stats {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: rgba(26, 31, 46, 0.5);
+  border-radius: 12px;
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.profitability-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem;
+  background: rgba(15, 20, 25, 0.5);
+  border-radius: 8px;
+  border-left: 3px solid var(--accent-cyan);
+}
+
+.profitability-item .label {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.profitability-item .value {
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.profitability-item .value.revenue {
+  color: var(--success);
+}
+
+.profitability-item .value.profit {
+  color: var(--success);
+}
+
+.profitability-item .value.loss {
+  color: var(--danger);
+}
+
 .analysis-container {
   padding: 2rem;
   min-height: 100vh;

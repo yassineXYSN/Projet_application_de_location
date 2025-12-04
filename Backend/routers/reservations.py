@@ -452,17 +452,22 @@ def get_active_reservations_count(seller_id: Optional[str] = None) -> int:
     try:
         # If seller_id is provided, first get all car IDs for this seller
         if seller_id:
-            car_ids = [str(doc["_id"]) for doc in cars_col.find(
-                {"seller_id": seller_id},
-                {"_id": 1}
-            )]
+            # Convert seller_id to ObjectId
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(seller_id)}, {"_id": 1}))
+            car_ids_obj = [car["_id"] for car in seller_cars]
             
-            if not car_ids:
+            if not car_ids_obj:
                 return 0
+            
+            # Create list of car_ids as strings too
+            car_ids_str = [str(cid) for cid in car_ids_obj]
             
             # Count reservations for these cars with active statuses
             query = {
-                "car_id": {"$in": car_ids},
+                "$or": [
+                    {"car_id": {"$in": car_ids_obj}},
+                    {"car_id": {"$in": car_ids_str}}
+                ],
                 "status": {"$in": [ReservationStatus.confirmed.value, ReservationStatus.pending.value]}
             }
         else:
@@ -482,26 +487,31 @@ def get_active_reservations_count(seller_id: Optional[str] = None) -> int:
 
 def get_total_income(seller_id: Optional[str] = None) -> float:
     """
-    Get total income from completed reservations.
+    Get total income from completed and confirmed reservations.
     If seller_id is provided, only count income from cars belonging to that seller.
     """
     try:
         # If seller_id is provided, first get all car IDs for this seller
         if seller_id:
-            car_ids = [str(doc["_id"]) for doc in cars_col.find(
-                {"seller_id": seller_id},
-                {"_id": 1}
-            )]
+            # Convert seller_id to ObjectId
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(seller_id)}, {"_id": 1}))
+            car_ids_obj = [car["_id"] for car in seller_cars]
             
-            if not car_ids:
+            if not car_ids_obj:
                 return 0.0
             
-            # Sum total_price from completed reservations for these cars
+            # Create list of car_ids as strings too
+            car_ids_str = [str(cid) for cid in car_ids_obj]
+            
+            # Sum total_price from completed/confirmed reservations for these cars
             pipeline = [
                 {
                     "$match": {
-                        "car_id": {"$in": car_ids},
-                        "status": ReservationStatus.completed.value
+                        "$or": [
+                            {"car_id": {"$in": car_ids_obj}},
+                            {"car_id": {"$in": car_ids_str}}
+                        ],
+                        "status": {"$in": [ReservationStatus.completed.value, ReservationStatus.confirmed.value]}
                     }
                 },
                 {
@@ -512,11 +522,11 @@ def get_total_income(seller_id: Optional[str] = None) -> float:
                 }
             ]
         else:
-            # Sum all completed reservations
+            # Sum all completed/confirmed reservations
             pipeline = [
                 {
                     "$match": {
-                        "status": ReservationStatus.completed.value
+                        "status": {"$in": [ReservationStatus.completed.value, ReservationStatus.confirmed.value]}
                     }
                 },
                 {
