@@ -36,6 +36,8 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
   readonly savingOrder = signal(false);
   readonly orderError = signal<string | null>(null);
   readonly dragging = signal(false);
+  readonly carReservations = signal<any[]>([]);
+  readonly loadingReservations = signal(false);
 
   // Edit Mode State
   readonly isEditing = signal(false);
@@ -107,6 +109,20 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
     if (!current) {
       return [];
     }
+
+    // Calculate actual reservations count and lifetime income from reservations
+    const reservations = this.carReservations();
+    const actualReservationsCount = reservations.length;
+    
+    // Calculate lifetime income from completed/confirmed reservations
+    const lifetimeIncome = reservations
+      .filter(res => res.status === 'completed' || res.status === 'confirmed')
+      .reduce((sum, res) => sum + (res.total_price || 0), 0);
+
+    // Calculate profit: Revenue from reservations - Purchase Price
+    const purchasePrice = current.purchase_price || 0;
+    const profit = lifetimeIncome - purchasePrice;
+
     return [
       {
         icon: 'fa-coins',
@@ -117,17 +133,18 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
       {
         icon: 'fa-calendar-check',
         label: 'Reservations',
-        value: `${current.reservations_count ?? 0}`
+        value: `${actualReservationsCount}`
       },
       {
         icon: 'fa-chart-line',
         label: 'Lifetime Income',
-        value: `${(current.total_income ?? 0).toFixed(2)} TND`
+        value: `${lifetimeIncome.toFixed(2)} TND`
       },
       {
-        icon: 'fa-star',
-        label: 'Likes',
-        value: `${current.likes ?? 0}`
+        icon: 'fa-dollar-sign',
+        label: 'Profit',
+        value: `${profit.toFixed(2)} TND`,
+        highlight: profit >= 0
       }
     ];
   });
@@ -277,6 +294,29 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
       this.heroImage.set(nextHero);
       this.loading.set(false);
       this.refreshDragulaContainers();
+      
+      // Load reservations for this car
+      this.loadCarReservations(carId);
+    });
+  }
+
+  loadCarReservations(carId: string): void {
+    this.loadingReservations.set(true);
+    this.dashboardService.getAllReservations().pipe(
+      catchError(error => {
+        console.error('[AdminCarDetail] Failed to load reservations', error);
+        this.carReservations.set([]);
+        this.loadingReservations.set(false);
+        return of([]);
+      })
+    ).subscribe(reservations => {
+      // Filter reservations for this specific car
+      const carReservations = reservations.filter(res => {
+        const resCarId = res.car?._id || res.car_id;
+        return resCarId === carId;
+      });
+      this.carReservations.set(carReservations);
+      this.loadingReservations.set(false);
     });
   }
 
