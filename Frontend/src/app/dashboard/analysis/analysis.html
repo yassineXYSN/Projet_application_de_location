@@ -105,14 +105,18 @@
       </div>
     </div>
 
-    <!-- Fleet Utilization -->
+    <!-- Car Profitability Comparison -->
     <div class="chart-card">
       <div class="chart-header">
-        <h3><i class="fas fa-chart-bar"></i> Fleet Performance</h3>
-        <p class="chart-subtitle">Utilization vs Availability</p>
+        <h3><i class="fas fa-chart-bar"></i> Car Profitability</h3>
+        <p class="chart-subtitle">Buyout Price vs Profit from Reservations</p>
       </div>
       <div class="chart-wrapper">
-        <canvas id="utilizationChart"></canvas>
+        <canvas id="carProfitabilityChart"></canvas>
+      </div>
+      <div class="chart-note" *ngIf="carProfitability.length > 10">
+        <i class="fas fa-info-circle"></i>
+        Showing top 10 most profitable cars
       </div>
     </div>
 

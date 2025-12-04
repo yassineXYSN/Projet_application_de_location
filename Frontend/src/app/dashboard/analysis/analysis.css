@@ -642,3 +642,21 @@
 ::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, var(--brand-red), var(--accent-cyan));
 }
+
+/* Chart Note */
+.chart-note {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: rgba(104, 194, 217, 0.1);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chart-note i {
+  color: var(--accent-cyan);
+}

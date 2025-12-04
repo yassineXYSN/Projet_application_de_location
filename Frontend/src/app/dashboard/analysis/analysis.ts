@@ -20,6 +20,15 @@ interface MonthlyData {
   reservations: number;
 }
 
+interface CarProfitability {
+  car_id: string;
+  brand: string;
+  model: string;
+  purchase_price: number;
+  revenue: number;
+  profit: number;
+}
+
 @Component({
   selector: 'app-analysis',
   standalone: true,
@@ -41,7 +50,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
   // Chart instances
   private revenueChart: Chart | null = null;
   private profitabilityChart: Chart | null = null;
-  private utilizationChart: Chart | null = null;
+  private carProfitabilityChart: Chart | null = null;
   private monthlyRevenueChart: Chart | null = null;
   private statusChart: Chart | null = null;
 
@@ -52,6 +61,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
   cars: Car[] = [];
   totalPurchasePrice: number = 0;
   totalRevenue: number = 0;
+  carProfitability: CarProfitability[] = [];
 
   constructor(
     private dashboardService: DashboardService,
@@ -192,8 +202,45 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Calculate total revenue from completed/confirmed reservations
     this.totalRevenue = this.getTotalRevenue();
-    
+
     console.log(`Total revenue: ${this.totalRevenue}, Net profit: ${this.totalRevenue - this.totalPurchasePrice}`);
+
+    // Calculate profitability per car
+    this.calculateCarProfitability();
+  }
+
+  calculateCarProfitability(): void {
+    // Create a map of car revenue from reservations
+    const carRevenueMap = new Map<string, number>();
+
+    this.reservations.forEach(res => {
+      if (res.status === 'completed' || res.status === 'confirmed') {
+        const carId = res.car?._id || res.car_id;
+        if (carId) {
+          const currentRevenue = carRevenueMap.get(carId) || 0;
+          carRevenueMap.set(carId, currentRevenue + (res.total_price || 0));
+        }
+      }
+    });
+
+    // Build profitability data for each car
+    this.carProfitability = this.cars.map(car => {
+      const carId = car._id;
+      const purchasePrice = car.purchase_price || 0;
+      const revenue = carRevenueMap.get(carId) || 0;
+      const profit = revenue - purchasePrice;
+
+      return {
+        car_id: carId,
+        brand: car.brand || 'Unknown',
+        model: car.model || 'Unknown',
+        purchase_price: purchasePrice,
+        revenue: revenue,
+        profit: profit
+      };
+    })
+      .filter(car => car.purchase_price > 0 || car.revenue > 0) // Only show cars with data
+      .sort((a, b) => b.profit - a.profit); // Sort by profit descending
   }
 
   processReservationsData(): void {
@@ -260,7 +307,7 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
   initializeCharts(): void {
     this.initializeRevenueChart();
     this.initializeProfitabilityChart();
-    this.initializeUtilizationChart();
+    this.initializeCarProfitabilityChart();
     this.initializeMonthlyRevenueChart();
   }
 
@@ -526,37 +573,91 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     return { labels, data, colors };
   }
 
-  private initializeUtilizationChart(): void {
-    const canvas = document.getElementById('utilizationChart') as HTMLCanvasElement;
+  private initializeCarProfitabilityChart(): void {
+    const canvas = document.getElementById('carProfitabilityChart') as HTMLCanvasElement;
     if (!canvas) {
-      console.warn('Utilization chart canvas not found');
+      console.warn('Car profitability chart canvas not found');
       return;
     }
-    if (this.utilizationChart) {
-      this.utilizationChart.destroy();
+    if (this.carProfitabilityChart) {
+      this.carProfitabilityChart.destroy();
     }
 
-    const utilization = this.getUtilizationRate();
-    const availability = this.getAvailabilityRate();
+    // Limit to top 10 cars for better visualization
+    const displayData = this.carProfitability.slice(0, 10);
+
+    if (displayData.length === 0) {
+      // Show empty state
+      const config: ChartConfiguration = {
+        type: 'bar',
+        data: {
+          labels: ['No Data'],
+          datasets: [{
+            label: 'Purchase Price',
+            data: [0],
+            backgroundColor: 'rgba(239, 68, 68, 0.7)',
+            borderColor: '#ef4444',
+            borderWidth: 2
+          }, {
+            label: 'Profit',
+            data: [0],
+            backgroundColor: 'rgba(16, 185, 129, 0.7)',
+            borderColor: '#10b981',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: true, labels: { color: '#f7f7f7' } }
+          }
+        }
+      };
+      this.carProfitabilityChart = new Chart(canvas, config);
+      return;
+    }
+
+    const labels = displayData.map(car => `${car.brand} ${car.model}`);
+    const purchasePrices = displayData.map(car => car.purchase_price);
+    const profits = displayData.map(car => car.profit);
 
     const config: ChartConfiguration = {
       type: 'bar',
       data: {
-        labels: ['Utilization', 'Availability'],
-        datasets: [{
-          label: 'Percentage (%)',
-          data: [utilization, availability],
-          backgroundColor: ['rgba(104, 194, 217, 0.7)', 'rgba(16, 185, 129, 0.7)'],
-          borderColor: ['#68c2d9', '#10b981'],
-          borderWidth: 2,
-          borderRadius: 8
-        }]
+        labels: labels,
+        datasets: [
+          {
+            label: 'Purchase Price',
+            data: purchasePrices,
+            backgroundColor: 'rgba(239, 68, 68, 0.7)',
+            borderColor: '#ef4444',
+            borderWidth: 2,
+            borderRadius: 6
+          },
+          {
+            label: 'Profit from Reservations',
+            data: profits,
+            backgroundColor: 'rgba(16, 185, 129, 0.7)',
+            borderColor: '#10b981',
+            borderWidth: 2,
+            borderRadius: 6
+          }
+        ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { display: false },
+          legend: {
+            display: true,
+            position: 'top',
+            labels: {
+              color: '#f7f7f7',
+              font: { size: 12 },
+              padding: 15
+            }
+          },
           tooltip: {
             backgroundColor: 'rgba(26, 31, 46, 0.95)',
             titleColor: '#68c2d9',
@@ -565,26 +666,37 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
             borderWidth: 1,
             padding: 12,
             callbacks: {
-              label: (context) => `${context.parsed.y}%`
+              label: (context) => {
+                const value = context.parsed.y ?? 0;
+                return `${context.dataset.label}: ${this.formatCurrency(value)}`;
+              }
             }
           }
         },
         scales: {
           y: {
             beginAtZero: true,
-            max: 100,
-            ticks: { color: '#a0a0a0' },
+            ticks: {
+              color: '#a0a0a0',
+              callback: (value) => {
+                return this.formatCurrency(Number(value));
+              }
+            },
             grid: { color: 'rgba(104, 194, 217, 0.1)' }
           },
           x: {
-            ticks: { color: '#a0a0a0' },
+            ticks: {
+              color: '#a0a0a0',
+              maxRotation: 45,
+              minRotation: 45
+            },
             grid: { display: false }
           }
         }
       }
     };
 
-    this.utilizationChart = new Chart(canvas, config);
+    this.carProfitabilityChart = new Chart(canvas, config);
   }
 
   private initializeMonthlyRevenueChart(): void {
@@ -685,9 +797,18 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
       this.profitabilityChart.update();
     }
 
-    if (this.utilizationChart) {
-      this.utilizationChart.data.datasets[0].data = [this.getUtilizationRate(), this.getAvailabilityRate()];
-      this.utilizationChart.update();
+    if (this.carProfitabilityChart) {
+      const displayData = this.carProfitability.slice(0, 10);
+      const labels = displayData.map(car => `${car.brand} ${car.model}`);
+      const purchasePrices = displayData.map(car => car.purchase_price);
+      const profits = displayData.map(car => car.profit);
+
+      this.carProfitabilityChart.data.labels = labels.length > 0 ? labels : ['No Data'];
+      this.carProfitabilityChart.data.datasets[0].data = purchasePrices.length > 0 ? purchasePrices : [0];
+      this.carProfitabilityChart.data.datasets[1].data = profits.length > 0 ? profits : [0];
+      this.carProfitabilityChart.data.datasets[1].backgroundColor = 'rgba(16, 185, 129, 0.7)';
+      this.carProfitabilityChart.data.datasets[1].borderColor = '#10b981';
+      this.carProfitabilityChart.update();
     }
 
     if (this.monthlyRevenueChart) {
@@ -700,9 +821,8 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
   destroyCharts(): void {
     this.revenueChart?.destroy();
     this.profitabilityChart?.destroy();
-    this.utilizationChart?.destroy();
+    this.carProfitabilityChart?.destroy();
     this.monthlyRevenueChart?.destroy();
-    this.statusChart?.destroy();
   }
 
   getUtilizationRate(): number {
