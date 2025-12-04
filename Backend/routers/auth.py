@@ -1164,3 +1164,200 @@ async def google_callback(payload: GoogleAuthRequest):
         )
 
 
+
+
+@router.get("/profile")
+def get_customer_profile(credentials: HTTPAuthorizationCredentials | None = Depends(auth_scheme)):
+    """
+    Get customer profile data including reservations and statistics.
+    Only accessible to customers.
+    """
+    try:
+        from bson import ObjectId
+        from routers.reservations import _serialize_doc
+        
+        if not credentials or credentials.scheme.lower() != "bearer":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Not authenticated. Please provide a valid bearer token."
+            )
+
+        claims = _decode_token(credentials.credentials)
+        user_id = claims.get("sub")
+        if not user_id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token. User ID not found in token."
+            )
+
+        try:
+            user_obj_id = ObjectId(user_id)
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid user ID format: {str(e)}"
+            )
+
+        # Get user info
+        user = users_col.find_one({"_id": user_obj_id})
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+        
+        # Check if user is a customer
+        user_role = user.get("role", "customer")
+        if user_role != "customer":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied. This endpoint is only accessible to customers."
+            )
+
+        # Get reservations collection
+        reservations_col = db["reservations"]
+        cars_col = db["cars"]
+        
+        # Prepare user profile data
+        user["_id"] = str(user["_id"])
+        profile_data = {
+            "_id": user["_id"],
+            "email": user.get("email", ""),
+            "first_name": user.get("first_name", ""),
+            "last_name": user.get("last_name", ""),
+            "phone_number": user.get("phone_number", ""),
+            "address": user.get("address", ""),
+            "profile_picture": user.get("profile_picture"),
+            "role": user_role
+        }
+        
+        # Build aggregation pipeline for reservations with car details
+        pipeline = [
+            {
+                "$match": {"user_id": user_id}
+            },
+            {
+                "$addFields": {
+                    # Convert car_id to ObjectId if it's a string
+                    "car_id_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$car_id"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$car_id",
+                                    "to": "objectId",
+                                    "onError": "$car_id",
+                                    "onNull": "$car_id"
+                                }
+                            },
+                            "else": "$car_id"
+                        }
+                    }
+                }
+            },
+            {
+                "$lookup": {
+                    "from": "cars",
+                    "localField": "car_id_obj",
+                    "foreignField": "_id",
+                    "as": "car"
+                }
+            },
+            {"$unwind": {"path": "$car", "preserveNullAndEmptyArrays": True}},
+            {
+                "$addFields": {
+                    # Convert brand_id to ObjectId for lookup
+                    "brand_id_obj": {
+                        "$cond": {
+                            "if": {"$eq": [{"$type": "$car.brand"}, "string"]},
+                            "then": {
+                                "$convert": {
+                                    "input": "$car.brand",
+                                    "to": "objectId",
+                                    "onError": None,
+                                    "onNull": None
+                                }
+                            },
+                            "else": "$car.brand"
+                        }
+                    }
+                }
+            },
+            {
+                "$lookup": {
+                    "from": "brands",
+                    "localField": "brand_id_obj",
+                    "foreignField": "_id",
+                    "as": "brand"
+                }
+            },
+            {"$unwind": {"path": "$brand", "preserveNullAndEmptyArrays": True}},
+            {
+                "$project": {
+                    "_id": 1,
+                    "car_id": 1,
+                    "car": {
+                        "_id": "$car._id",
+                        "brand": {"$ifNull": ["$brand.name", "$car.brand"]},
+                        "model": "$car.model",
+                        "year": "$car.year",
+                        "color": "$car.color",
+                        "pictures": "$car.pictures",
+                        "price_per_day": "$car.price_per_day"
+                    },
+                    "start_date": 1,
+                    "end_date": 1,
+                    "pickup_location": 1,
+                    "dropoff_location": 1,
+                    "status": 1,
+                    "total_price": 1,
+                    "created_at": 1
+                }
+            },
+            {"$sort": {"created_at": -1}}
+        ]
+        
+        all_reservations = list(reservations_col.aggregate(pipeline))
+        
+        # Separate current and past reservations
+        current_reservations = [r for r in all_reservations if r.get("status") in ["pending", "confirmed"]]
+        past_reservations = [r for r in all_reservations if r.get("status") in ["completed", "canceled"]]
+        
+        # Calculate statistics
+        total_reservations = len(all_reservations)
+        total_spent = sum(
+            float(r.get("total_price", 0)) 
+            for r in all_reservations 
+            if r.get("status") in ["completed", "confirmed"]
+        )
+        
+        # Count by status
+        status_counts = {
+            "pending": len([r for r in all_reservations if r.get("status") == "pending"]),
+            "confirmed": len([r for r in all_reservations if r.get("status") == "confirmed"]),
+            "completed": len([r for r in all_reservations if r.get("status") == "completed"]),
+            "canceled": len([r for r in all_reservations if r.get("status") == "canceled"])
+        }
+        
+        return {
+            "profile": profile_data,
+            "statistics": {
+                "total_reservations": total_reservations,
+                "total_spent": total_spent,
+                "current_reservations_count": len(current_reservations),
+                "past_reservations_count": len(past_reservations),
+                "status_counts": status_counts
+            },
+            "current_reservations": [_serialize_doc(r) for r in current_reservations],
+            "past_reservations": [_serialize_doc(r) for r in past_reservations]
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred while fetching profile data: {str(e)}"
+        )

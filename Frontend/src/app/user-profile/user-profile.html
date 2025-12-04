@@ -1,0 +1,169 @@
+<!-- User Profile Page -->
+<div class="profile-page">
+    <!-- Loading State -->
+    <div *ngIf="loading()" class="loading-container">
+        <div class="loading-spinner"></div>
+        <p>Loading your profile...</p>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error()" class="error-container">
+        <div class="error-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        <h2>Oops! Something went wrong</h2>
+        <p>{{ error() }}</p>
+        <button class="btn-retry" (click)="loadProfileData()">Try Again</button>
+    </div>
+
+    <!-- Profile Content -->
+    <div *ngIf="!loading() && !error() && profileData()" class="profile-content">
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <div class="profile-header-background"></div>
+            <div class="profile-header-content">
+                <div class="profile-avatar-container">
+                    <div class="profile-avatar">
+                        <img *ngIf="profileData()?.profile_picture" [src]="profileData()!.profile_picture"
+                            [alt]="getFullName()">
+                        <span *ngIf="!profileData()?.profile_picture" class="avatar-initials">
+                            {{ getUserInitials() }}
+                        </span>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h1 class="profile-name">{{ getFullName() }}</h1>
+                    <p class="profile-email">{{ profileData()?.email }}</p>
+                    <div class="profile-details">
+                        <span *ngIf="profileData()?.phone_number" class="detail-item">
+                            <span class="icon"><i class="fas fa-phone"></i></span> {{ profileData()!.phone_number }}
+                        </span>
+                        <span *ngIf="profileData()?.address" class="detail-item">
+                            <span class="icon"><i class="fas fa-map-marker-alt"></i></span> {{ profileData()!.address }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="statistics-grid" *ngIf="statistics()">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+                <div class="stat-content">
+                    <h3 class="stat-value">{{ formatCurrency(statistics()!.total_spent) }}</h3>
+                    <p class="stat-label">Total Spent</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-car"></i></div>
+                <div class="stat-content">
+                    <h3 class="stat-value">{{ statistics()!.total_reservations }}</h3>
+                    <p class="stat-label">Total Reservations</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
+                <div class="stat-content">
+                    <h3 class="stat-value">{{ statistics()!.current_reservations_count }}</h3>
+                    <p class="stat-label">Active Bookings</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-content">
+                    <h3 class="stat-value">{{ statistics()!.status_counts.completed }}</h3>
+                    <p class="stat-label">Completed Trips</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Reservations -->
+        <div class="reservations-section" *ngIf="currentReservations().length > 0">
+            <h2 class="section-title">
+                <span class="title-icon"><i class="fas fa-bookmark"></i></span>
+                Current Reservations
+            </h2>
+            <div class="reservations-grid">
+                <div *ngFor="let reservation of currentReservations()" class="reservation-card">
+                    <div class="car-image-container">
+                        <img [src]="getCarImage(reservation.car)"
+                            [alt]="reservation.car.brand + ' ' + reservation.car.model" class="car-image">
+                        <span class="status-badge" [ngClass]="getStatusClass(reservation.status)">
+                            {{ getStatusIcon(reservation.status) }} {{ reservation.status | titlecase }}
+                        </span>
+                    </div>
+                    <div class="reservation-details">
+                        <h3 class="car-name">{{ reservation.car.brand }} {{ reservation.car.model }}</h3>
+                        <p class="car-info">{{ reservation.car.year }} • {{ reservation.car.color }}</p>
+                        <div class="reservation-dates">
+                            <div class="date-item">
+                                <span class="date-label">Pickup</span>
+                                <span class="date-value">{{ formatDate(reservation.start_date) }}</span>
+                                <span class="location">{{ reservation.pickup_location }}</span>
+                            </div>
+                            <div class="date-arrow">→</div>
+                            <div class="date-item">
+                                <span class="date-label">Dropoff</span>
+                                <span class="date-value">{{ formatDate(reservation.end_date) }}</span>
+                                <span class="location">{{ reservation.dropoff_location }}</span>
+                            </div>
+                        </div>
+                        <div class="reservation-footer">
+                            <span class="price">{{ formatCurrency(reservation.total_price) }}</span>
+                            <a [routerLink]="['/car-detail', reservation.car._id]" class="btn-view">View Car</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- No Current Reservations -->
+        <div class="empty-state" *ngIf="currentReservations().length === 0">
+            <div class="empty-icon"><i class="fas fa-car"></i></div>
+            <h3>No Active Reservations</h3>
+            <p>You don't have any current bookings. Browse our catalogue to find your next ride!</p>
+            <a routerLink="/catalogue" class="btn-browse">Browse Cars</a>
+        </div>
+
+        <!-- Past Reservations -->
+        <div class="reservations-section" *ngIf="pastReservations().length > 0">
+            <h2 class="section-title">
+                <span class="title-icon"><i class="fas fa-history"></i></span>
+                Past Reservations
+            </h2>
+            <div class="reservations-grid">
+                <div *ngFor="let reservation of pastReservations()" class="reservation-card past">
+                    <div class="car-image-container">
+                        <img [src]="getCarImage(reservation.car)"
+                            [alt]="reservation.car.brand + ' ' + reservation.car.model" class="car-image">
+                        <span class="status-badge" [ngClass]="getStatusClass(reservation.status)">
+                            {{ getStatusIcon(reservation.status) }} {{ reservation.status | titlecase }}
+                        </span>
+                    </div>
+                    <div class="reservation-details">
+                        <h3 class="car-name">{{ reservation.car.brand }} {{ reservation.car.model }}</h3>
+                        <p class="car-info">{{ reservation.car.year }} • {{ reservation.car.color }}</p>
+                        <div class="reservation-dates">
+                            <div class="date-item">
+                                <span class="date-label">Pickup</span>
+                                <span class="date-value">{{ formatDate(reservation.start_date) }}</span>
+                                <span class="location">{{ reservation.pickup_location }}</span>
+                            </div>
+                            <div class="date-arrow">→</div>
+                            <div class="date-item">
+                                <span class="date-label">Dropoff</span>
+                                <span class="date-value">{{ formatDate(reservation.end_date) }}</span>
+                                <span class="location">{{ reservation.dropoff_location }}</span>
+                            </div>
+                        </div>
+                        <div class="reservation-footer">
+                            <span class="price">{{ formatCurrency(reservation.total_price) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

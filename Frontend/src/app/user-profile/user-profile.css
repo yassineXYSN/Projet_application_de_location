@@ -1,0 +1,737 @@
+/* ============================================================================
+   🎨 IKRI.TN USER PROFILE - Cyberpunk theme matching the application
+   ============================================================================ */
+
+/* Profile Page */
+.profile-page {
+    min-height: calc(100vh - 300px);
+    background: var(--background-primary, #0a0e27);
+    padding: 2rem 0;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Background Grid Animation */
+.profile-page::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: linear-gradient(rgba(104, 194, 217, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(104, 194, 217, 0.08) 1px, transparent 1px);
+    background-size: 50px 50px;
+    animation: gridScroll 20s linear infinite;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+}
+
+@keyframes gridScroll {
+    0% {
+        transform: translateY(0);
+    }
+
+    100% {
+        transform: translateY(50px);
+    }
+}
+
+/* Loading & Error States */
+.loading-container,
+.error-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    color: var(--text-primary, #f0f9ff);
+    text-align: center;
+    position: relative;
+    z-index: 2;
+}
+
+.loading-spinner {
+    width: 80px;
+    height: 80px;
+    border: 5px solid rgba(104, 194, 217, 0.2);
+    border-top-color: var(--accent-cyan, #68c2d9);
+    border-right-color: var(--brand-red, #d92a2a);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    box-shadow: var(--glow-cyan, 0 0 15px rgba(104, 194, 217, 0.5));
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.error-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    animation: pulse 2s ease-in-out infinite;
+    color: var(--brand-red, #d92a2a);
+}
+
+.error-icon i {
+    font-size: 4rem;
+}
+
+.error-container h2 {
+    color: var(--brand-red, #d92a2a);
+    margin-bottom: 0.5rem;
+    text-shadow: var(--glow-red, 0 0 15px rgba(217, 42, 42, 0.5));
+}
+
+.btn-retry {
+    margin-top: 1rem;
+    padding: 0.75rem 2rem;
+    background: linear-gradient(135deg, var(--accent-cyan, #68c2d9), var(--accent-dark-blue, #1e3a5f));
+    color: var(--text-primary, white);
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: var(--glow-cyan, 0 0 15px rgba(104, 194, 217, 0.5));
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-retry::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transform: rotate(45deg);
+    animation: buttonShine 3s ease-in-out infinite;
+}
+
+@keyframes buttonShine {
+    0% {
+        transform: translateX(-100%) rotate(45deg);
+    }
+
+    100% {
+        transform: translateX(100%) rotate(45deg);
+    }
+}
+
+.btn-retry:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 30px var(--accent-cyan, #68c2d9);
+}
+
+/* Profile Content */
+.profile-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1rem;
+    position: relative;
+    z-index: 2;
+}
+
+/* Profile Header */
+.profile-header {
+    position: relative;
+    margin-bottom: 3rem;
+}
+
+.profile-header-background {
+    height: 200px;
+    background: linear-gradient(135deg, var(--accent-cyan, #68c2d9), var(--brand-red, #d92a2a));
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(104, 194, 217, 0.3);
+}
+
+.profile-header-background::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23ffffff" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
+    background-size: cover;
+    animation: wave 10s ease-in-out infinite;
+}
+
+@keyframes wave {
+
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    50% {
+        transform: translateX(-50px);
+    }
+}
+
+.profile-header-content {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 2rem;
+    padding: 0 2rem;
+    margin-top: -80px;
+}
+
+.profile-avatar-container {
+    position: relative;
+}
+
+.profile-avatar {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-cyan, #68c2d9), var(--accent-dark-blue, #1e3a5f));
+    border: 5px solid var(--background-primary, #0a0e27);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), var(--glow-cyan, 0 0 20px rgba(104, 194, 217, 0.5));
+    position: relative;
+}
+
+.profile-avatar::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    background: linear-gradient(45deg, var(--accent-cyan), var(--brand-red), var(--accent-cyan));
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 0;
+    animation: rotateBorder 4s linear infinite;
+}
+
+@keyframes rotateBorder {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.profile-avatar:hover::after {
+    opacity: 0.7;
+}
+
+.profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: relative;
+    z-index: 1;
+}
+
+.avatar-initials {
+    font-size: 3rem;
+    font-weight: bold;
+    color: white;
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.profile-info {
+    flex: 1;
+    padding-bottom: 1.5rem;
+}
+
+.profile-name {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary, white);
+    margin: 0 0 0.25rem 0;
+    text-shadow: var(--glow-cyan, 0 0 15px rgba(104, 194, 217, 0.5));
+}
+
+.profile-email {
+    color: var(--accent-cyan, #68c2d9);
+    font-size: 1.1rem;
+    margin: 0 0 0.75rem 0;
+}
+
+.profile-details {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.detail-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.8));
+    font-size: 0.9rem;
+}
+
+.detail-item .icon {
+    font-size: 1.2rem;
+    color: var(--accent-cyan, #68c2d9);
+}
+
+.detail-item .icon i {
+    font-size: 1rem;
+}
+
+/* Statistics Grid */
+.statistics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+}
+
+.stat-card {
+    background: var(--glass-bg, rgba(17, 24, 39, 0.7));
+    backdrop-filter: blur(15px);
+    border: 1px solid var(--glass-border, rgba(104, 194, 217, 0.2));
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: all 0.4s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    background: linear-gradient(45deg, var(--accent-cyan), var(--brand-red), var(--accent-cyan));
+    border-radius: 16px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 0;
+    animation: rotateBorder 4s linear infinite;
+}
+
+.stat-card:hover::before {
+    opacity: 0.6;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(104, 194, 217, 0.3);
+    border-color: var(--accent-cyan, #68c2d9);
+}
+
+.stat-icon {
+    font-size: 2.5rem;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(104, 194, 217, 0.2), rgba(74, 158, 255, 0.2));
+    border-radius: 12px;
+    position: relative;
+    z-index: 1;
+    color: var(--accent-cyan, #68c2d9);
+}
+
+.stat-icon i {
+    font-size: 2rem;
+}
+
+.stat-content {
+    flex: 1;
+    position: relative;
+    z-index: 1;
+}
+
+.stat-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--text-primary, white);
+    margin: 0 0 0.25rem 0;
+}
+
+.stat-label {
+    color: var(--text-secondary, rgba(255, 255, 255, 0.6));
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+/* Section Titles */
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-primary, white);
+    margin: 0 0 1.5rem 0;
+    text-shadow: var(--glow-cyan, 0 0 15px rgba(104, 194, 217, 0.5));
+}
+
+.title-icon {
+    font-size: 2rem;
+    color: var(--accent-cyan, #68c2d9);
+}
+
+.title-icon i {
+    font-size: 1.75rem;
+}
+
+/* Reservations Section */
+.reservations-section {
+    margin-bottom: 3rem;
+}
+
+.reservations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1.5rem;
+}
+
+/* Reservation Cards */
+.reservation-card {
+    background: var(--glass-bg, rgba(17, 24, 39, 0.7));
+    backdrop-filter: blur(15px);
+    border: 1px solid var(--glass-border, rgba(104, 194, 217, 0.2));
+    border-radius: 16px;
+    overflow: hidden;
+    transition: all 0.4s ease;
+    position: relative;
+}
+
+.reservation-card::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    background: linear-gradient(45deg, var(--accent-cyan), var(--brand-red), var(--accent-cyan));
+    border-radius: 16px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 0;
+    animation: rotateBorder 4s linear infinite;
+}
+
+.reservation-card:hover::before {
+    opacity: 0.6;
+}
+
+.reservation-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4), var(--glow-cyan, 0 0 20px rgba(104, 194, 217, 0.5));
+    border-color: var(--accent-cyan, #68c2d9);
+}
+
+.reservation-card.past {
+    opacity: 0.7;
+}
+
+.reservation-card.past:hover {
+    opacity: 1;
+}
+
+.car-image-container {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.car-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+    filter: brightness(0.9) saturate(1.2);
+}
+
+.reservation-card:hover .car-image {
+    transform: scale(1.1);
+    filter: brightness(1) saturate(1.4);
+}
+
+.status-badge {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    z-index: 2;
+}
+
+.status-confirmed {
+    background: rgba(34, 197, 94, 0.9);
+    color: white;
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.5);
+}
+
+.status-pending {
+    background: rgba(251, 191, 36, 0.9);
+    color: white;
+    box-shadow: 0 0 15px rgba(251, 191, 36, 0.5);
+}
+
+.status-completed {
+    background: rgba(59, 130, 246, 0.9);
+    color: white;
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+}
+
+.status-canceled {
+    background: rgba(239, 68, 68, 0.9);
+    color: white;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+}
+
+.reservation-details {
+    padding: 1.5rem;
+    position: relative;
+    z-index: 1;
+}
+
+.car-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary, white);
+    margin: 0 0 0.25rem 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.car-info {
+    color: var(--text-secondary, rgba(255, 255, 255, 0.6));
+    font-size: 0.9rem;
+    margin: 0 0 1rem 0;
+}
+
+.reservation-dates {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    border: 1px solid rgba(104, 194, 217, 0.1);
+}
+
+.date-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.date-label {
+    color: var(--text-secondary, rgba(255, 255, 255, 0.5));
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+}
+
+.date-value {
+    color: var(--accent-cyan, #68c2d9);
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.location {
+    color: var(--text-secondary, rgba(255, 255, 255, 0.6));
+    font-size: 0.85rem;
+}
+
+.date-arrow {
+    color: var(--accent-cyan, #68c2d9);
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.reservation-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.price {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent-cyan, #68c2d9);
+    text-shadow: var(--glow-cyan, 0 0 10px rgba(104, 194, 217, 0.5));
+}
+
+.btn-view {
+    padding: 0.5rem 1.5rem;
+    background: linear-gradient(135deg, var(--accent-cyan, #68c2d9), var(--accent-dark-blue, #1e3a5f));
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    display: inline-block;
+    box-shadow: var(--glow-cyan, 0 0 10px rgba(104, 194, 217, 0.3));
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-view::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transform: rotate(45deg);
+    transition: all 0.6s ease;
+}
+
+.btn-view:hover::before {
+    left: 100%;
+}
+
+.btn-view:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 20px rgba(104, 194, 217, 0.5);
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: var(--glass-bg, rgba(17, 24, 39, 0.7));
+    backdrop-filter: blur(15px);
+    border: 1px solid var(--glass-border, rgba(104, 194, 217, 0.2));
+    border-radius: 16px;
+    margin-bottom: 3rem;
+}
+
+.empty-icon {
+    font-size: 5rem;
+    margin-bottom: 1rem;
+    animation: pulse 2s ease-in-out infinite;
+    color: var(--text-secondary, rgba(255, 255, 255, 0.5));
+}
+
+.empty-icon i {
+    font-size: 5rem;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+
+    50% {
+        transform: scale(1.1);
+        opacity: 1;
+    }
+}
+
+.empty-state h3 {
+    color: var(--text-primary, white);
+    font-size: 1.5rem;
+    margin: 0 0 0.5rem 0;
+    text-shadow: var(--glow-cyan, 0 0 10px rgba(104, 194, 217, 0.3));
+}
+
+.empty-state p {
+    color: var(--text-secondary, rgba(255, 255, 255, 0.6));
+    margin: 0 0 1.5rem 0;
+}
+
+.btn-browse {
+    padding: 0.75rem 2rem;
+    background: linear-gradient(135deg, var(--brand-red, #d92a2a), var(--accent-dark-blue, #1e3a5f));
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 700;
+    display: inline-block;
+    transition: all 0.3s ease;
+    box-shadow: var(--glow-red, 0 0 15px rgba(217, 42, 42, 0.5));
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-browse::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transform: rotate(45deg);
+    animation: buttonShine 3s ease-in-out infinite;
+}
+
+.btn-browse:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 0 30px var(--brand-red, #d92a2a);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .profile-header-content {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 0 1rem;
+    }
+
+    .profile-info {
+        width: 100%;
+    }
+
+    .profile-details {
+        justify-content: center;
+    }
+
+    .statistics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .reservations-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .reservation-dates {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .date-arrow {
+        transform: rotate(90deg);
+        align-self: center;
+    }
+}

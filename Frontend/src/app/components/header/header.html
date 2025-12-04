@@ -5,7 +5,7 @@
     <div class="header-glow"></div>
     <div class="header-scan-line"></div>
   </div>
-  
+
   <div class="container">
     <div class="logo">
       <a routerLink="/">
@@ -22,7 +22,7 @@
         <li><a routerLink="/catalogue" class="nav-link">Cars</a></li>
         <li><a routerLink="/about" class="nav-link">About</a></li>
         <li><a routerLink="/ai-helper" class="nav-link">AI Helper</a></li>
-        
+
         <!-- Enhanced auth buttons with futuristic styling -->
         <li *ngIf="!auth.isAuthenticated()" class="auth-buttons">
           <a routerLink="/login" class="btn-login">
@@ -34,23 +34,20 @@
             <div class="btn-glow"></div>
           </a>
         </li>
-        
+
         <!-- Dashboard link for admin/seller only -->
-        <li *ngIf="auth.isAuthenticated() && auth.user() && (auth.user()?.role === 'admin' || auth.user()?.role === 'seller')">
+        <li
+          *ngIf="auth.isAuthenticated() && auth.user() && (auth.user()?.role === 'admin' || auth.user()?.role === 'seller')">
           <a routerLink="/dashboard" class="nav-link">Dashboard</a>
         </li>
-        
+
         <!-- Glassmorphic user dropdown with neon accents -->
         <li *ngIf="auth.isAuthenticated() && auth.user()" class="user-menu">
           <div class="user-button" (click)="toggleDropdown()">
             <div class="user-avatar">
               <div class="avatar-glow"></div>
-              <img 
-                *ngIf="profilePicture()" 
-                [src]="profilePicture()" 
-                [alt]="auth.user()?.name || 'User'" 
-                class="user-avatar-img"
-                (error)="onProfilePictureError($event)">
+              <img *ngIf="profilePicture()" [src]="profilePicture()" [alt]="auth.user()?.name || 'User'"
+                class="user-avatar-img" (error)="onProfilePictureError($event)">
               <span *ngIf="!profilePicture()">{{ getUserInitials() }}</span>
             </div>
             <span class="user-name">{{ auth.user()?.name }}</span>
@@ -60,21 +57,17 @@
             <div class="dropdown-header">
               <div class="user-avatar large">
                 <div class="avatar-glow"></div>
-                <img 
-                  *ngIf="profilePicture()" 
-                  [src]="profilePicture()" 
-                  [alt]="auth.user()?.name || 'User'" 
-                  class="user-avatar-img"
-                  (error)="onProfilePictureError($event)">
+                <img *ngIf="profilePicture()" [src]="profilePicture()" [alt]="auth.user()?.name || 'User'"
+                  class="user-avatar-img" (error)="onProfilePictureError($event)">
                 <span *ngIf="!profilePicture()">{{ getUserInitials() }}</span>
               </div>
               <div class="user-info">
                 <div class="user-name">{{ auth.user()?.name }}</div>
                 <div class="user-email">{{ auth.user()?.email }}</div>
                 <div class="user-role" *ngIf="auth.user()?.role">
-                  <span class="role-badge" [class.role-admin]="auth.user()?.role === 'admin'" 
-                        [class.role-seller]="auth.user()?.role === 'seller'"
-                        [class.role-customer]="auth.user()?.role === 'customer'">
+                  <span class="role-badge" [class.role-admin]="auth.user()?.role === 'admin'"
+                    [class.role-seller]="auth.user()?.role === 'seller'"
+                    [class.role-customer]="auth.user()?.role === 'customer'">
                     {{ auth.user()?.role | titlecase }}
                   </span>
                 </div>
@@ -82,12 +75,13 @@
             </div>
             <div class="dropdown-divider"></div>
             <!-- Show dashboard link in dropdown for admin/seller -->
-            <a *ngIf="auth.user()?.role === 'admin' || auth.user()?.role === 'seller'" 
-               routerLink="/dashboard" class="dropdown-item" (click)="showDropdown = false">
+            <a *ngIf="auth.user()?.role === 'admin' || auth.user()?.role === 'seller'" routerLink="/dashboard"
+              class="dropdown-item" (click)="showDropdown = false">
               <span>📊</span> Dashboard
             </a>
             <!-- Show profile/reservations for customers -->
-            <a *ngIf="auth.user()?.role === 'customer'" routerLink="/" class="dropdown-item">
+            <a *ngIf="auth.user()?.role === 'customer'" routerLink="/profile" class="dropdown-item"
+              (click)="showDropdown = false">
               <span>👤</span> My Profile
             </a>
             <a *ngIf="auth.user()?.role === 'customer'" routerLink="/" class="dropdown-item">
