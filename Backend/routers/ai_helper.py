@@ -2,12 +2,16 @@ import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from export_cars import export_cars
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 router = APIRouter(prefix="/ai-helper", tags=["AI Helper"])
 
 # Webhook URLs
-CAR_INVENTORY_WEBHOOK = "https://yassinrchtourou01.app.n8n.cloud/webhook/car-inventory"
-CHATBOT_WEBHOOK = "https://yassinrchtourou01.app.n8n.cloud/webhook/recommander"
+CAR_INVENTORY_WEBHOOK = os.getenv("EXPORT_CARS_WEBHOOK")
+CHATBOT_WEBHOOK = os.getenv("CHATBOT_WEBHOOK")
 
 
 class ChatMessage(BaseModel):

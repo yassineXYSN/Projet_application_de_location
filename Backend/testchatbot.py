@@ -1,7 +1,12 @@
 import requests
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
-webhook_url = "https://yassinrchtourou01.app.n8n.cloud/webhook-test/recommander"
+
+webhook_url = os.getenv("CHATBOT_WEBHOOK")
 
 
 # initial test

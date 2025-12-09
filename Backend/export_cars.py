@@ -172,7 +172,7 @@ if __name__ == "__main__":
     import requests
 
 
-    webhook_url = "https://yassinrchtourou01.app.n8n.cloud/webhook/car-inventory"
+    webhook_url = os.getenv("EXPORT_CARS_WEBHOOK")
 
     response = requests.post(webhook_url, json=cars)
 

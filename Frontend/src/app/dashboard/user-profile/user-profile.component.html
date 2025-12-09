@@ -23,13 +23,8 @@
         <div class="avatar initials" *ngIf="!user.profile_picture">
           {{ getInitials(user) }}
         </div>
-        <img
-          *ngIf="user.profile_picture"
-          [src]="user.profile_picture"
-          alt="Profile picture"
-          class="avatar"
-          (error)="onAvatarError($event)"
-        />
+        <img *ngIf="user.profile_picture" [src]="getImageUrl(user.profile_picture)" alt="Profile picture" class="avatar"
+          (error)="onAvatarError($event)" />
         <span class="role-badge">{{ getRoleLabel(user.role) }}</span>
       </div>
 
@@ -100,16 +95,10 @@
     <section class="national-id-section" *ngIf="hasNationalIdImages(user)">
       <h3><i class="fas fa-id-card"></i>National ID Documents</h3>
       <div class="id-images">
-        <div
-          class="id-card"
-          *ngFor="let image of getNationalIdImages(user)"
-        >
+        <div class="id-card" *ngFor="let image of getNationalIdImages(user)">
           <div class="id-label">{{ image.label }}</div>
-          <img
-            [src]="image.url || '/aboutus/CarFleet.jpg'"
-            [alt]="image.label"
-            (error)="onNationalIdImageError($event)"
-          />
+          <img [src]="getImageUrl(image.url) || '/aboutus/CarFleet.jpg'" [alt]="image.label"
+            (error)="onNationalIdImageError($event)" />
         </div>
       </div>
     </section>
@@ -119,10 +108,7 @@
         <h3><i class="fas fa-history"></i>Recent Reservations</h3>
       </div>
       <div class="reservation-list">
-        <article
-          class="reservation-card"
-          *ngFor="let reservation of recentReservations(); trackBy: trackReservation"
-        >
+        <article class="reservation-card" *ngFor="let reservation of recentReservations(); trackBy: trackReservation">
           <div class="reservation-header">
             <div class="car-info">
               <h4>{{ getCarDisplay(reservation.car) }}</h4>
@@ -147,7 +133,8 @@
             </div>
           </div>
           <div class="reservation-actions">
-            <button class="link-button" (click)="openReservationCar(reservation)" [disabled]="!(reservation.car?._id || reservation.car_id)">
+            <button class="link-button" (click)="openReservationCar(reservation)"
+              [disabled]="!(reservation.car?._id || reservation.car_id)">
               <i class="fas fa-car"></i>
               View Car
             </button>
@@ -164,4 +151,3 @@
     </ng-template>
   </ng-container>
 </div>
-

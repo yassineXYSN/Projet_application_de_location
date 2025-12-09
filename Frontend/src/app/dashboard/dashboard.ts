@@ -416,8 +416,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
   getUserProfilePicture(): string | null {
     const profile = this.userProfile();
     const picture = profile?.profile_picture;
-    // Return picture if it exists and is not empty
-    return picture && picture.trim() !== '' ? picture : null;
+
+    if (!picture || picture.trim() === '') {
+      return null;
+    }
+
+    if (picture.startsWith('http')) {
+      return picture;
+    }
+
+    // Remove leading slash if present
+    const cleanPath = picture.startsWith('/') ? picture.substring(1) : picture;
+    return `http://localhost:8000/${cleanPath}`;
   }
 
   /**

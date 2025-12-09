@@ -26,7 +26,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     private readonly router: Router,
     private readonly dashboardService: DashboardService,
     private readonly toastService: ToastService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.routeSub = this.route.paramMap.subscribe((params) => {
@@ -175,10 +175,19 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     return reservation._id;
   }
 
+  getImageUrl(url: string | null): string {
+    if (!url) return '';
+    if (url.startsWith('http')) return url;
+    // Remove leading slash if present to avoid double slashes with base
+    const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
+    return `http://localhost:8000/${cleanUrl}`;
+  }
+
   onAvatarError(event: Event): void {
     const target = event.target as HTMLImageElement | null;
     if (target) {
       target.style.display = 'none';
+      // target.src = 'assets/default-avatar.png'; // Option to show default instead of hiding
     }
   }
 }
