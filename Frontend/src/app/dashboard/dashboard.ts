@@ -51,6 +51,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   
   // Track if profile picture failed to load
   profilePictureError = signal(false);
+  avatarImageError = signal(false);
 
   // Add Car Modal
   showAddCarModal = signal(false);
@@ -414,32 +415,31 @@ export class DashboardComponent implements OnInit, OnDestroy {
           profilePicture: profile?.profile_picture ? (typeof profile.profile_picture === 'string' ? profile.profile_picture.substring(0, 50) + '...' : String(profile.profile_picture)) : null
         });
         this.userProfile.set(profile);
-        // Reset error state when profile is loaded
+        // Reset error states when profile is loaded
         this.profilePictureError.set(false);
+        this.avatarImageError.set(false);
       }
     });
   }
 
   /**
-   * Get user profile picture - using same logic as settings page
-   * Settings component uses profile_picture directly from user object: user.profile_picture || null
+   * Get user profile picture URL - rebuilt from scratch
    */
-  getUserProfilePicture(): string | null {
+  getUserProfilePictureUrl(): string | null {
     const profile = this.userProfile();
-    const picture = profile?.profile_picture;
-    
-    // Use the exact same approach as settings component
-    if (!picture) {
+    if (!profile || !profile.profile_picture) {
       return null;
     }
+
+    const picture = profile.profile_picture;
     
-    // If it's already a full URL, return as-is (like settings does)
+    // If already a full URL, return as-is
     if (typeof picture === 'string' && (picture.startsWith('http://') || picture.startsWith('https://'))) {
       return picture;
     }
     
-    // For relative paths, build the full URL (settings might handle this via browser, but we'll be explicit)
-    if (typeof picture === 'string') {
+    // Build full URL for relative paths
+    if (typeof picture === 'string' && picture.trim() !== '') {
       const cleanPath = picture.startsWith('/') ? picture.substring(1) : picture;
       const baseUrl = 'http://localhost:8000';
       const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
@@ -451,20 +451,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Handle profile picture load error
+   * Handle avatar image load error
    */
-  onProfilePictureError(event: Event): void {
+  handleAvatarError(event: Event): void {
     const img = event.target as HTMLImageElement;
-    console.warn('[Dashboard] Profile picture failed to load:', img.src);
-    this.profilePictureError.set(true);
+    console.warn('[Dashboard] Avatar image failed to load:', img.src);
+    this.avatarImageError.set(true);
     img.style.display = 'none';
   }
-  
+
   /**
-   * Check if should show profile picture or initials
+   * Handle avatar image load success
    */
-  shouldShowProfilePicture(): boolean {
-    return !!this.getUserProfilePicture() && !this.profilePictureError();
+  handleAvatarLoad(event: Event): void {
+    this.avatarImageError.set(false);
   }
 
   /**

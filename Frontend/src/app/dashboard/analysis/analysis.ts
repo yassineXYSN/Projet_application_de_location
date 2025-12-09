@@ -597,11 +597,11 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
           datasets: [{
             label: 'Purchase Price',
             data: [0],
-            backgroundColor: 'rgba(239, 68, 68, 0.7)',
-            borderColor: '#ef4444',
+            backgroundColor: 'rgba(104, 194, 217, 0.7)',
+            borderColor: '#68c2d9',
             borderWidth: 2
           }, {
-            label: 'Profit',
+            label: 'Revenue from Reservations',
             data: [0],
             backgroundColor: 'rgba(16, 185, 129, 0.7)',
             borderColor: '#10b981',
@@ -621,8 +621,8 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const labels = displayData.map(car => `${car.brand} ${car.model}`);
-    const purchasePrices = displayData.map(car => car.purchase_price);
-    const profits = displayData.map(car => car.profit);
+    const purchasePrices = displayData.map(car => Math.abs(car.purchase_price)); // Ensure positive
+    const revenues = displayData.map(car => Math.abs(car.revenue)); // Revenue is already positive
 
     const config: ChartConfiguration = {
       type: 'bar',
@@ -632,14 +632,14 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
           {
             label: 'Purchase Price',
             data: purchasePrices,
-            backgroundColor: 'rgba(239, 68, 68, 0.7)',
-            borderColor: '#ef4444',
+            backgroundColor: 'rgba(104, 194, 217, 0.7)',
+            borderColor: '#68c2d9',
             borderWidth: 2,
             borderRadius: 6
           },
           {
-            label: 'Profit from Reservations',
-            data: profits,
+            label: 'Revenue from Reservations',
+            data: revenues,
             backgroundColor: 'rgba(16, 185, 129, 0.7)',
             borderColor: '#10b981',
             borderWidth: 2,
@@ -670,7 +670,21 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
             callbacks: {
               label: (context) => {
                 const value = context.parsed.y ?? 0;
-                return `${context.dataset.label}: ${this.formatCurrency(value)}`;
+                const datasetLabel = context.dataset.label || '';
+                const carIndex = context.dataIndex;
+                const car = displayData[carIndex];
+                
+                // Show additional info in tooltip
+                if (datasetLabel === 'Purchase Price') {
+                  return `${datasetLabel}: ${this.formatCurrency(value)}`;
+                } else {
+                  const profit = car.profit;
+                  const profitText = profit >= 0 ? `Profit: ${this.formatCurrency(profit)}` : `Loss: ${this.formatCurrency(Math.abs(profit))}`;
+                  return [
+                    `${datasetLabel}: ${this.formatCurrency(value)}`,
+                    profitText
+                  ];
+                }
               }
             }
           }
@@ -802,12 +816,16 @@ export class AnalysisComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.carProfitabilityChart) {
       const displayData = this.carProfitability.slice(0, 10);
       const labels = displayData.map(car => `${car.brand} ${car.model}`);
-      const purchasePrices = displayData.map(car => car.purchase_price);
-      const profits = displayData.map(car => car.profit);
+      const purchasePrices = displayData.map(car => Math.abs(car.purchase_price)); // Ensure positive
+      const revenues = displayData.map(car => Math.abs(car.revenue)); // Revenue is already positive
 
       this.carProfitabilityChart.data.labels = labels.length > 0 ? labels : ['No Data'];
       this.carProfitabilityChart.data.datasets[0].data = purchasePrices.length > 0 ? purchasePrices : [0];
-      this.carProfitabilityChart.data.datasets[1].data = profits.length > 0 ? profits : [0];
+      this.carProfitabilityChart.data.datasets[0].label = 'Purchase Price';
+      this.carProfitabilityChart.data.datasets[0].backgroundColor = 'rgba(104, 194, 217, 0.7)';
+      this.carProfitabilityChart.data.datasets[0].borderColor = '#68c2d9';
+      this.carProfitabilityChart.data.datasets[1].data = revenues.length > 0 ? revenues : [0];
+      this.carProfitabilityChart.data.datasets[1].label = 'Revenue from Reservations';
       this.carProfitabilityChart.data.datasets[1].backgroundColor = 'rgba(16, 185, 129, 0.7)';
       this.carProfitabilityChart.data.datasets[1].borderColor = '#10b981';
       this.carProfitabilityChart.update();

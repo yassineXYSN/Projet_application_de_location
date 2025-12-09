@@ -61,8 +61,9 @@
                   <i class="fas" [ngClass]="isUpdating(reservation._id) ? 'fa-spinner fa-spin' : 'fa-times'"></i>
                 </button>
                 <button *ngIf="reservation.status === 'confirmed'" class="action-btn refuse"
-                  [disabled]="isUpdating(reservation._id)"
-                  (click)="updateReservationStatus(reservation._id, 'canceled')" title="Cancel confirmed reservation">
+                  [disabled]="isUpdating(reservation._id) || !canCancelReservation(reservation)"
+                  (click)="updateReservationStatus(reservation._id, 'canceled')" 
+                  [title]="canCancelReservation(reservation) ? 'Cancel confirmed reservation' : getCancelDisabledReason(reservation)">
                   <i class="fas" [ngClass]="isUpdating(reservation._id) ? 'fa-spinner fa-spin' : 'fa-ban'"></i>
                 </button>
                 <button *ngIf="reservation.status === 'canceled'" class="action-btn confirm"

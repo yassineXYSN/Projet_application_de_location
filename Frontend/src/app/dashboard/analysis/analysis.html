@@ -87,14 +87,14 @@
     <div class="chart-card">
       <div class="chart-header">
         <h3><i class="fas fa-chart-bar"></i> Car Profitability</h3>
-        <p class="chart-subtitle">Buyout Price vs Profit from Reservations</p>
+        <p class="chart-subtitle">Purchase Price vs Revenue from Reservations</p>
       </div>
       <div class="chart-wrapper">
         <canvas id="carProfitabilityChart"></canvas>
       </div>
       <div class="chart-note" *ngIf="carProfitability.length > 10">
         <i class="fas fa-info-circle"></i>
-        Showing top 10 most profitable cars
+        Showing top 10 cars by revenue
       </div>
     </div>
 
@@ -176,7 +176,7 @@
         </div>
         <div class="performance-item">
           <div class="performance-label">Active Reservations</div>
-          <div class="performance-value">{{ stats.active_reservations }}</div>
+          <div class="performance-value">{{ stats.total_cars - stats.available_cars }}</div>
         </div>
         <div class="performance-item">
           <div class="performance-label">Available Cars</div>

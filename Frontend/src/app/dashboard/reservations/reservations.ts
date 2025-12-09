@@ -547,4 +547,55 @@ export class ReservationsComponent implements OnInit, OnChanges, AfterViewInit {
   toggleViewMode(mode: "calendar" | "list") {
     this.viewMode.set(mode)
   }
+
+  /**
+   * Check if a confirmed reservation can be canceled
+   * Returns false if the reservation is confirmed and its start date has passed
+   */
+  canCancelReservation(reservation: Reservation): boolean {
+    // Only check for confirmed reservations
+    if (reservation.status !== 'confirmed') {
+      return true
+    }
+
+    // Check if start date has passed
+    if (!reservation.start_date) {
+      return true // If no start date, allow cancel (shouldn't happen but safety check)
+    }
+
+    const startDate = new Date(reservation.start_date)
+    const today = new Date()
+    
+    // Reset time to midnight for date-only comparison
+    today.setHours(0, 0, 0, 0)
+    startDate.setHours(0, 0, 0, 0)
+
+    // If start date is today or in the past, cannot cancel
+    return startDate > today
+  }
+
+  /**
+   * Get the reason why a reservation cannot be canceled
+   */
+  getCancelDisabledReason(reservation: Reservation): string {
+    if (reservation.status !== 'confirmed') {
+      return ''
+    }
+
+    if (!reservation.start_date) {
+      return ''
+    }
+
+    const startDate = new Date(reservation.start_date)
+    const today = new Date()
+    
+    today.setHours(0, 0, 0, 0)
+    startDate.setHours(0, 0, 0, 0)
+
+    if (startDate <= today) {
+      return 'Cannot cancel: rental period has already started'
+    }
+
+    return ''
+  }
 }
