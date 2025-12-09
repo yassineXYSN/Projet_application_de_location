@@ -16,33 +16,69 @@
 
     <!-- Profile Content -->
     <div *ngIf="!loading() && !error() && profileData()" class="profile-content">
-        <!-- Profile Header -->
-        <div class="profile-header">
-            <div class="profile-header-background"></div>
-            <div class="profile-header-content">
-                <div class="profile-avatar-container">
-                    <div class="profile-avatar">
-                        <img *ngIf="profileData()?.profile_picture" [src]="profileData()!.profile_picture"
-                            [alt]="getFullName()">
-                        <span *ngIf="!profileData()?.profile_picture" class="avatar-initials">
-                            {{ getUserInitials() }}
-                        </span>
+        <!-- Profile Hero Section - Rebuilt -->
+        <section class="profile-hero">
+            <!-- Animated Background Elements -->
+            <div class="hero-background-grid"></div>
+            <div class="hero-glow-orb"></div>
+            <div class="hero-scan-line"></div>
+            
+            <!-- Hero Content -->
+            <div class="hero-content-wrapper">
+                <div class="hero-content">
+                    <!-- Avatar Section -->
+                    <div class="hero-avatar-section">
+                        <div class="avatar-glow-ring"></div>
+                        <div class="profile-avatar-hero">
+                            <div class="avatar-border-animation"></div>
+                            <img *ngIf="profileData()?.profile_picture" 
+                                [src]="profileData()!.profile_picture"
+                                [alt]="getFullName()"
+                                class="avatar-image">
+                            <span *ngIf="!profileData()?.profile_picture" class="avatar-initials-hero">
+                                {{ getUserInitials() }}
+                            </span>
+                        </div>
+                        <div class="avatar-status-indicator"></div>
                     </div>
-                </div>
-                <div class="profile-info">
-                    <h1 class="profile-name">{{ getFullName() }}</h1>
-                    <p class="profile-email">{{ profileData()?.email }}</p>
-                    <div class="profile-details">
-                        <span *ngIf="profileData()?.phone_number" class="detail-item">
-                            <span class="icon"><i class="fas fa-phone"></i></span> {{ profileData()!.phone_number }}
-                        </span>
-                        <span *ngIf="profileData()?.address" class="detail-item">
-                            <span class="icon"><i class="fas fa-map-marker-alt"></i></span> {{ profileData()!.address }}
-                        </span>
+                    
+                    <!-- Profile Info Section -->
+                    <div class="hero-info-section">
+                        <div class="profile-badge">
+                            <i class="fas fa-user-check"></i>
+                            <span>Active Member</span>
+                        </div>
+                        <h1 class="hero-name">{{ getFullName() }}</h1>
+                        <p class="hero-email">
+                            <i class="fas fa-envelope"></i>
+                            {{ profileData()?.email }}
+                        </p>
+                        
+                        <!-- Contact Details -->
+                        <div class="hero-contact-details">
+                            <div class="contact-item" *ngIf="profileData()?.phone_number">
+                                <div class="contact-icon">
+                                    <i class="fas fa-phone"></i>
+                                </div>
+                                <div class="contact-info">
+                                    <span class="contact-label">Phone</span>
+                                    <span class="contact-value">{{ profileData()!.phone_number }}</span>
+                                </div>
+                            </div>
+                            <div class="contact-item" *ngIf="profileData()?.address">
+                                <div class="contact-icon">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </div>
+                                <div class="contact-info">
+                                    <span class="contact-label">Address</span>
+                                    <span class="contact-value">{{ profileData()!.address }}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- Statistics Cards -->
         <div class="statistics-grid" *ngIf="statistics()">

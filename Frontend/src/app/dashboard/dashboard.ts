@@ -48,6 +48,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Use signals for reactive properties with zoneless change detection
   loading = signal(true);
   error = signal<string | null>(null);
+  
+  // Track if profile picture failed to load
+  profilePictureError = signal(false);
 
   // Add Car Modal
   showAddCarModal = signal(false);
@@ -405,29 +408,46 @@ export class DashboardComponent implements OnInit, OnDestroy {
       catchError(() => of(null))
     ).subscribe({
       next: (profile) => {
+        console.log('[Dashboard] User profile loaded:', {
+          hasProfile: !!profile,
+          hasProfilePicture: !!profile?.profile_picture,
+          profilePicture: profile?.profile_picture ? (typeof profile.profile_picture === 'string' ? profile.profile_picture.substring(0, 50) + '...' : String(profile.profile_picture)) : null
+        });
         this.userProfile.set(profile);
+        // Reset error state when profile is loaded
+        this.profilePictureError.set(false);
       }
     });
   }
 
   /**
-   * Get user profile picture
+   * Get user profile picture - using same logic as settings page
+   * Settings component uses profile_picture directly from user object: user.profile_picture || null
    */
   getUserProfilePicture(): string | null {
     const profile = this.userProfile();
     const picture = profile?.profile_picture;
-
-    if (!picture || picture.trim() === '') {
+    
+    // Use the exact same approach as settings component
+    if (!picture) {
       return null;
     }
-
-    if (picture.startsWith('http')) {
+    
+    // If it's already a full URL, return as-is (like settings does)
+    if (typeof picture === 'string' && (picture.startsWith('http://') || picture.startsWith('https://'))) {
       return picture;
     }
-
-    // Remove leading slash if present
-    const cleanPath = picture.startsWith('/') ? picture.substring(1) : picture;
-    return `http://localhost:8000/${cleanPath}`;
+    
+    // For relative paths, build the full URL (settings might handle this via browser, but we'll be explicit)
+    if (typeof picture === 'string') {
+      const cleanPath = picture.startsWith('/') ? picture.substring(1) : picture;
+      const baseUrl = 'http://localhost:8000';
+      const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+      const url = `${normalizedBase}/${cleanPath}`;
+      return url.replace(/([^:]\/)\/+/g, '$1');
+    }
+    
+    return null;
   }
 
   /**
@@ -435,12 +455,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
    */
   onProfilePictureError(event: Event): void {
     const img = event.target as HTMLImageElement;
+    console.warn('[Dashboard] Profile picture failed to load:', img.src);
+    this.profilePictureError.set(true);
     img.style.display = 'none';
-    // Clear the profile picture so initials show instead
-    const currentProfile = this.userProfile();
-    if (currentProfile) {
-      this.userProfile.set({ ...currentProfile, profile_picture: null });
-    }
+  }
+  
+  /**
+   * Check if should show profile picture or initials
+   */
+  shouldShowProfilePicture(): boolean {
+    return !!this.getUserProfilePicture() && !this.profilePictureError();
   }
 
   /**

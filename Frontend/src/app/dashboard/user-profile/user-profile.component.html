@@ -92,16 +92,59 @@
       </div>
     </section>
 
-    <section class="national-id-section" *ngIf="hasNationalIdImages(user)">
+    <!-- National ID Documents Section -->
+    <section class="national-id-section" *ngIf="nationalIdImages().length > 0">
       <h3><i class="fas fa-id-card"></i>National ID Documents</h3>
-      <div class="id-images">
-        <div class="id-card" *ngFor="let image of getNationalIdImages(user)">
+      <div class="id-images-grid">
+        <div class="id-card" *ngFor="let image of nationalIdImages(); trackBy: trackByIndex">
           <div class="id-label">{{ image.label }}</div>
-          <img [src]="getImageUrl(image.url) || '/aboutus/CarFleet.jpg'" [alt]="image.label"
-            (error)="onNationalIdImageError($event)" />
+          <div class="id-image-container" (click)="!image.error && !image.loading && openImageModal(image)">
+            <!-- Loading State -->
+            <div class="image-loading" *ngIf="image.loading && !image.error">
+              <i class="fas fa-spinner fa-spin"></i>
+              <span>Loading image...</span>
+            </div>
+            
+            <!-- Error State -->
+            <div class="image-error" *ngIf="image.error">
+              <i class="fas fa-exclamation-triangle"></i>
+              <span>Failed to load image</span>
+            </div>
+            
+            <!-- Image -->
+            <img 
+              *ngIf="!image.error"
+              [src]="image.url" 
+              [alt]="image.label"
+              (load)="onImageLoad($event, image)"
+              (error)="onImageError($event, image)"
+              [style.display]="image.loading ? 'none' : 'block'"
+              class="id-image" />
+            
+            <!-- Hover Overlay -->
+            <div class="image-overlay" *ngIf="!image.loading && !image.error">
+              <i class="fas fa-expand"></i>
+              <span>Click to view full size</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
+
+    <!-- Image Modal -->
+    <div class="image-modal-backdrop" *ngIf="selectedImage()" (click)="onModalBackdropClick($event)">
+      <div class="image-modal-content" (click)="$event.stopPropagation()">
+        <button class="modal-close" (click)="closeImageModal()" type="button">
+          <i class="fas fa-times"></i>
+        </button>
+        <div class="modal-header">
+          <h3>{{ selectedImage()?.label }}</h3>
+        </div>
+        <div class="modal-image-container">
+          <img [src]="selectedImage()?.url" [alt]="selectedImage()?.label" />
+        </div>
+      </div>
+    </div>
 
     <section class="recent-reservations" *ngIf="recentReservations().length > 0; else noReservations">
       <div class="section-header">

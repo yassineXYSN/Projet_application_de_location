@@ -222,7 +222,10 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
 
   viewCarDetails(mongoId: string): void {
     if (mongoId) {
-      this.router.navigate(['/car-detail', mongoId]);
+      // Open car details in a new tab to preserve the conversation
+      // Construct the full URL using the current origin and the route path
+      const url = `${window.location.origin}/car-detail/${mongoId}`;
+      window.open(url, '_blank');
     }
   }
 

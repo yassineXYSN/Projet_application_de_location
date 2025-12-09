@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DashboardService, Reservation, UserProfile, UserProfileResponse, UserProfileStats } from '../../services/dashboard.service';
 import { ToastService } from '../../services/toast.service';
+import { CarsService } from '../../services/cars.service';
 
 @Component({
   selector: 'app-user-profile',
@@ -18,6 +19,13 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   readonly profile = signal<UserProfile | null>(null);
   readonly stats = signal<UserProfileStats | null>(null);
   readonly recentReservations = signal<Reservation[]>([]);
+  
+  // National ID images state - separate from profile to prevent glitching
+  readonly nationalIdImages = signal<Array<{ label: string; url: string; loading: boolean; error: boolean }>>([]);
+  readonly selectedImage = signal<{ label: string; url: string } | null>(null);
+  
+  // Brands map for looking up brand names by ID
+  readonly brandsMap = signal<Map<string, string>>(new Map());
 
   private routeSub?: Subscription;
 
@@ -25,10 +33,27 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly dashboardService: DashboardService,
-    private readonly toastService: ToastService
+    private readonly toastService: ToastService,
+    private readonly carsService: CarsService
   ) { }
 
   ngOnInit(): void {
+    // Load brands for brand ID to name lookup
+    this.carsService.getBrands().subscribe({
+      next: (brands) => {
+        const newMap = new Map<string, string>();
+        for (const brand of brands) {
+          if (brand._id && brand.name) {
+            newMap.set(String(brand._id), brand.name);
+          }
+        }
+        this.brandsMap.set(newMap);
+      },
+      error: (err) => {
+        console.error('[UserProfile] Error loading brands:', err);
+      }
+    });
+
     this.routeSub = this.route.paramMap.subscribe((params) => {
       const userId = params.get('id');
       if (!userId) {
@@ -47,6 +72,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   loadUserProfile(userId: string): void {
     this.loading.set(true);
     this.error.set(null);
+    this.nationalIdImages.set([]); // Reset images
 
     this.dashboardService.getUserProfile(userId).subscribe({
       next: (response: UserProfileResponse) => {
@@ -54,6 +80,9 @@ export class UserProfileComponent implements OnInit, OnDestroy {
         this.stats.set(response.stats);
         this.recentReservations.set(response.recent_reservations || []);
         this.loading.set(false);
+        
+        // Process National ID images after profile is loaded
+        this.processNationalIdImages(response.profile);
       },
       error: (err) => {
         console.error('[UserProfileComponent] Failed to load user profile', err);
@@ -64,8 +93,130 @@ export class UserProfileComponent implements OnInit, OnDestroy {
         this.error.set(message);
         this.toastService.error(message);
         this.loading.set(false);
+        this.nationalIdImages.set([]);
       }
     });
+  }
+
+  private processNationalIdImages(profile: UserProfile | null): void {
+    if (!profile) {
+      this.nationalIdImages.set([]);
+      return;
+    }
+
+    const images: Array<{ label: string; url: string; loading: boolean; error: boolean }> = [];
+
+    // Process front image
+    if (profile.national_id_front_image) {
+      console.log('[UserProfile] Processing front image:', profile.national_id_front_image);
+      if (this.isValidImageUrl(profile.national_id_front_image)) {
+        const imageUrl = this.buildImageUrl(profile.national_id_front_image);
+        console.log('[UserProfile] Built front image URL:', imageUrl);
+        if (imageUrl) {
+          images.push({
+            label: 'National ID - Front',
+            url: imageUrl,
+            loading: true,
+            error: false
+          });
+        }
+      } else {
+        console.warn('[UserProfile] Invalid front image URL:', profile.national_id_front_image);
+      }
+    }
+
+    // Process back image
+    if (profile.national_id_back_image) {
+      console.log('[UserProfile] Processing back image:', profile.national_id_back_image);
+      if (this.isValidImageUrl(profile.national_id_back_image)) {
+        const imageUrl = this.buildImageUrl(profile.national_id_back_image);
+        console.log('[UserProfile] Built back image URL:', imageUrl);
+        if (imageUrl) {
+          images.push({
+            label: 'National ID - Back',
+            url: imageUrl,
+            loading: true,
+            error: false
+          });
+        }
+      } else {
+        console.warn('[UserProfile] Invalid back image URL:', profile.national_id_back_image);
+      }
+    }
+
+    console.log('[UserProfile] Total National ID images to display:', images.length);
+    this.nationalIdImages.set(images);
+  }
+
+  private isValidImageUrl(url: string | null | undefined): boolean {
+    if (!url || typeof url !== 'string' || url.trim() === '') {
+      return false;
+    }
+
+    const trimmed = url.trim();
+    const lower = trimmed.toLowerCase();
+
+    // Reject placeholders
+    if (lower.includes('default_national_id') || lower.includes('placeholder')) {
+      return false;
+    }
+
+    // Accept full URLs
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return true;
+    }
+
+    // Accept paths that look like file paths
+    if (trimmed.includes('/') || trimmed.includes('\\')) {
+      return true;
+    }
+
+    return false;
+  }
+
+  private buildImageUrl(imagePath: string | null | undefined): string | null {
+    if (!imagePath) return null;
+    
+    let url: string;
+    
+    // If already a full URL, use it as-is
+    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+      url = imagePath;
+    } else {
+      // Remove leading slash if present to avoid double slashes
+      const cleanPath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
+      
+      // Ensure API_BASE doesn't end with a slash
+      const baseUrl = 'http://localhost:8000';
+      const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+      
+      url = `${normalizedBase}/${cleanPath}`;
+    }
+    
+    // Normalize URL: replace double slashes (except after protocol) with single slash
+    // This handles cases like http://localhost:8000//path -> http://localhost:8000/path
+    return url.replace(/([^:]\/)\/+/g, '$1');
+  }
+
+  onImageLoad(event: Event, image: { label: string; url: string; loading: boolean; error: boolean }): void {
+    const images = this.nationalIdImages();
+    const index = images.findIndex(img => img.url === image.url && img.label === image.label);
+    if (index !== -1) {
+      images[index].loading = false;
+      images[index].error = false;
+      this.nationalIdImages.set([...images]);
+    }
+  }
+
+  onImageError(event: Event, image: { label: string; url: string; loading: boolean; error: boolean }): void {
+    console.error('[UserProfile] Image load error:', image.label, image.url);
+    const images = this.nationalIdImages();
+    const index = images.findIndex(img => img.url === image.url && img.label === image.label);
+    if (index !== -1) {
+      images[index].loading = false;
+      images[index].error = true;
+      this.nationalIdImages.set([...images]);
+    }
   }
 
   goBack(): void {
@@ -108,13 +259,23 @@ export class UserProfileComponent implements OnInit, OnDestroy {
       return 'Car details unavailable';
     }
 
-    const brand = typeof car.brand === 'string' ? car.brand : '';
+    let brand = typeof car.brand === 'string' ? car.brand : '';
+    
+    // Check if brand is an ObjectId and look it up in the brands map
+    if (brand && this.isObjectId(brand)) {
+      brand = this.brandsMap().get(brand) || brand;
+    }
+
     const model = car.model || '';
     const year = car.year ? ` ${car.year}` : '';
     const color = car.color ? ` (${car.color})` : '';
 
     const display = `${brand} ${model}${year}${color}`.trim();
     return display || 'Car details unavailable';
+  }
+
+  private isObjectId(s: string): boolean {
+    return /^[0-9a-fA-F]{24}$/.test(s || '');
   }
 
   openReservationCar(reservation: Reservation): void {
@@ -146,33 +307,13 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     return role.charAt(0).toUpperCase() + role.slice(1);
   }
 
-  hasNationalIdImages(profile: UserProfile | null): boolean {
-    return !!(
-      profile &&
-      (profile.national_id_front_image ||
-        profile.national_id_back_image)
-    );
-  }
-
-  getNationalIdImages(profile: UserProfile | null): Array<{ label: string; url: string | null }> {
-    if (!profile) {
-      return [];
-    }
-    return [
-      { label: 'Front Image', url: profile.national_id_front_image || null },
-      { label: 'Back Image', url: profile.national_id_back_image || null }
-    ].filter((entry) => !!entry.url);
-  }
-
-  onNationalIdImageError(event: Event): void {
-    const target = event.target as HTMLImageElement | null;
-    if (target) {
-      target.src = '/aboutus/CarFleet.jpg';
-    }
-  }
 
   trackReservation(_index: number, reservation: Reservation): string {
     return reservation._id;
+  }
+
+  trackByIndex(index: number): number {
+    return index;
   }
 
   getImageUrl(url: string | null): string {
@@ -188,6 +329,21 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     if (target) {
       target.style.display = 'none';
       // target.src = 'assets/default-avatar.png'; // Option to show default instead of hiding
+    }
+  }
+
+  openImageModal(image: { label: string; url: string }): void {
+    this.selectedImage.set(image);
+  }
+
+  closeImageModal(): void {
+    this.selectedImage.set(null);
+  }
+
+  onModalBackdropClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.classList.contains('image-modal-backdrop')) {
+      this.closeImageModal();
     }
   }
 }

@@ -58,13 +58,14 @@
             </button>
           </div>
           <div class="user-info">
-            <div class="user-avatar" *ngIf="!getUserProfilePicture()">{{ getUserInitials() }}</div>
+            <div class="user-avatar" *ngIf="!shouldShowProfilePicture()">{{ getUserInitials() }}</div>
             <img 
-              *ngIf="getUserProfilePicture()" 
+              *ngIf="shouldShowProfilePicture()" 
               [src]="getUserProfilePicture()" 
               [alt]="getUserName()" 
               class="user-avatar-img"
-              (error)="onProfilePictureError($event)">
+              (error)="onProfilePictureError($event)"
+              (load)="profilePictureError.set(false)">
             <span>{{ getUserName() }}</span>
           </div>
           <button class="btn-logout" (click)="logout()">
