@@ -12,6 +12,7 @@ import { ReservationsComponent } from './reservations/reservations';
 import { AnalysisComponent } from './analysis/analysis';
 import { SettingsComponent } from './settings/settings';
 import { catchError, of, finalize } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-dashboard',
@@ -48,7 +49,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Use signals for reactive properties with zoneless change detection
   loading = signal(true);
   error = signal<string | null>(null);
-  
+
   // Track if profile picture failed to load
   profilePictureError = signal(false);
   avatarImageError = signal(false);
@@ -432,21 +433,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
 
     const picture = profile.profile_picture;
-    
+
     // If already a full URL, return as-is
     if (typeof picture === 'string' && (picture.startsWith('http://') || picture.startsWith('https://'))) {
       return picture;
     }
-    
+
     // Build full URL for relative paths
     if (typeof picture === 'string' && picture.trim() !== '') {
       const cleanPath = picture.startsWith('/') ? picture.substring(1) : picture;
-      const baseUrl = 'http://localhost:8000';
+      const baseUrl = environment.apiUrl;
       const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
       const url = `${normalizedBase}/${cleanPath}`;
       return url.replace(/([^:]\/)\/+/g, '$1');
     }
-    
+
     return null;
   }
 

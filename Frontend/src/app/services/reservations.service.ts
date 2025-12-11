@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Car } from './cars.service';
 import { PublicUser } from './auth.service';
+import { environment } from '../../environments/environment';
 
 export interface CreateReservationPayload {
   car_id: string;
@@ -29,9 +30,9 @@ export interface ReservationResponse {
 
 @Injectable({ providedIn: 'root' })
 export class ReservationsService {
-  private readonly API_BASE = 'http://localhost:8000';
+  private readonly API_BASE = environment.apiUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   getReservationsByCar(carId: string): Observable<ReservationResponse[]> {
     return this.http.get<ReservationResponse[]>(`${this.API_BASE}/reservations/car/${carId}`);

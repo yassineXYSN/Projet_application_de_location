@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { AuthService } from '../services/auth.service';
 import { Router, RouterLink } from '@angular/router';
+import { environment } from '../../environments/environment';
 
 interface Car {
     _id: string;
@@ -53,14 +54,14 @@ interface ProfileResponse {
     styleUrl: './my-reservations.css'
 })
 export class MyReservationsComponent implements OnInit {
-    private readonly API_BASE = 'http://localhost:8000';
+    private readonly API_BASE = environment.apiUrl;
 
     loading = signal(true);
     error = signal<string | null>(null);
     statistics = signal<ProfileResponse['statistics'] | null>(null);
     currentReservations = signal<Reservation[]>([]);
     pastReservations = signal<Reservation[]>([]);
-    
+
     // Filter and view state
     activeTab = signal<'current' | 'past'>('current');
 
@@ -132,23 +133,23 @@ export class MyReservationsComponent implements OnInit {
     getCarImage(car: Car): string {
         if (car.pictures && car.pictures.length > 0) {
             const firstPic = car.pictures[0];
-            
+
             // Handle base64 images (data:image/)
             if (firstPic.startsWith('data:image/')) {
                 return firstPic;
             }
-            
+
             // Handle full URLs
             if (firstPic.startsWith('http://') || firstPic.startsWith('https://')) {
                 // Normalize URL to remove double slashes
                 return firstPic.replace(/([^:]\/)\/+/g, '$1');
             }
-            
+
             // Handle relative paths starting with /
             if (firstPic.startsWith('/')) {
                 return firstPic;
             }
-            
+
             // Handle relative paths without leading slash
             const baseUrl = this.API_BASE.endsWith('/') ? this.API_BASE.slice(0, -1) : this.API_BASE;
             return `${baseUrl}/${firstPic}`;
@@ -192,8 +193,8 @@ export class MyReservationsComponent implements OnInit {
     }
 
     getVisibleReservations(): Reservation[] {
-        return this.activeTab() === 'current' 
-            ? this.currentReservations() 
+        return this.activeTab() === 'current'
+            ? this.currentReservations()
             : this.pastReservations();
     }
 

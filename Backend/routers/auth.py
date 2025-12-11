@@ -778,7 +778,7 @@ async def upload_image(file: UploadFile = File(...)):
         # Use relative path or full URL depending on requirement. 
         # Frontend expects full URL usually, but relative is more portable.
         # Let's return full URL based on BACKEND_BASE_URL env var or request.base_url
-        backend_base = os.getenv("BACKEND_BASE_URL", "http://localhost:8000")
+        backend_base = os.getenv("BACKEND_BASE_URL")
         # Remove trailing slash from backend_base to avoid double slashes
         backend_base = backend_base.rstrip('/')
         url = f"{backend_base}/{file_path}"

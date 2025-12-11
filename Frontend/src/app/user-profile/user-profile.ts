@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { AuthService } from '../services/auth.service';
 import { Router, RouterLink } from '@angular/router';
+import { environment } from '../../environments/environment';
 
 interface Car {
     _id: string;
@@ -66,7 +67,7 @@ interface ProfileResponse {
     styleUrl: './user-profile.css'
 })
 export class UserProfileComponent implements OnInit {
-    private readonly API_BASE = 'http://localhost:8000';
+    private readonly API_BASE = environment.apiUrl;
 
     loading = signal(true);
     error = signal<string | null>(null);

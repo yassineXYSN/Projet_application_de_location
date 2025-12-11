@@ -8,6 +8,7 @@ import { AuthService, PublicUser } from '../services/auth.service';
 import { ReservationsService, ReservationResponse } from '../services/reservations.service';
 import { ToastService } from '../services/toast.service';
 import { BookingStateService, BookingForm } from '../services/booking-state.service';
+import { environment } from '../../environments/environment';
 
 @Component({
 	selector: 'app-booking',
@@ -18,7 +19,7 @@ import { BookingStateService, BookingForm } from '../services/booking-state.serv
 	providers: [ReservationsService]
 })
 export class BookingComponent implements OnInit {
-	private readonly API_BASE = 'http://localhost:8000';
+	private readonly API_BASE = environment.apiUrl;
 	car: NormalizedCar | undefined;
 	booking: BookingForm = {
 		fullName: '',
@@ -44,7 +45,7 @@ export class BookingComponent implements OnInit {
 	returnMinute = 0;
 	pickupTimeStr = '10:00';
 	returnTimeStr = '10:00';
-	weekdays = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+	weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 	locations: Array<string> = [
 		'Tunis-Carthage Airport',
 		'Sfax City Center',
@@ -65,11 +66,11 @@ export class BookingComponent implements OnInit {
 		private toastService: ToastService,
 		private bookingStateService: BookingStateService,
 		@Inject(PLATFORM_ID) private platformId: Object
-	) {}
+	) { }
 
 	ngOnInit(): void {
 		const rawId = this.route.snapshot.paramMap.get('id');
-		
+
 		// Check for query params first (from quick-booking) - store them for later use
 		const params = this.route.snapshot.queryParams;
 		const pickupDateStr = params['pickupDate'];
@@ -77,11 +78,11 @@ export class BookingComponent implements OnInit {
 		let hasQueryParams = false;
 		let queryPickupDate: Date | null = null;
 		let queryReturnDate: Date | null = null;
-		
+
 		if (pickupDateStr && returnDateStr) {
 			const pickupDate = new Date(pickupDateStr);
 			const returnDate = new Date(returnDateStr);
-			
+
 			// Validate dates are not in the past
 			if (!this.isPastDateTime(pickupDate) && !this.isPastDateTime(returnDate) && returnDate > pickupDate) {
 				hasQueryParams = true;
@@ -89,20 +90,20 @@ export class BookingComponent implements OnInit {
 				queryReturnDate = returnDate;
 			}
 		}
-		
+
 		// Always load from API first to get the actual car data with pictures
 		if (rawId) {
 			this.carsApi.getCarById(rawId).subscribe({
 				next: (car: Car) => {
 					this.car = this.normalizeApiCar(car);
 					this.loadReservedDates(rawId);
-					
+
 					// If we have query params, set dates and calculate price now that car is loaded
 					if (hasQueryParams && queryPickupDate && queryReturnDate) {
 						this.booking.pickupDateTime = queryPickupDate;
 						this.booking.returnDateTime = queryReturnDate;
-						this.pickupTimeStr = `${queryPickupDate.getHours().toString().padStart(2,'0')}:${queryPickupDate.getMinutes().toString().padStart(2,'0')}`;
-						this.returnTimeStr = `${queryReturnDate.getHours().toString().padStart(2,'0')}:${queryReturnDate.getMinutes().toString().padStart(2,'0')}`;
+						this.pickupTimeStr = `${queryPickupDate.getHours().toString().padStart(2, '0')}:${queryPickupDate.getMinutes().toString().padStart(2, '0')}`;
+						this.returnTimeStr = `${queryReturnDate.getHours().toString().padStart(2, '0')}:${queryReturnDate.getMinutes().toString().padStart(2, '0')}`;
 						this.pickupHour = queryPickupDate.getHours();
 						this.pickupMinute = queryPickupDate.getMinutes();
 						this.returnHour = queryReturnDate.getHours();
@@ -181,39 +182,39 @@ export class BookingComponent implements OnInit {
 
 		// Try to restore state if no query params
 		if (!hasQueryParams) {
-        const savedState = this.bookingStateService.loadState();
-        if (savedState) {
-            this.booking = { ...this.booking, ...savedState };
-            if (savedState.pickupDateTime) {
-                const restoredPickup = new Date(savedState.pickupDateTime);
-                // Validate restored pickup date is not in the past
-                if (this.isPastDateTime(restoredPickup)) {
-                    this.booking.pickupDateTime = null;
-                    this.toastService.info('Previous pickup date was in the past. Please select a new date.');
-                } else {
-                    this.booking.pickupDateTime = restoredPickup;
-                    this.pickupTimeStr = `${restoredPickup.getHours().toString().padStart(2,'0')}:${restoredPickup.getMinutes().toString().padStart(2,'0')}`;
-                }
-            }
-            if (savedState.returnDateTime) {
-                const restoredReturn = new Date(savedState.returnDateTime);
-                // Validate restored return date is not in the past
-                if (this.isPastDateTime(restoredReturn)) {
-                    this.booking.returnDateTime = null;
-                    if (this.booking.pickupDateTime) {
-                        this.toastService.info('Previous return date was in the past. Please select a new date.');
-                    }
-                } else {
-                    this.booking.returnDateTime = restoredReturn;
-                    this.returnTimeStr = `${restoredReturn.getHours().toString().padStart(2,'0')}:${restoredReturn.getMinutes().toString().padStart(2,'0')}`;
-                }
-            }
+			const savedState = this.bookingStateService.loadState();
+			if (savedState) {
+				this.booking = { ...this.booking, ...savedState };
+				if (savedState.pickupDateTime) {
+					const restoredPickup = new Date(savedState.pickupDateTime);
+					// Validate restored pickup date is not in the past
+					if (this.isPastDateTime(restoredPickup)) {
+						this.booking.pickupDateTime = null;
+						this.toastService.info('Previous pickup date was in the past. Please select a new date.');
+					} else {
+						this.booking.pickupDateTime = restoredPickup;
+						this.pickupTimeStr = `${restoredPickup.getHours().toString().padStart(2, '0')}:${restoredPickup.getMinutes().toString().padStart(2, '0')}`;
+					}
+				}
+				if (savedState.returnDateTime) {
+					const restoredReturn = new Date(savedState.returnDateTime);
+					// Validate restored return date is not in the past
+					if (this.isPastDateTime(restoredReturn)) {
+						this.booking.returnDateTime = null;
+						if (this.booking.pickupDateTime) {
+							this.toastService.info('Previous return date was in the past. Please select a new date.');
+						}
+					} else {
+						this.booking.returnDateTime = restoredReturn;
+						this.returnTimeStr = `${restoredReturn.getHours().toString().padStart(2, '0')}:${restoredReturn.getMinutes().toString().padStart(2, '0')}`;
+					}
+				}
 				// Recalculate price if we have dates and car is already loaded
 				if (this.booking.pickupDateTime && this.booking.returnDateTime && this.car) {
 					this.onDatesChange();
 				}
 			}
-        }
+		}
 	}
 
 	onImageError(): void {
@@ -302,17 +303,17 @@ export class BookingComponent implements OnInit {
 		// Use the same approach as catalogue component - use first picture directly
 		// Catalogue uses: car.pictures && car.pictures.length > 0 ? car.pictures[0] : "/aboutus/CarFleet.jpg"
 		let imageUrl = '/aboutus/CarFleet.jpg';
-		
+
 		if (apiCar.pictures && Array.isArray(apiCar.pictures) && apiCar.pictures.length > 0) {
 			const firstPicture = apiCar.pictures[0];
-			
+
 			if (firstPicture && typeof firstPicture === 'string' && firstPicture.trim().length > 0) {
 				// Try using the picture directly first (like catalogue does)
 				// If it's already a valid URL (http/https) or base64, use it as-is
-				if (firstPicture.startsWith('data:image/') || 
-				    firstPicture.startsWith('http://') || 
-				    firstPicture.startsWith('https://') ||
-				    firstPicture.startsWith('/')) {
+				if (firstPicture.startsWith('data:image/') ||
+					firstPicture.startsWith('http://') ||
+					firstPicture.startsWith('https://') ||
+					firstPicture.startsWith('/')) {
 					// Use directly if it's base64, full URL, or starts with /
 					imageUrl = firstPicture;
 				} else {
@@ -321,7 +322,7 @@ export class BookingComponent implements OnInit {
 				}
 			}
 		}
-		
+
 		return {
 			id: 0,
 			brand: apiCar.brand,
@@ -379,7 +380,7 @@ export class BookingComponent implements OnInit {
 		const now = new Date();
 		const currentMonth = now.getMonth();
 		const currentYear = now.getFullYear();
-		
+
 		// Calculate what the previous month would be
 		let prevMonth = this.calendarMonth - 1;
 		let prevYear = this.calendarYear;
@@ -387,12 +388,12 @@ export class BookingComponent implements OnInit {
 			prevMonth = 11;
 			prevYear--;
 		}
-		
+
 		// Disable if previous month would be in the past
 		return prevYear >= currentYear && (prevYear > currentYear || prevMonth >= currentMonth);
 	}
 
-	getCalendarDays(year: number, month: number): Array<{ day: number | null }>{
+	getCalendarDays(year: number, month: number): Array<{ day: number | null }> {
 		const firstDay = new Date(year, month, 1);
 		const lastDay = new Date(year, month + 1, 0);
 		const days: Array<{ day: number | null }> = [];
@@ -406,7 +407,7 @@ export class BookingComponent implements OnInit {
 		const now = new Date();
 		const currentMonth = now.getMonth();
 		const currentYear = now.getFullYear();
-		
+
 		// Calculate what the previous month would be
 		let prevMonth = this.calendarMonth - 1;
 		let prevYear = this.calendarYear;
@@ -414,12 +415,12 @@ export class BookingComponent implements OnInit {
 			prevMonth = 11;
 			prevYear--;
 		}
-		
+
 		// Don't allow navigation to past months (but allow current month)
 		if (prevYear < currentYear || (prevYear === currentYear && prevMonth < currentMonth)) {
 			return;
 		}
-		
+
 		this.calendarMonth = prevMonth;
 		this.calendarYear = prevYear;
 	}
@@ -490,7 +491,7 @@ export class BookingComponent implements OnInit {
 				const now = this.roundToNext15(new Date());
 				this.pickupHour = now.hour;
 				this.pickupMinute = now.minute;
-				this.pickupTimeStr = `${now.hour.toString().padStart(2,'0')}:${now.minute.toString().padStart(2,'0')}`;
+				this.pickupTimeStr = `${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}`;
 				// Set pickup to today with the rounded time
 				const today = new Date();
 				this.booking.pickupDateTime = this.buildDate(
@@ -524,7 +525,7 @@ export class BookingComponent implements OnInit {
 
 	setPickupPreset(hour: number, minute: number): void {
 		this.pickupHour = hour; this.pickupMinute = minute;
-		this.pickupTimeStr = `${hour.toString().padStart(2,'0')}:${minute.toString().padStart(2,'0')}`;
+		this.pickupTimeStr = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
 		this.onPickupTimeChange();
 	}
 
@@ -535,7 +536,7 @@ export class BookingComponent implements OnInit {
 
 	setReturnPreset(hour: number, minute: number): void {
 		this.returnHour = hour; this.returnMinute = minute;
-		this.returnTimeStr = `${hour.toString().padStart(2,'0')}:${minute.toString().padStart(2,'0')}`;
+		this.returnTimeStr = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
 		this.onReturnTimeChange();
 	}
 
@@ -573,7 +574,7 @@ export class BookingComponent implements OnInit {
 
 				if (customer.role === 'customer' && !customer.national_id) {
 					this.toastService.info('Please complete your profile before booking.');
-                    this.bookingStateService.saveState(this.booking);
+					this.bookingStateService.saveState(this.booking);
 					const carId = this.route.snapshot.paramMap.get('id');
 					this.router.navigate(['/signup-step2'], { queryParams: { fromBooking: carId } });
 				} else {

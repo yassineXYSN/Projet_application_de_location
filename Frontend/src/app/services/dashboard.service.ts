@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
+import { environment } from '../../environments/environment';
 
 export interface DashboardStats {
   total_cars: number;
@@ -13,7 +14,7 @@ export interface DashboardStats {
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
-  private readonly API_BASE = 'http://localhost:8000';
+  private readonly API_BASE = environment.apiUrl;
 
   constructor(private http: HttpClient) { }
 

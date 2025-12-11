@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable, tap, switchMap, catchError, of, throwError, map } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface AuthUser {
 	id: string;
@@ -46,7 +47,7 @@ export interface VerifyResponse {
 export class AuthService {
 	private readonly currentUserSignal = signal<AuthUser | null>(null);
 	private readonly tokenKey = 'auth_token';
-	private readonly API_BASE = 'http://localhost:8000';
+	private readonly API_BASE = environment.apiUrl;
 	private restoreSessionInProgress = false;
 	private restoreSessionPromise: Observable<PublicUser | null> | null = null;
 

@@ -5,6 +5,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 interface UpdateProfileData {
     first_name?: string;
@@ -21,7 +22,7 @@ interface UpdateProfileData {
     styleUrl: './user-settings.css'
 })
 export class UserSettingsComponent implements OnInit {
-    private readonly API_BASE = 'http://localhost:8000';
+    private readonly API_BASE = environment.apiUrl;
 
     // Loading states
     loading = signal(false);
@@ -84,22 +85,22 @@ export class UserSettingsComponent implements OnInit {
 
     private buildImageUrl(imagePath: string | null | undefined): string | null {
         if (!imagePath) return null;
-        
+
         let url: string;
-        
+
         // If already a full URL, use it as-is
         if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
             url = imagePath;
         } else {
             // Remove leading slash if present to avoid double slashes
             const cleanPath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
-            
+
             // Ensure API_BASE doesn't end with a slash
             const baseUrl = this.API_BASE.endsWith('/') ? this.API_BASE.slice(0, -1) : this.API_BASE;
-            
+
             url = `${baseUrl}/${cleanPath}`;
         }
-        
+
         // Normalize URL: replace double slashes (except after protocol) with single slash
         // This handles cases like http://localhost:8000//path -> http://localhost:8000/path
         return url.replace(/([^:]\/)\/+/g, '$1');
@@ -107,7 +108,7 @@ export class UserSettingsComponent implements OnInit {
 
     loadUserData() {
         this.loading.set(true);
-        
+
         // Fetch full user profile from API to get all fields including images
         this.auth.getMe().subscribe({
             next: (user) => {
@@ -123,17 +124,17 @@ export class UserSettingsComponent implements OnInit {
                 if (profilePicUrl) {
                     this.profilePicPreview.set(profilePicUrl);
                 }
-                
+
                 const idFrontUrl = this.buildImageUrl(user.national_id_front_image);
                 if (idFrontUrl) {
                     this.idFrontPreview.set(idFrontUrl);
                 }
-                
+
                 const idBackUrl = this.buildImageUrl(user.national_id_back_image);
                 if (idBackUrl) {
                     this.idBackPreview.set(idBackUrl);
                 }
-                
+
                 this.loading.set(false);
             },
             error: (err) => {
@@ -292,7 +293,7 @@ export class UserSettingsComponent implements OnInit {
         try {
             // Upload the image file first
             const response = await firstValueFrom(this.auth.uploadImage(this.profilePicFile));
-            
+
             // Then update the profile with the URL
             const updatedUser = await firstValueFrom(this.auth.updateProfile({
                 profile_picture: response.url
@@ -364,7 +365,7 @@ export class UserSettingsComponent implements OnInit {
             if (idFrontUrl) {
                 this.idFrontPreview.set(idFrontUrl);
             }
-            
+
             const idBackUrl = this.buildImageUrl(updatedUser.national_id_back_image);
             if (idBackUrl) {
                 this.idBackPreview.set(idBackUrl);

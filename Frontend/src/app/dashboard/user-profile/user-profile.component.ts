@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { DashboardService, Reservation, UserProfile, UserProfileResponse, UserProfileStats } from '../../services/dashboard.service';
 import { ToastService } from '../../services/toast.service';
 import { CarsService } from '../../services/cars.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-user-profile',
@@ -19,11 +20,11 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   readonly profile = signal<UserProfile | null>(null);
   readonly stats = signal<UserProfileStats | null>(null);
   readonly recentReservations = signal<Reservation[]>([]);
-  
+
   // National ID images state - separate from profile to prevent glitching
   readonly nationalIdImages = signal<Array<{ label: string; url: string; loading: boolean; error: boolean }>>([]);
   readonly selectedImage = signal<{ label: string; url: string } | null>(null);
-  
+
   // Brands map for looking up brand names by ID
   readonly brandsMap = signal<Map<string, string>>(new Map());
 
@@ -80,7 +81,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
         this.stats.set(response.stats);
         this.recentReservations.set(response.recent_reservations || []);
         this.loading.set(false);
-        
+
         // Process National ID images after profile is loaded
         this.processNationalIdImages(response.profile);
       },
@@ -176,23 +177,23 @@ export class UserProfileComponent implements OnInit, OnDestroy {
 
   private buildImageUrl(imagePath: string | null | undefined): string | null {
     if (!imagePath) return null;
-    
+
     let url: string;
-    
+
     // If already a full URL, use it as-is
     if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
       url = imagePath;
     } else {
       // Remove leading slash if present to avoid double slashes
       const cleanPath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
-      
+
       // Ensure API_BASE doesn't end with a slash
-      const baseUrl = 'http://localhost:8000';
+      const baseUrl = environment.apiUrl;
       const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-      
+
       url = `${normalizedBase}/${cleanPath}`;
     }
-    
+
     // Normalize URL: replace double slashes (except after protocol) with single slash
     // This handles cases like http://localhost:8000//path -> http://localhost:8000/path
     return url.replace(/([^:]\/)\/+/g, '$1');
@@ -260,7 +261,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     }
 
     let brand = typeof car.brand === 'string' ? car.brand : '';
-    
+
     // Check if brand is an ObjectId and look it up in the brands map
     if (brand && this.isObjectId(brand)) {
       brand = this.brandsMap().get(brand) || brand;
@@ -321,7 +322,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     if (url.startsWith('http')) return url;
     // Remove leading slash if present to avoid double slashes with base
     const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
-    return `http://localhost:8000/${cleanUrl}`;
+    return `${environment.apiUrl}/${cleanUrl}`;
   }
 
   onAvatarError(event: Event): void {

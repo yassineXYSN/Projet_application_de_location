@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface Car {
   _id: string;
@@ -43,7 +44,7 @@ export interface Car {
   providedIn: 'root'
 })
 export class CarsService {
-  private readonly API_BASE = 'http://localhost:8000';
+  private readonly API_BASE = environment.apiUrl;
 
   constructor(private http: HttpClient) { }
 

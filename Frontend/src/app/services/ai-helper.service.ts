@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface ChatMessage {
   message: string;
@@ -34,10 +35,10 @@ export interface CarMappingResponse {
   providedIn: 'root'
 })
 export class AiHelperService {
-  private readonly API_BASE = 'http://localhost:8000';
+  private readonly API_BASE = environment.apiUrl;
   private readonly SESSION_ID_KEY = 'ai_helper_session_id';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   /**
    * Generate or retrieve session ID for the user
@@ -54,7 +55,7 @@ export class AiHelperService {
       if (storedSessionId) {
         return parseInt(storedSessionId, 10);
       }
-      
+
       // Generate a new session ID
       const newSessionId = Math.floor(Math.random() * 1000000);
       localStorage.setItem(this.SESSION_ID_KEY, newSessionId.toString());
@@ -83,7 +84,7 @@ export class AiHelperService {
       message,
       session_id: sessionId
     };
-    
+
     console.log('Sending message to AI:', payload);
     return this.http.post<ChatResponse>(`${this.API_BASE}/ai-helper/chat`, payload);
   }
