@@ -112,6 +112,7 @@ export class CarService {
   private apiUrl = 'http://localhost:8000/api';
   
   constructor(private http: HttpClient) { }
+  console.log(this.apiUrl);
   
   getCars(): Observable<CarsResponse> {
     return this.http.get<CarsResponse>(`${this.apiUrl}/cars`);

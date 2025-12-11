@@ -189,6 +189,7 @@ export class Home implements OnInit {
     if (imagePath.startsWith('data:') || imagePath.startsWith('http')) {
       return imagePath
     }
+    console.log(environment.apiUrl);
     return `${environment.apiUrl}/${imagePath}`
   }
 }
