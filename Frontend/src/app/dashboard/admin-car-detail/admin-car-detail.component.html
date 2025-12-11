@@ -1,0 +1,372 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<div class="admin-car-detail">
+  <div class="detail-header">
+    <div class="header-left">
+      <button class="ghost-btn" (click)="goBack()">
+        <i class="fas fa-arrow-left"></i>
+        Back to Fleet
+      </button>
+    </div>
+    <div class="header-meta">
+      <button class="secondary-btn edit-btn" *ngIf="!isEditing()" (click)="toggleEdit()">
+        <i class="fas fa-pen"></i> Edit
+      </button>
+      <div class="edit-actions" *ngIf="isEditing()">
+        <button class="ghost-btn" (click)="cancelEdit()" [disabled]="savingChanges()">Cancel</button>
+        <button class="primary-btn" (click)="saveChanges()" [disabled]="savingChanges()">
+          <i class="fas" [ngClass]="savingChanges() ? 'fa-circle-notch fa-spin' : 'fa-save'"></i>
+          {{ savingChanges() ? 'Saving...' : 'Save Changes' }}
+        </button>
+      </div>
+      <span class="status-chip" [ngClass]="availabilityClass()">
+        <i class="fas" [ngClass]="car()?.is_available ? 'fa-check-circle' : 'fa-ban'"></i>
+        {{ availabilityLabel() }}
+      </span>
+    </div>
+  </div>
+
+  <div class="detail-state loading" *ngIf="loading()">
+    <i class="fas fa-circle-notch fa-spin"></i>
+    <p>Loading car intelligence...</p>
+  </div>
+
+  <div class="detail-state error" *ngIf="!loading() && error()">
+    <i class="fas fa-triangle-exclamation"></i>
+    <p>{{ error() }}</p>
+    <button class="primary-btn" (click)="retry()">
+      <i class="fas fa-rotate-right"></i>
+      Retry
+    </button>
+  </div>
+
+  <!-- Hidden file input for photo upload -->
+  <input type="file" #photoUploadInput id="photo-upload-input" accept="image/*" multiple
+    (change)="onPhotoFileSelected($event)" class="file-input-hidden">
+
+  <ng-container *ngIf="!loading() && !error() && car() as current">
+    <section class="content-section hero-section">
+      <div class="hero-info">
+        <p class="eyebrow">Fleet Asset Overview</p>
+
+        <div *ngIf="!isEditing()">
+          <h1>{{ current.brand }} {{ current.model }}</h1>
+          <p class="subtitle">
+            {{ current.year }} • {{ current.category || current.category_id || 'Uncategorized' }} •
+            {{ current.color | titlecase }}
+          </p>
+        </div>
+
+        <div class="edit-form-group" *ngIf="isEditing()">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Brand *</label>
+              <select [ngModel]="editBrand()" (ngModelChange)="editBrand.set($event); onBrandChangeInEdit()"
+                class="form-select" [disabled]="loadingDropdownData()">
+                <option value="">Select Brand</option>
+                <option *ngFor="let brand of brands()" [value]="brand._id">{{ brand.name }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Model *</label>
+              <select [ngModel]="editModel()" (ngModelChange)="editModel.set($event)" class="form-select"
+                [disabled]="!editBrand() || filteredModels().length === 0">
+                <option value="">Select Model</option>
+                <option *ngFor="let model of filteredModels()" [value]="model._id">{{ model.name }}</option>
+              </select>
+              <span class="hint-text" *ngIf="!editBrand()">Please select a brand first</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Year *</label>
+              <select [ngModel]="editYear()" (ngModelChange)="editYear.set($event)" class="form-select">
+                <option *ngFor="let year of yearOptions" [value]="year">{{ year }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Categories</label>
+              <div class="category-dropdown-wrapper">
+                <div class="category-dropdown-trigger" [class.open]="categoryDropdownOpen()"
+                  [class.has-selection]="editCategoryIds().length > 0" [class.disabled]="loadingDropdownData()"
+                  (click)="!loadingDropdownData() && toggleCategoryDropdown($event)">
+                  <span class="dropdown-text">{{ getSelectedCategoryNames() }}</span>
+                  <i class="fas" [class.fa-chevron-down]="!categoryDropdownOpen()"
+                    [class.fa-chevron-up]="categoryDropdownOpen()"></i>
+                </div>
+                <div class="category-dropdown-menu" *ngIf="categoryDropdownOpen() && !loadingDropdownData()">
+                  <div class="category-dropdown-header">
+                    <span class="header-text">Select Categories</span>
+                    <button type="button" class="clear-all-btn" *ngIf="editCategoryIds().length > 0"
+                      (click)="editCategoryIds.set([]); $event.stopPropagation()">
+                      Clear All
+                    </button>
+                  </div>
+                  <div class="category-dropdown-list">
+                    <label class="category-dropdown-item" *ngFor="let category of categories()">
+                      <input type="checkbox" [value]="category._id" [checked]="isCategorySelected(category._id)"
+                        (change)="toggleCategory(category._id, $event)" (click)="$event.stopPropagation()">
+                      <span class="category-item-label">{{ category.name }}</span>
+                      <span class="category-item-description" *ngIf="category.description">
+                        {{ category.description }}
+                      </span>
+                    </label>
+                  </div>
+                  <div class="category-dropdown-footer" *ngIf="editCategoryIds().length > 0">
+                    <span class="footer-text">{{ editCategoryIds().length }} selected</span>
+                  </div>
+                </div>
+                <div *ngIf="loadingDropdownData()" class="loading-text">
+                  <i class="fas fa-spinner fa-spin"></i> Loading categories...
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Color *</label>
+              <input type="text" [ngModel]="editColor()" (ngModelChange)="editColor.set($event)" class="form-input"
+                placeholder="e.g., Red, Black, White">
+            </div>
+          </div>
+        </div>
+
+        <div class="info-row">
+          <span><i class="fas fa-id-card"></i>Asset ID: {{ current._id }}</span>
+          <span><i class="fas fa-clock"></i>Created {{ current.created_at | date:'mediumDate' }}</span>
+        </div>
+        <div class="spec-chip-list" *ngIf="!isEditing()">
+          <div class="spec-chip" *ngFor="let chip of specChips()">
+            <i class="fas" [ngClass]="chip.icon"></i>
+            <div>
+              <p class="label">{{ chip.label }}</p>
+              <p class="value">{{ chip.value }}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="edit-specs" *ngIf="isEditing()">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Transmission</label>
+              <select [ngModel]="editTransmission()" (ngModelChange)="editTransmission.set($event)" class="form-select">
+                <option value="automatic">Automatic</option>
+                <option value="manual">Manual</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Fuel Type</label>
+              <select [ngModel]="editFuelType()" (ngModelChange)="editFuelType.set($event)" class="form-select">
+                <option value="petrol">Petrol</option>
+                <option value="diesel">Diesel</option>
+                <option value="electric">Electric</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <img [src]="getImageUrl(heroImage())" alt="Car photo" (error)="onHeroError()" />
+        <div class="hero-overlay"></div>
+        <div class="price-tag" *ngIf="!isEditing()">
+          <span class="label">Daily Rate</span>
+          <span class="value">{{ current.price_per_day | number:'1.2-2' }} TND</span>
+        </div>
+        <div class="price-edit" *ngIf="isEditing()">
+          <label>Daily Rate (TND)</label>
+          <input type="number" [ngModel]="editPrice()" (ngModelChange)="editPrice.set($event)"
+            class="form-input price-input">
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card" *ngFor="let metric of financialMetrics()" [class.highlight]="metric.highlight">
+        <div class="metric-icon">
+          <i class="fas" [ngClass]="metric.icon"></i>
+        </div>
+        <p class="metric-label">{{ metric.label }}</p>
+        <p class="metric-value">{{ metric.value }}</p>
+      </div>
+    </section>
+
+    <section class="content-section detail-grid">
+      <div class="detail-block">
+        <h3><i class="fas fa-chart-pie"></i>Performance</h3>
+        <ul>
+          <li>
+            <span>Availability</span>
+            <strong>{{ car()?.is_available ? 'Listed' : 'On hold' }}</strong>
+          </li>
+          <li>
+            <span>Last Update</span>
+            <strong>{{ current.updated_at | date:'medium' }}</strong>
+          </li>
+          <li>
+            <span>Seller</span>
+            <strong>{{ current.seller_name || 'You' }}</strong>
+          </li>
+        </ul>
+      </div>
+      <div class="detail-block">
+        <h3><i class="fas fa-gauge"></i>Operational Insights</h3>
+        <ul>
+          <li>
+            <span>Fuel Efficiency</span>
+            <strong *ngIf="!isEditing()">{{ current.fuel_consumption || 'N/A' }}</strong>
+            <input *ngIf="isEditing()" type="number" [ngModel]="editFuelConsumption()"
+              (ngModelChange)="editFuelConsumption.set($event)" placeholder="L/100km" class="form-input small-input">
+          </li>
+          <li>
+            <span>Horsepower</span>
+            <strong *ngIf="!isEditing()">{{ current.horsepower || 'N/A' }}</strong>
+            <input *ngIf="isEditing()" type="number" [ngModel]="editHorsepower()"
+              (ngModelChange)="editHorsepower.set($event)" placeholder="HP" class="form-input small-input">
+          </li>
+          <li>
+            <span>Torque</span>
+            <strong *ngIf="!isEditing()">{{ current.torque || 'N/A' }}</strong>
+            <input *ngIf="isEditing()" type="number" [ngModel]="editTorque()" (ngModelChange)="editTorque.set($event)"
+              placeholder="Nm" class="form-input small-input">
+          </li>
+        </ul>
+      </div>
+      <div class="detail-block">
+        <h3><i class="fas fa-file-invoice-dollar"></i>Financials</h3>
+        <ul>
+          <li>
+            <span>Acquisition Cost</span>
+            <strong *ngIf="!isEditing()">{{ current.purchase_price ? (current.purchase_price | number:'1.0-0') + ' TND'
+              : 'N/A' }}</strong>
+            <input *ngIf="isEditing()" type="number" [ngModel]="editPurchasePrice()"
+              (ngModelChange)="editPurchasePrice.set($event)" placeholder="TND" class="form-input small-input">
+          </li>
+          <li>
+            <span>Expenses Entries</span>
+            <strong>{{ current.expenses?.length || 0 }}</strong>
+          </li>
+          <li>
+            <span>Average Daily Rate</span>
+            <strong>{{ current.price_per_day | number:'1.0-0' }} TND</strong>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="content-section gallery" *ngIf="hasGallery() || showUploadArea(); else emptyGalleryState">
+      <div class="gallery-header">
+        <div>
+          <h3><i class="fas fa-images"></i>Media Gallery</h3>
+          <p>{{ picturesOrder().length }} curated photos</p>
+        </div>
+        <div class="gallery-actions">
+          <button class="add-photo-btn" type="button" (click)="triggerPhotoUpload()" [disabled]="uploadingPhotos()"
+            title="Add photos">
+            <i class="fas fa-plus"></i>
+            Add Photos
+          </button>
+          <span class="drag-hint" *ngIf="picturesOrder().length > 0">
+            <i class="fas fa-arrows-up-down-left-right"></i>
+            Drag cards to rearrange
+          </span>
+          <button class="reverse-order-btn" type="button" [disabled]="savingOrder() || picturesOrder().length <= 1"
+            (click)="reverseOrder()" title="Reverse gallery order">
+            <i class="fas fa-exchange-alt"></i>
+            Reverse
+          </button>
+          <button class="save-order-btn" type="button" [disabled]="!isOrderDirty() || savingOrder()"
+            (click)="saveNewOrder()">
+            <i class="fas" [ngClass]="savingOrder() ? 'fa-circle-notch fa-spin' : 'fa-floppy-disk'"></i>
+            {{ savingOrder() ? 'Saving...' : 'Save order' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Hidden file input -->
+      <input type="file" #photoUploadInput id="photo-upload-input" accept="image/*" multiple
+        (change)="onPhotoFileSelected($event)" class="file-input-hidden">
+
+      <!-- Upload Area -->
+      <div class="photo-upload-area" *ngIf="showUploadArea() && !uploadingPhotos()" (dragover)="onPhotoDragOver($event)"
+        (dragleave)="onPhotoDragLeave($event)" (drop)="onPhotoDrop($event)" [class.drag-over]="isDragOver()"
+        (click)="triggerPhotoUpload()">
+        <div class="upload-area-content">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <p class="upload-text">
+            <span class="upload-link">Click here</span> or drag and drop images
+          </p>
+          <p class="upload-hint">PNG, JPG, GIF up to 10MB each</p>
+          <button type="button" class="cancel-upload-btn" (click)="showUploadArea.set(false); $event.stopPropagation()">
+            <i class="fas fa-times"></i> Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Uploading State -->
+      <div class="uploading-state" *ngIf="uploadingPhotos()">
+        <i class="fas fa-circle-notch fa-spin"></i>
+        <p>Uploading photos...</p>
+      </div>
+
+      <div class="gallery-grid" #galleryList [class.drag-disabled]="savingOrder()" *ngIf="picturesOrder().length > 0">
+        <button class="thumb" type="button"
+          *ngFor="let picture of picturesOrder(); let idx = index; trackBy: trackByPicture"
+          [attr.data-picture]="picture" [class.dragging]="dragging()" [class.active]="picture === heroImage()"
+          (click)="handleThumbClick(picture)">
+          <span class="thumb-index">#{{ idx + 1 }}</span>
+          <div class="thumb-media">
+            <img [src]="getImageUrl(picture)" alt="Car thumbnail" (error)="onThumbnailError($event)" />
+            <span class="drag-handle" title="Drag to reorder">
+              <i class="fas fa-grip-lines"></i>
+            </span>
+            <button class="delete-photo-btn" type="button" (click)="deletePhoto(picture, $event)"
+              [disabled]="deletingPhoto() === picture" title="Delete photo">
+              <i class="fas" [ngClass]="deletingPhoto() === picture ? 'fa-circle-notch fa-spin' : 'fa-trash'"></i>
+            </button>
+          </div>
+        </button>
+      </div>
+      <p class="order-error" *ngIf="orderError()">{{ orderError() }}</p>
+    </section>
+  </ng-container>
+
+  <ng-template #emptyGalleryState>
+    <section class="content-section gallery empty">
+      <div class="gallery-header">
+        <h3><i class="fas fa-images"></i>Media Gallery</h3>
+        <button class="add-photo-btn" type="button" (click)="triggerPhotoUpload()" [disabled]="uploadingPhotos()"
+          title="Add photos">
+          <i class="fas fa-plus"></i>
+          Add Photos
+        </button>
+      </div>
+
+      <!-- Upload Area -->
+      <div class="photo-upload-area" *ngIf="showUploadArea() && !uploadingPhotos()" (dragover)="onPhotoDragOver($event)"
+        (dragleave)="onPhotoDragLeave($event)" (drop)="onPhotoDrop($event)" [class.drag-over]="isDragOver()"
+        (click)="triggerPhotoUpload()">
+        <div class="upload-area-content">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <p class="upload-text">
+            <span class="upload-link">Click here</span> or drag and drop images
+          </p>
+          <p class="upload-hint">PNG, JPG, GIF up to 10MB each</p>
+          <button type="button" class="cancel-upload-btn" (click)="showUploadArea.set(false); $event.stopPropagation()">
+            <i class="fas fa-times"></i> Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Uploading State -->
+      <div class="uploading-state" *ngIf="uploadingPhotos()">
+        <i class="fas fa-circle-notch fa-spin"></i>
+        <p>Uploading photos...</p>
+      </div>
+
+      <div class="empty-gallery" *ngIf="!showUploadArea() && !uploadingPhotos()">
+        <i class="fas fa-camera"></i>
+        <p>No media uploaded for this asset yet.</p>
+        <p class="hint">Click "Add Photos" to start curating your gallery.</p>
+      </div>
+    </section>
+  </ng-template>
+</div>

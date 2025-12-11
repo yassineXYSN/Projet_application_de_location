@@ -1,0 +1,196 @@
+<div class="user-profile-page">
+  <div class="page-header">
+    <button class="back-button" (click)="goBack()">
+      <i class="fas fa-arrow-left"></i>
+      Back to Dashboard
+    </button>
+    <h1><i class="fas fa-user-circle"></i>User Profile</h1>
+  </div>
+
+  <div *ngIf="loading()" class="state-card">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Loading user details...</p>
+  </div>
+
+  <div *ngIf="!loading() && error()" class="state-card error">
+    <i class="fas fa-exclamation-circle"></i>
+    <p>{{ error() }}</p>
+  </div>
+
+  <ng-container *ngIf="!loading() && !error() && profile() as user">
+    <section class="profile-card">
+      <div class="avatar-wrapper">
+        <div class="avatar initials" *ngIf="!user.profile_picture">
+          {{ getInitials(user) }}
+        </div>
+        <img *ngIf="user.profile_picture" [src]="getImageUrl(user.profile_picture)" alt="Profile picture" class="avatar"
+          (error)="onAvatarError($event)" />
+        <span class="role-badge">{{ getRoleLabel(user.role) }}</span>
+      </div>
+
+      <div class="profile-details">
+        <h2>{{ getDisplayName(user) }}</h2>
+        <p class="company" *ngIf="user.company_name">
+          <i class="fas fa-building"></i>{{ user.company_name }}
+        </p>
+        <div class="info-grid">
+          <div class="info-item">
+            <i class="fas fa-envelope"></i>
+            <div>
+              <span>Email</span>
+              <strong>{{ user.email || '—' }}</strong>
+            </div>
+          </div>
+          <div class="info-item">
+            <i class="fas fa-phone"></i>
+            <div>
+              <span>Phone</span>
+              <strong>{{ user.phone_number || '—' }}</strong>
+            </div>
+          </div>
+          <div class="info-item">
+            <i class="fas fa-map-marker-alt"></i>
+            <div>
+              <span>Address</span>
+              <strong>{{ user.address || 'Not provided' }}</strong>
+            </div>
+          </div>
+          <div class="info-item" *ngIf="user.national_id">
+            <i class="fas fa-id-card"></i>
+            <div>
+              <span>National ID ({{ user.national_id_type || 'ID' }})</span>
+              <strong>{{ user.national_id }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-section" *ngIf="stats() as summary">
+      <h3><i class="fas fa-chart-bar"></i>Reservation Summary</h3>
+      <div class="stats-grid">
+        <div class="stat-card total">
+          <span>Total Reservations</span>
+          <strong>{{ summary.total_reservations }}</strong>
+        </div>
+        <div class="stat-card pending">
+          <span>Pending</span>
+          <strong>{{ summary.pending_reservations }}</strong>
+        </div>
+        <div class="stat-card confirmed">
+          <span>Confirmed</span>
+          <strong>{{ summary.confirmed_reservations }}</strong>
+        </div>
+        <div class="stat-card canceled">
+          <span>Canceled</span>
+          <strong>{{ summary.canceled_reservations }}</strong>
+        </div>
+        <div class="stat-card completed">
+          <span>Completed</span>
+          <strong>{{ summary.completed_reservations }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- National ID Documents Section -->
+    <section class="national-id-section" *ngIf="nationalIdImages().length > 0">
+      <h3><i class="fas fa-id-card"></i>National ID Documents</h3>
+      <div class="id-images-grid">
+        <div class="id-card" *ngFor="let image of nationalIdImages(); trackBy: trackByIndex">
+          <div class="id-label">{{ image.label }}</div>
+          <div class="id-image-container" (click)="!image.error && !image.loading && openImageModal(image)">
+            <!-- Loading State -->
+            <div class="image-loading" *ngIf="image.loading && !image.error">
+              <i class="fas fa-spinner fa-spin"></i>
+              <span>Loading image...</span>
+            </div>
+            
+            <!-- Error State -->
+            <div class="image-error" *ngIf="image.error">
+              <i class="fas fa-exclamation-triangle"></i>
+              <span>Failed to load image</span>
+            </div>
+            
+            <!-- Image -->
+            <img 
+              *ngIf="!image.error"
+              [src]="image.url" 
+              [alt]="image.label"
+              (load)="onImageLoad($event, image)"
+              (error)="onImageError($event, image)"
+              [style.display]="image.loading ? 'none' : 'block'"
+              class="id-image" />
+            
+            <!-- Hover Overlay -->
+            <div class="image-overlay" *ngIf="!image.loading && !image.error">
+              <i class="fas fa-expand"></i>
+              <span>Click to view full size</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Image Modal -->
+    <div class="image-modal-backdrop" *ngIf="selectedImage()" (click)="onModalBackdropClick($event)">
+      <div class="image-modal-content" (click)="$event.stopPropagation()">
+        <button class="modal-close" (click)="closeImageModal()" type="button">
+          <i class="fas fa-times"></i>
+        </button>
+        <div class="modal-header">
+          <h3>{{ selectedImage()?.label }}</h3>
+        </div>
+        <div class="modal-image-container">
+          <img [src]="selectedImage()?.url" [alt]="selectedImage()?.label" />
+        </div>
+      </div>
+    </div>
+
+    <section class="recent-reservations" *ngIf="recentReservations().length > 0; else noReservations">
+      <div class="section-header">
+        <h3><i class="fas fa-history"></i>Recent Reservations</h3>
+      </div>
+      <div class="reservation-list">
+        <article class="reservation-card" *ngFor="let reservation of recentReservations(); trackBy: trackReservation">
+          <div class="reservation-header">
+            <div class="car-info">
+              <h4>{{ getCarDisplay(reservation.car) }}</h4>
+              <p class="dates">{{ formatDate(reservation.start_date) }} → {{ formatDate(reservation.end_date) }}</p>
+            </div>
+            <span class="status" [ngClass]="reservation.status">
+              {{ reservation.status | titlecase }}
+            </span>
+          </div>
+          <div class="reservation-body">
+            <div>
+              <span>Total Price</span>
+              <strong>{{ reservation.total_price | number : '1.2-2' }} TND</strong>
+            </div>
+            <div>
+              <span>Pickup</span>
+              <strong>{{ reservation.pickup_location || '—' }}</strong>
+            </div>
+            <div>
+              <span>Dropoff</span>
+              <strong>{{ reservation.dropoff_location || '—' }}</strong>
+            </div>
+          </div>
+          <div class="reservation-actions">
+            <button class="link-button" (click)="openReservationCar(reservation)"
+              [disabled]="!(reservation.car?._id || reservation.car_id)">
+              <i class="fas fa-car"></i>
+              View Car
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <ng-template #noReservations>
+      <div class="state-card">
+        <i class="fas fa-inbox"></i>
+        <p>No reservations found for this user.</p>
+      </div>
+    </ng-template>
+  </ng-container>
+</div>

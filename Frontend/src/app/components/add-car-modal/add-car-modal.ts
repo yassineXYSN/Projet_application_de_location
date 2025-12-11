@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, signal, SimpleChanges, OnChanges, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, Output, signal, SimpleChanges, OnChanges, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DashboardService } from '../../services/dashboard.service';
@@ -22,6 +22,7 @@ export class AddCarModalComponent implements OnChanges, OnInit {
   imagePreviews = signal<string[]>([]);
   isDragOver = false;
   showUploadArea = signal(true);
+  categoryDropdownOpen = signal(false);
   
   // Data loaded from API
   brands = signal<{ _id: string; name: string; country: string }[]>([]);
@@ -43,7 +44,7 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     horsepower: null,
     torque: null,
     fuel_consumption: null,
-    category_id: '',
+    category_ids: [], // Changed to array for multiple categories
     is_available: true,
     pictures: []
   };
@@ -69,7 +70,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
       })
     ).subscribe({
       next: (categories) => {
-        console.log('[AddCarModal] Loaded categories (raw from API):', categories);
         
         // Ensure _id is a string for all categories
         const normalizedCategories = categories.map((c: any) => {
@@ -83,10 +83,8 @@ export class AddCarModalComponent implements OnChanges, OnInit {
             categoryId = String(c['_id']);
           }
           
-          console.log('[AddCarModal] Category:', c.name, 'all fields:', Object.keys(c), '_id value:', c._id, 'normalized _id:', categoryId);
           
           if (!categoryId || categoryId === '') {
-            console.warn('[AddCarModal] WARNING: Category', c.name, 'has no _id!');
           }
           
           return {
@@ -96,7 +94,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
           };
         }).filter(c => c._id && c._id !== ''); // Filter out categories without IDs
         
-        console.log('[AddCarModal] Normalized categories:', normalizedCategories);
         this.categories.set(normalizedCategories);
       }
     });
@@ -108,11 +105,7 @@ export class AddCarModalComponent implements OnChanges, OnInit {
         return of([]);
       })
     ).subscribe({
-      next: (brands) => {
-        console.log('[AddCarModal] Loaded brands (raw from API):', brands);
-        console.log('[AddCarModal] First brand structure:', brands.length > 0 ? brands[0] : 'No brands');
-        console.log('[AddCarModal] First brand keys:', brands.length > 0 ? Object.keys(brands[0]) : 'No brands');
-        
+      next: (brands) => {        
         // Ensure _id is a string for all brands
         const normalizedBrands = brands.map((b: any) => {
           // Try multiple possible field names
@@ -125,7 +118,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
             brandId = String(b['_id']);
           }
           
-          console.log('[AddCarModal] Brand:', b.name, 'all fields:', Object.keys(b), '_id value:', b._id, 'normalized _id:', brandId);
           
           if (!brandId || brandId === '') {
             console.warn('[AddCarModal] WARNING: Brand', b.name, 'has no _id!');
@@ -138,7 +130,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
           };
         }).filter(b => b._id && b._id !== ''); // Filter out brands without IDs
         
-        console.log('[AddCarModal] Normalized brands:', normalizedBrands);
         this.brands.set(normalizedBrands);
       }
     });
@@ -146,12 +137,10 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     // Load all models
     this.dashboardService.getModels().pipe(
       catchError((error) => {
-        console.error('[AddCarModal] Error loading models:', error);
         return of([]);
       })
     ).subscribe({
       next: (models) => {
-        console.log('[AddCarModal] Loaded models:', models);
         // Ensure brand_id is a string for all models
         const normalizedModels = models.map(m => ({
           ...m,
@@ -169,29 +158,19 @@ export class AddCarModalComponent implements OnChanges, OnInit {
   }
   
   onBrandChange(): void {
-    // Debug logging
-    console.log('[AddCarModal] onBrandChange called');
-    console.log('[AddCarModal] carForm.brand value:', this.carForm.brand);
-    console.log('[AddCarModal] carForm object:', this.carForm);
-    console.log('[AddCarModal] Available brands:', this.brands());
-    
+    // Debug logging    
     // Filter models based on selected brand
     const selectedBrand = this.carForm.brand;
     if (selectedBrand) {
       const selectedBrandId = String(selectedBrand);
-      console.log('[AddCarModal] Brand changed to:', selectedBrandId);
-      console.log('[AddCarModal] All models:', this.allModels());
       
       // Filter models where brand_id matches the selected brand _id
       const filtered = this.allModels().filter(m => {
         const modelBrandId = String(m.brand_id || '');
         const matches = modelBrandId === selectedBrandId;
-        console.log(`[AddCarModal] Checking model "${m.name}": brand_id="${modelBrandId}" vs selected="${selectedBrandId}" => ${matches}`);
         return matches;
       });
       
-      console.log('[AddCarModal] Filtered models count:', filtered.length);
-      console.log('[AddCarModal] Filtered models:', filtered);
       this.filteredModels.set(filtered);
       
       // Reset model if it doesn't belong to selected brand
@@ -199,7 +178,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
         this.carForm.model = '';
       }
     } else {
-      console.log('[AddCarModal] No brand selected');
       this.filteredModels.set([]);
       this.carForm.model = '';
     }
@@ -420,7 +398,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     }
     
     if (this.submittingCar()) {
-      console.log('[AddCarModal] Submission already in progress, ignoring duplicate submission');
       return;
     }
     
@@ -455,15 +432,15 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     }
     
     // Validate required fields
-    if (!this.carForm.brand || !this.carForm.model || !this.carForm.category_id) {
-      this.toastService.error('Please fill in all required fields (Brand, Model, Category).');
+    if (!this.carForm.brand || !this.carForm.model || !this.carForm.category_ids || this.carForm.category_ids.length === 0) {
+      this.toastService.error('Please fill in all required fields (Brand, Model, at least one Category).');
       this.submittingCar.set(false);
       return;
     }
     
-    // Validate category_id is not "undefined" or empty
-    if (!this.carForm.category_id || this.carForm.category_id === 'undefined' || this.carForm.category_id === '') {
-      this.toastService.error('Please select a category.');
+    // Validate category_ids array is not empty
+    if (!Array.isArray(this.carForm.category_ids) || this.carForm.category_ids.length === 0) {
+      this.toastService.error('Please select at least one category.');
       this.submittingCar.set(false);
       return;
     }
@@ -485,20 +462,11 @@ export class AddCarModalComponent implements OnChanges, OnInit {
       fuel_type: this.carForm.fuel_type,
       transmission: this.carForm.transmission,
       price_per_day: Number(this.carForm.price_per_day),
-      category_id: this.carForm.category_id, // Ensure this is a valid string ID
+      category_ids: this.carForm.category_ids, // Array of category IDs
       is_available: true, // Always default to true
       pictures: pictures
     };
     
-    // Debug: Log form values before submission
-    console.log('[AddCarModal] Form values:', {
-      brand: this.carForm.brand,
-      model: this.carForm.model,
-      category_id: this.carForm.category_id,
-      category_id_type: typeof this.carForm.category_id,
-      available_categories: this.categories(),
-      selected_category: this.categories().find(c => c._id === this.carForm.category_id)
-    });
 
     // Add optional fields if provided (use !== null and !== undefined to allow 0 values)
     if (this.carForm.horsepower !== null && this.carForm.horsepower !== undefined && this.carForm.horsepower !== '') {
@@ -515,7 +483,6 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     }
     
     // Log car data for debugging
-    console.log('[AddCarModal] Submitting car data:', carData);
 
     this.submit.emit(carData);
     // Don't reset submittingCar here - let parent handle success/failure
@@ -537,7 +504,7 @@ export class AddCarModalComponent implements OnChanges, OnInit {
       horsepower: null,
       torque: null,
       fuel_consumption: null,
-      category_id: '',
+      category_ids: [], // Reset to empty array
       is_available: true,
       pictures: []
     };
@@ -546,6 +513,85 @@ export class AddCarModalComponent implements OnChanges, OnInit {
     this.filteredModels.set([]);
     this.showUploadArea.set(true);
     this.submittingCar.set(false);
+    this.categoryDropdownOpen.set(false);
+  }
+
+  /**
+   * Toggle category selection
+   */
+  toggleCategory(categoryId: string, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    const index = this.carForm.category_ids.indexOf(categoryId);
+    if (index > -1) {
+      // Remove category
+      this.carForm.category_ids.splice(index, 1);
+    } else {
+      // Add category
+      this.carForm.category_ids.push(categoryId);
+    }
+  }
+
+  /**
+   * Check if category is selected
+   */
+  isCategorySelected(categoryId: string): boolean {
+    return this.carForm.category_ids.includes(categoryId);
+  }
+
+  /**
+   * Toggle category dropdown
+   */
+  toggleCategoryDropdown(event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    this.categoryDropdownOpen.set(!this.categoryDropdownOpen());
+  }
+
+  /**
+   * Close category dropdown
+   */
+  closeCategoryDropdown(): void {
+    this.categoryDropdownOpen.set(false);
+  }
+
+  /**
+   * Close dropdown when clicking outside
+   */
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    const dropdownWrapper = target.closest('.category-dropdown-wrapper');
+    if (!dropdownWrapper && this.categoryDropdownOpen()) {
+      this.closeCategoryDropdown();
+    }
+  }
+
+  /**
+   * Get selected category names
+   */
+  getSelectedCategoryNames(): string {
+    if (this.carForm.category_ids.length === 0) {
+      return 'Select Categories';
+    }
+    const selectedNames = this.carForm.category_ids
+      .map((id: string) => {
+        const category = this.categories().find(c => c._id === id);
+        return category ? category.name : '';
+      })
+      .filter((name: string) => name !== '');
+    
+    if (selectedNames.length === 0) {
+      return 'Select Categories';
+    }
+    
+    if (selectedNames.length <= 2) {
+      return selectedNames.join(', ');
+    }
+    
+    return `${selectedNames.slice(0, 2).join(', ')} +${selectedNames.length - 2} more`;
   }
 
   /**

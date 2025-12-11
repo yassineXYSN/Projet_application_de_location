@@ -198,24 +198,50 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="category">
+                    <label>
                         <i class="fas fa-layer-group"></i>
-                        Category *
+                        Categories * (Select one or more)
                     </label>
-                    <select 
-                        id="category" 
-                        [(ngModel)]="carForm.category_id" 
-                        name="category"
-                        [disabled]="loadingData()"
-                        required>
-                        <option value="">Select Category</option>
-                        <option *ngFor="let category of categories()" [value]="category._id">
-                            {{ category.name }}
-                        </option>
-                    </select>
-                    <span *ngIf="loadingData()" class="loading-text">
+                    <div class="category-dropdown-wrapper">
+                        <div class="category-dropdown-trigger" 
+                             [class.open]="categoryDropdownOpen()"
+                             [class.has-selection]="carForm.category_ids.length > 0"
+                             [class.disabled]="loadingData()"
+                             (click)="!loadingData() && toggleCategoryDropdown($event)">
+                            <span class="dropdown-text">{{ getSelectedCategoryNames() }}</span>
+                            <i class="fas" [class.fa-chevron-down]="!categoryDropdownOpen()" [class.fa-chevron-up]="categoryDropdownOpen()"></i>
+                        </div>
+                        <div class="category-dropdown-menu" *ngIf="categoryDropdownOpen() && !loadingData()">
+                            <div class="category-dropdown-header">
+                                <span class="header-text">Select Categories</span>
+                                <button type="button" class="clear-all-btn" 
+                                        *ngIf="carForm.category_ids.length > 0"
+                                        (click)="carForm.category_ids = []; $event.stopPropagation()">
+                                    Clear All
+                                </button>
+                            </div>
+                            <div class="category-dropdown-list">
+                                <label class="category-dropdown-item" *ngFor="let category of categories()">
+                                    <input 
+                                        type="checkbox" 
+                                        [value]="category._id"
+                                        [checked]="isCategorySelected(category._id)"
+                                        (change)="toggleCategory(category._id, $event)"
+                                        (click)="$event.stopPropagation()">
+                                    <span class="category-item-label">{{ category.name }}</span>
+                                    <span class="category-item-description" *ngIf="category.description">
+                                        {{ category.description }}
+                                    </span>
+                                </label>
+                            </div>
+                            <div class="category-dropdown-footer" *ngIf="carForm.category_ids.length > 0">
+                                <span class="footer-text">{{ carForm.category_ids.length }} selected</span>
+                            </div>
+                        </div>
+                        <div *ngIf="loadingData()" class="loading-text">
                         <i class="fas fa-spinner fa-spin"></i> Loading categories...
-                    </span>
+                        </div>
+                    </div>
                 </div>
             </div>
 

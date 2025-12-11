@@ -1,24 +1,17 @@
 <div class="content-section fleet-section">
-    <div class="section-header">
-        <button class="btn-view-all" (click)="openAddCarModal()">
-            <i class="fas fa-plus"></i>Add Car
-        </button>
-    </div>
-    
+
     <!-- Loading fleet cars -->
     <div *ngIf="fleetLoading()" class="fleet-loading">
         <i class="fas fa-spinner fa-spin"></i>
         <p>Loading fleet cars...</p>
     </div>
-    
+
     <!-- Fleet grid -->
     <div *ngIf="!fleetLoading() && fleetCars.length > 0" class="fleet-grid">
         <div class="fleet-card" *ngFor="let car of fleetCars">
             <div class="fleet-card-image">
-                <img *ngIf="car.pictures && car.pictures.length > 0" 
-                     [src]="car.pictures[0]" 
-                     [alt]="car.brand + ' ' + car.model"
-                     onerror="this.src='/aboutus/CarFleet.jpg'">
+                <img *ngIf="car.pictures && car.pictures.length > 0" [src]="getImageUrl(car.pictures[0])"
+                    [alt]="car.brand + ' ' + car.model" onerror="this.src='/aboutus/CarFleet.jpg'">
                 <div *ngIf="!car.pictures || car.pictures.length === 0" class="no-image">
                     <i class="fas fa-car"></i>
                 </div>
@@ -43,13 +36,14 @@
                 <button class="btn-action-small" (click)="viewCarDetails(car._id)">
                     <i class="fas fa-eye"></i>View
                 </button>
-                <button class="btn-action-small" [class.disabled]="availabilityUpdatingIds.has(car._id)" (click)="toggleCarAvailability(car)">
+                <button class="btn-action-small" [class.disabled]="availabilityUpdatingIds().has(car._id)"
+                    (click)="toggleCarAvailability(car)">
                     <i class="fas fa-ban"></i>{{ car.is_available ? 'Mark Unavailable' : 'Mark Available' }}
                 </button>
             </div>
         </div>
     </div>
-    
+
     <!-- Empty state -->
     <div *ngIf="!fleetLoading() && fleetCars.length === 0" class="empty-fleet">
         <i class="fas fa-car"></i>

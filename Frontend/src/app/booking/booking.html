@@ -1,129 +1,163 @@
-<main class="booking">
-    <section class="hero">
-        <div class="container">
+
+    <main class="booking">
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-grid"></div>
+            <div class="hero-glow"></div>
             <div class="hero-content">
-                <h1>Book Your {{ car?.brand }} {{ car?.model }}</h1>
-                <p>Choose your dates and times to confirm your reservation</p>
+                <h1>Book Your <span class="highlight">{{ car?.brand }} {{ car?.model }}</span></h1>
+                <p>Secure your perfect rental in seconds</p>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="booking-section" *ngIf="car; else notFound">
-        <div class="container">
-		<div class="booking-wrapper">
-			<div class="car-summary">
-				<img [src]="car.image" [alt]="car.brand + ' ' + car.model">
-				<h2>{{ car.brand }} {{ car.model }}</h2>
-				<p class="price">{{ car.pricePerDay }} TND/day</p>
-			</div>
-			<div class="booking-form">
-				<h3>Complete your booking</h3>
-				<div class="form-grid">
-					<label>
-						<span>Full Name</span>
-						<input type="text" [(ngModel)]="booking.fullName" placeholder="Your full name">
-					</label>
-					<label>
-						<span>Email</span>
-						<input type="email" [(ngModel)]="booking.email" placeholder="you@example.com">
-					</label>
-					<label>
-						<span>Phone</span>
-						<input type="tel" [(ngModel)]="booking.phone" placeholder="(+216) 12 345 678">
-					</label>
-					<label>
-						<span>Pickup Location</span>
-						<input type="text" list="pickupLocations" [(ngModel)]="booking.pickupLocation" placeholder="Select or type pickup location">
-						<datalist id="pickupLocations">
-							<option *ngFor="let loc of locations" [value]="loc"></option>
-						</datalist>
-					</label>
-					<label>
-						<span>Drop-off Location</span>
-						<input type="text" list="dropoffLocations" [(ngModel)]="booking.dropoffLocation" placeholder="Select or type drop-off location">
-						<datalist id="dropoffLocations">
-							<option *ngFor="let loc of locations" [value]="loc"></option>
-						</datalist>
-					</label>
-				</div>
+        <!-- Main Booking Section -->
+        <section class="booking-section">
+            <div class="booking-container">
+                <!-- Left: Car Info Card -->
+                <div class="car-card">
+                    <img [src]="car?.image" [alt]="car?.brand + ' ' + car?.model" class="car-image" (error)="onImageError()">
+                    <div class="car-info">
+                        <h2>{{ car?.brand }} {{ car?.model }}</h2>
+                        <p class="price"><span>{{ car?.pricePerDay }}</span> TND<span class="per-day">/day</span></p>
+                        <div class="car-features">
+                            <div class="feature">
+                                <span class="icon">⚡</span>
+                                <small>Automatic</small>
+                            </div>
+                            <div class="feature">
+                                <span class="icon">👥</span>
+                                <small>5 Seats</small>
+                            </div>
+                            <div class="feature">
+                                <span class="icon">🧳</span>
+                                <small>GPS</small>
+                            </div>
+                        </div>
+                        <button class="back-btn">← Back to Catalogue</button>
+                    </div>
+                </div>
 
-				<div class="calendar-grid single">
-					<div class="calendar-panel">
-						<div class="cal-header">
-							<button (click)="prevMonth()">‹</button>
-							<div class="cal-title">Select dates: {{ getMonthLabel(calendarYear, calendarMonth) }}</div>
-							<button (click)="nextMonth()">›</button>
-						</div>
-						<div class="cal-weekdays">
-							<div class="wd" *ngFor="let w of weekdays">{{ w }}</div>
-						</div>
-						<div class="cal-days">
-							<button class="day"
-								*ngFor="let d of getCalendarDays(calendarYear, calendarMonth)"
-								[disabled]="!d.day || isReserved(d.day)"
-								[class.selected-start]="isSelectedStart(d.day)"
-								[class.selected-end]="isSelectedEnd(d.day)"
-								[class.in-range]="isInRange(d.day)"
-								[class.reserved]="isReserved(d.day)"
-								(click)="selectDay(d.day)">{{ d.day || '' }}</button>
-						</div>
-						<div class="time-row">
-							<div class="time-col">
-								<label>
-									<span>Pickup Time</span>
-									<input type="time" step="900" [(ngModel)]="pickupTimeStr" (change)="onPickupTimeChange()">
-								</label>
-								<div class="presets">
-									<button type="button" (click)="setPickupNow()">Now</button>
-									<button type="button" (click)="setPickupPreset(9,0)">09:00</button>
-									<button type="button" (click)="setPickupPreset(12,0)">12:00</button>
-									<button type="button" (click)="setPickupPreset(15,0)">15:00</button>
-									<button type="button" (click)="setPickupPreset(18,0)">18:00</button>
-								</div>
-							</div>
-							<div class="time-col">
-								<label>
-									<span>Drop-off Time</span>
-									<input type="time" step="900" [(ngModel)]="returnTimeStr" (change)="onReturnTimeChange()">
-								</label>
-								<div class="presets">
-									<button type="button" (click)="setReturnNow()">Now</button>
-									<button type="button" (click)="setReturnPreset(9,0)">09:00</button>
-									<button type="button" (click)="setReturnPreset(12,0)">12:00</button>
-									<button type="button" (click)="setReturnPreset(15,0)">15:00</button>
-									<button type="button" (click)="setReturnPreset(18,0)">18:00</button>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
+                <!-- Right: Booking Form -->
+                <div class="form-card">
+                    <h3>Complete Your Booking</h3>
+                    
+                    <!-- Personal Info -->
+                    <div class="form-section">
+                        <h4>Your Details</h4>
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" placeholder="John Doe" [(ngModel)]="booking.fullName" name="fullName">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" placeholder="john@example.com" [(ngModel)]="booking.email" name="email">
+                            </div>
+                            <div class="form-group">
+                                <label>Phone</label>
+                                <input type="tel" placeholder="(+216) 12 345 678" [(ngModel)]="booking.phone" name="phone">
+                            </div>
+                        </div>
+                    </div>
 
-                <div class="summary" *ngIf="totalDays > 0">
-					<p>Duration: <strong>{{ totalDays }}</strong> day(s)</p>
-					<p>Total Price: <strong>{{ totalPrice }} TND</strong></p>
-				</div>
+                    <!-- Locations -->
+                    <div class="form-section">
+                        <h4>Pickup & Dropoff</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Pickup Location</label>
+                                <select [(ngModel)]="booking.pickupLocation" name="pickupLocation">
+                                    <option value="" disabled selected>Select a location</option>
+                                    <option *ngFor="let location of locations" [value]="location">{{ location }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Dropoff Location</label>
+                                <select [(ngModel)]="booking.dropoffLocation" name="dropoffLocation">
+                                    <option value="" disabled selected>Select a location</option>
+                                    <option *ngFor="let location of locations" [value]="location">{{ location }}</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
 
-				<div class="actions">
-                    <button class="back" (click)="goBack()">Back to Catalogue</button>
-                    <button class="confirm-btn submit" (click)="submit()" [disabled]="isSubmitting()">
-						<span *ngIf="!isSubmitting()">Confirm Booking</span>
-						<span *ngIf="isSubmitting()" class="loading-spinner"></span>
-					</button>
-				</div>
+                    <!-- Date & Time Selection -->
+                    <div class="form-section">
+                        <h4>Select Dates & Times</h4>
+                        
+                        <!-- Compact Calendar -->
+                        <div class="calendar-compact">
+                            <div class="calendar-header">
+                                <button class="nav-btn" (click)="prevMonth()" [disabled]="!canGoToPreviousMonth()">‹</button>
+                                <span class="calendar-month">{{ getMonthLabel(calendarYear, calendarMonth) }}</span>
+                                <button class="nav-btn" (click)="nextMonth()">›</button>
+                            </div>
+                            <div class="calendar-grid">
+                                <div *ngFor="let weekday of weekdays" class="weekday">{{ weekday }}</div>
+                                
+                                <button *ngFor="let dayObj of getCalendarDays(calendarYear, calendarMonth)"
+                                        class="day"
+                                        [class.empty]="!dayObj.day"
+                                        [class.selected-start]="isSelectedStart(dayObj.day)"
+                                        [class.selected-end]="isSelectedEnd(dayObj.day)"
+                                        [class.in-range]="isInRange(dayObj.day)"
+                                        [class.past]="isPastDate(dayObj.day)"
+                                        [disabled]="!dayObj.day || isReserved(dayObj.day) || isPastDate(dayObj.day)"
+                                        (click)="selectDay(dayObj.day)">
+                                    {{ dayObj.day }}
+                                </button>
+                            </div>
+                        </div>
 
-				<div class="confirmation" *ngIf="confirmationMessage">
-					<p>{{ confirmationMessage }}</p>
-				</div>
-			</div>
-		</div>
-        </div>
-    </section>
-	<ng-template #notFound>
-		<section class="container">
-			<p>Car not found.</p>
-			<button class="back" (click)="goBack()">Back</button>
-		</section>
-	</ng-template>
-</main>
+                        <!-- Time Selection -->
+                        <div class="time-selection">
+                            <div class="time-group">
+                                <label>Pickup Time</label>
+                                <input type="time" [(ngModel)]="pickupTimeStr" (ngModelChange)="onPickupTimeChange()" name="pickupTime">
+                                <div class="time-presets">
+                                    <button class="preset" (click)="setPickupNow()">Now</button>
+                                    <button class="preset" (click)="setPickupPreset(9, 0)">09:00</button>
+                                    <button class="preset" (click)="setPickupPreset(12, 0)">12:00</button>
+                                    <button class="preset" (click)="setPickupPreset(15, 0)">15:00</button>
+                                </div>
+                            </div>
+                            <div class="time-group">
+                                <label>Dropoff Time</label>
+                                <input type="time" [(ngModel)]="returnTimeStr" (ngModelChange)="onReturnTimeChange()" name="returnTime">
+                                <div class="time-presets">
+                                    <button class="preset" (click)="setReturnNow()">Now</button>
+                                    <button class="preset" (click)="setReturnPreset(9, 0)">09:00</button>
+                                    <button class="preset" (click)="setReturnPreset(12, 0)">12:00</button>
+                                    <button class="preset" (click)="setReturnPreset(15, 0)">15:00</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
+                    <!-- Price Summary -->
+                    <div class="price-summary">
+                        <div class="summary-row">
+                            <span>Rental Duration:</span>
+                            <strong>{{ totalDays }} days</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Daily Rate:</span>
+                            <strong>{{ car?.pricePerDay }} TND</strong>
+                        </div>
+                        <div class="summary-divider"></div>
+                        <div class="summary-row total">
+                            <span>Total Price:</span>
+                            <strong>{{ totalPrice }} TND</strong>
+                        </div>
+                    </div>
 
+                    <!-- Action Buttons -->
+                    <div class="form-actions">
+                        <button class="btn-confirm" (click)="submit()" [disabled]="isSubmitting()">
+                            {{ isSubmitting() ? 'Booking...' : 'Confirm Booking' }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>

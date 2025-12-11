@@ -4,6 +4,8 @@ import { FormsModule } from "@angular/forms"
 import { Router } from "@angular/router"
 import { AuthService } from "../services/auth.service"
 import { CarsService, type Car } from "../services/cars.service"
+import { DashboardService } from "../services/dashboard.service"
+import { environment } from "../../environments/environment"
 import { catchError, of } from "rxjs"
 
 interface CarDisplay extends Car {
@@ -13,6 +15,7 @@ interface CarDisplay extends Car {
   fuelType: string
   price: number
   image: string
+  categoryName: string
 }
 
 @Component({
@@ -27,8 +30,10 @@ export class Catalogue implements OnInit {
     private router: Router,
     private auth: AuthService,
     private carsService: CarsService,
-  ) {}
+    private dashboardService: DashboardService,
+  ) { }
 
+  private categoriesData: { _id: string; name: string }[] = []
   allCars: CarDisplay[] = []
   loading = signal(true)
 
@@ -36,21 +41,21 @@ export class Catalogue implements OnInit {
   displayedCars: CarDisplay[] = []
 
   searchQuery = ""
-  selectedCategory = "all"
+  selectedCategories: string[] = []
   selectedBrand = "all"
   selectedModel = "all"
   selectedTransmission = "all"
   selectedFuelType = "all"
   selectedSeller = "all"
   minPrice = 0
-  maxPrice = 200
+  maxPrice = 0
 
   availableCategories: string[] = []
   availableBrands: string[] = []
   availableModels: string[] = []
   availableSellers: string[] = []
 
-  categories = ["all", "economy", "compact", "suv", "luxury"]
+  categories: string[] = []
   brands: string[] = []
   transmissions = ["all", "Automatic", "Manual"]
   fuelTypes = ["all", "Gasoline", "Hybrid", "Electric"]
@@ -60,12 +65,31 @@ export class Catalogue implements OnInit {
   itemsPerPage = 9
   totalPages = 1
 
+  // Category dropdown state
+  categoryDropdownOpen = false
+
   ngOnInit() {
-    this.loadCars()
+    this.loading.set(true)
+    this.dashboardService.getCategories().subscribe((categories) => {
+      this.categoriesData = categories.map((c: any) => ({ ...c, _id: String(c._id) }))
+      this.loadCars()
+    })
+  }
+
+  getCategoryName(categoryId: string): string {
+    const category = this.categoriesData.find((c) => c._id === categoryId)
+    return category ? category.name : "Unknown"
+  }
+
+  getImageUrl(imagePath: string): string {
+    if (!imagePath) return ""
+    if (imagePath.startsWith("data:") || imagePath.startsWith("http") || imagePath.startsWith("/")) {
+      return imagePath
+    }
+    return `${environment.apiUrl}/${imagePath}`
   }
 
   loadCars() {
-    this.loading.set(true)
     this.carsService
       .getAllCars()
       .pipe(
@@ -78,32 +102,44 @@ export class Catalogue implements OnInit {
         next: (cars: Car[]) => {
           // Map API car data to display format with defaults
           this.allCars = cars.map((car, index) => {
-            const categoryLower = car.category ? car.category.toLowerCase() : "economy"
+            const categoryName = this.getCategoryName(String(car.category_id))
+            const categoryLower = categoryName.toLowerCase()
+
+            // Sanitize seller profile picture
+            const sellerPic = car.seller_profile_picture ? this.getImageUrl(car.seller_profile_picture) : undefined
+
             const displayCar: CarDisplay = {
               ...car,
               id: index + 1, // Create sequential ID for compatibility
               price: car.price_per_day,
-              image: car.pictures && car.pictures.length > 0 ? car.pictures[0] : "/aboutus/CarFleet.jpg",
+              image: car.pictures && car.pictures.length > 0 ? this.getImageUrl(car.pictures[0]) : "/aboutus/CarFleet.jpg",
+              seller_profile_picture: sellerPic, // Explicitly set sanitized URL
               fuelType: this.capitalizeFirst(car.fuel_type),
               seats: this.getSeatingCapacity(categoryLower),
               bags: this.getLuggageCapacity(categoryLower),
               transmission: this.capitalizeFirst(car.transmission),
-              category: categoryLower,
+              category: car.category_id!, // This is now the ID
+              categoryName: categoryName,
             }
             return displayCar
           })
 
           // Initialize brands and other filters
           this.brands = ["all", ...new Set(this.allCars.map((car) => car.brand))]
-          this.categories = ["all", ...new Set(this.allCars.map((car) => car.category))]
+          this.categories = ["all", ...new Set(this.allCars.map((car) => car.categoryName.toLowerCase()))]
           this.availableCategories = this.categories
           this.availableBrands = this.brands
           this.availableModels = ["all", ...new Set(this.allCars.map((car) => car.model))]
-          this.availableSellers = ["all", ...new Set(this.allCars.map((car) => car.seller_name || "Unknown seller"))]
+          this.availableSellers = ["all", ...new Set(this.allCars.map((car) => car.seller_id))]
 
-          // Initialize price range to actual car prices
-          this.minPrice = this.getMinPrice()
-          this.maxPrice = this.getMaxPrice()
+          // Initialize price range - start from 0 for min, use actual max car price
+          if (this.allCars.length > 0) {
+            this.minPrice = 0
+            this.maxPrice = this.getMaxPrice()
+          } else {
+            this.minPrice = 0
+            this.maxPrice = 200
+          }
 
           this.updateFilterOptions()
           this.applyFilters()
@@ -158,38 +194,18 @@ export class Catalogue implements OnInit {
   }
 
   updateFilterOptions() {
-    // Get all cars that match current filters
-    const availableCars = this.allCars.filter((car) => {
-      const matchesSearch =
-        this.searchQuery === "" || `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase())
-      const matchesCategory = this.selectedCategory === "all" || car.category === this.selectedCategory
-      const matchesBrand = this.selectedBrand === "all" || car.brand === this.selectedBrand
-      const matchesModel = this.selectedModel === "all" || car.model === this.selectedModel
-      const matchesTransmission = this.selectedTransmission === "all" || car.transmission === this.selectedTransmission
-      const matchesFuelType = this.selectedFuelType === "all" || car.fuelType === this.selectedFuelType
-      const matchesSeller =
-        this.selectedSeller === "all" || (car.seller_name || "Unknown seller") === this.selectedSeller
-      const matchesPrice = car.price >= this.minPrice && car.price <= this.maxPrice
-      return (
-        matchesSearch &&
-        matchesCategory &&
-        matchesBrand &&
-        matchesModel &&
-        matchesTransmission &&
-        matchesFuelType &&
-        matchesSeller &&
-        matchesPrice
-      )
-    })
+    // Categories should ALWAYS be available (never filtered out)
+    // This is already set in loadCars() and should not change
 
-    // Update available categories based on filtered cars
-    this.availableCategories = ["all", ...new Set(availableCars.map((car) => car.category))]
-
-    // Update available brands based on filtered cars (only if category is selected)
-    if (this.selectedCategory === "all") {
+    // Update available brands based on selected categories (if any)
+    if (this.selectedCategories.length === 0) {
+      // No category filter - show all brands
       this.availableBrands = ["all", ...new Set(this.allCars.map((car) => car.brand))]
     } else {
-      const categoryCars = this.allCars.filter((car) => car.category === this.selectedCategory)
+      // Show brands from selected categories only
+      const categoryCars = this.allCars.filter((car) =>
+        this.selectedCategories.includes(car.categoryName.toLowerCase())
+      )
       this.availableBrands = ["all", ...new Set(categoryCars.map((car) => car.brand))]
     }
 
@@ -209,7 +225,7 @@ export class Catalogue implements OnInit {
         this.searchQuery === "" || `${car.brand} ${car.model}`.toLowerCase().includes(this.searchQuery.toLowerCase())
 
       // Category filter
-      const matchesCategory = this.selectedCategory === "all" || car.category === this.selectedCategory
+      const matchesCategory = this.selectedCategories.length === 0 || this.selectedCategories.includes(car.categoryName.toLowerCase())
 
       // Brand filter
       const matchesBrand = this.selectedBrand === "all" || car.brand === this.selectedBrand
@@ -257,6 +273,36 @@ export class Catalogue implements OnInit {
     this.applyFilters()
   }
 
+  toggleCategory(category: string): void {
+    if (category === "all") {
+      // Clear all selections
+      this.selectedCategories = []
+    } else {
+      // Toggle the category
+      const index = this.selectedCategories.indexOf(category)
+      if (index > -1) {
+        this.selectedCategories.splice(index, 1)
+      } else {
+        this.selectedCategories.push(category)
+      }
+    }
+    this.onFilterChange()
+  }
+
+  toggleCategoryDropdown(): void {
+    this.categoryDropdownOpen = !this.categoryDropdownOpen
+  }
+
+  getSelectedCategoryLabel(): string {
+    if (this.selectedCategories.length === 0) {
+      return 'All Categories'
+    }
+    if (this.selectedCategories.length === 1) {
+      return this.selectedCategories[0].charAt(0).toUpperCase() + this.selectedCategories[0].slice(1)
+    }
+    return `${this.selectedCategories.length} categories selected`
+  }
+
   onFilterChange() {
     // When category changes, reset brand filter if not available
     if (this.selectedBrand !== "all" && !this.availableBrands.includes(this.selectedBrand)) {
@@ -278,13 +324,13 @@ export class Catalogue implements OnInit {
 
   clearFilters() {
     this.searchQuery = ""
-    this.selectedCategory = "all"
+    this.selectedCategories = []
     this.selectedBrand = "all"
     this.selectedModel = "all"
     this.selectedTransmission = "all"
     this.selectedFuelType = "all"
     this.selectedSeller = "all"
-    this.minPrice = this.getMinPrice()
+    this.minPrice = 0
     this.maxPrice = this.getMaxPrice()
     this.availableCategories = this.categories
     this.availableBrands = this.brands
@@ -314,10 +360,12 @@ export class Catalogue implements OnInit {
   }
 
   getMinPrice(): number {
+    if (this.allCars.length === 0) return 0
     return Math.min(...this.allCars.map((car) => car.price))
   }
 
   getMaxPrice(): number {
+    if (this.allCars.length === 0) return 200
     return Math.max(...this.allCars.map((car) => car.price))
   }
 
@@ -404,14 +452,14 @@ export class Catalogue implements OnInit {
   updatePriceFromPosition(percent: number, type: "min" | "max") {
     if (!type) return
 
-    const minPrice = this.getMinPrice()
+    const minPrice = 0
     const maxPrice = this.getMaxPrice()
     const price = minPrice + (percent / 100) * (maxPrice - minPrice)
 
     // Use requestAnimationFrame for smoother updates
     requestAnimationFrame(() => {
       if (type === "min") {
-        this.minPrice = Math.max(Math.min(price, this.maxPrice - 1), minPrice)
+        this.minPrice = Math.max(Math.min(price, this.maxPrice - 1), 0)
       } else {
         this.maxPrice = Math.min(Math.max(price, this.minPrice + 1), maxPrice)
       }
@@ -419,11 +467,30 @@ export class Catalogue implements OnInit {
     })
   }
 
-  onPriceInputChange(type: "min" | "max") {
-    const actualMinPrice = this.getMinPrice()
+  adjustPrice(type: "min" | "max", direction: number): void {
+    const step = 10
     const actualMaxPrice = this.getMaxPrice()
 
-    // Clamp values to actual car price range
+    if (type === "min") {
+      this.minPrice = Math.max(0, Math.min(this.minPrice + (direction * step), actualMaxPrice))
+      if (this.maxPrice - this.minPrice < this.priceGap) {
+        this.maxPrice = Math.min(actualMaxPrice, this.minPrice + this.priceGap)
+      }
+    } else {
+      this.maxPrice = Math.max(0, Math.min(this.maxPrice + (direction * step), actualMaxPrice))
+      if (this.maxPrice - this.minPrice < this.priceGap) {
+        this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
+      }
+    }
+
+    this.onPriceChange()
+  }
+
+  onPriceInputChange(type: "min" | "max") {
+    const actualMinPrice = 0
+    const actualMaxPrice = this.getMaxPrice()
+
+    // Clamp values to valid range
     this.minPrice = Math.max(actualMinPrice, Math.min(this.minPrice, actualMaxPrice))
     this.maxPrice = Math.max(actualMinPrice, Math.min(this.maxPrice, actualMaxPrice))
 
@@ -434,11 +501,11 @@ export class Catalogue implements OnInit {
         // Ensure max doesn't exceed actual max
         if (this.maxPrice > actualMaxPrice) {
           this.maxPrice = actualMaxPrice
-          this.minPrice = this.maxPrice - this.priceGap
+          this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
         }
       } else {
-        this.minPrice = this.maxPrice - this.priceGap
-        // Ensure min doesn't go below actual min
+        this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
+        // Ensure min doesn't go below 0
         if (this.minPrice < actualMinPrice) {
           this.minPrice = actualMinPrice
           this.maxPrice = this.minPrice + this.priceGap
@@ -450,10 +517,10 @@ export class Catalogue implements OnInit {
   }
 
   onRangeInputChange(type: "min" | "max") {
-    const actualMinPrice = this.getMinPrice()
+    const actualMinPrice = 0
     const actualMaxPrice = this.getMaxPrice()
 
-    // Clamp values to actual car price range
+    // Clamp values to valid range
     this.minPrice = Math.max(actualMinPrice, Math.min(this.minPrice, actualMaxPrice))
     this.maxPrice = Math.max(actualMinPrice, Math.min(this.maxPrice, actualMaxPrice))
 
@@ -464,30 +531,30 @@ export class Catalogue implements OnInit {
         // Ensure max doesn't exceed actual max
         if (this.maxPrice > actualMaxPrice) {
           this.maxPrice = actualMaxPrice
-          this.minPrice = this.maxPrice - this.priceGap
+          this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
         }
       } else {
-        this.minPrice = this.maxPrice - this.priceGap
-        // Ensure min doesn't go below actual min
+        this.minPrice = Math.max(0, this.maxPrice - this.priceGap)
+        // Ensure min doesn't go below 0
         if (this.minPrice < actualMinPrice) {
           this.minPrice = actualMinPrice
           this.maxPrice = this.minPrice + this.priceGap
         }
       }
     }
-
-    this.onPriceChange()
   }
 
   getProgressLeft(): number {
-    const minPrice = this.getMinPrice()
+    const minPrice = 0
     const maxPrice = this.getMaxPrice()
+    if (maxPrice === minPrice) return 0
     return ((this.minPrice - minPrice) / (maxPrice - minPrice)) * 100
   }
 
   getProgressWidth(): number {
-    const minPrice = this.getMinPrice()
+    const minPrice = 0
     const maxPrice = this.getMaxPrice()
+    if (maxPrice === minPrice) return 100
     return ((this.maxPrice - this.minPrice) / (maxPrice - minPrice)) * 100
   }
 

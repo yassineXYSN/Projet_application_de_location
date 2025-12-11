@@ -4,15 +4,52 @@ from datetime import date, datetime
 from enum import Enum
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, ConfigDict
+from bson import ObjectId
+from pydantic import BaseModel, Field, ConfigDict, GetCoreSchemaHandler
+from pydantic_core import core_schema
+from typing import List, Optional, Any
+
+
+class PyObjectId(ObjectId):
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source_type: Any, handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        
+        str_schema = core_schema.chain_schema(
+            [
+                core_schema.str_schema(),
+                core_schema.no_info_plain_validator_function(cls.validate),
+            ]
+        )
+
+        return core_schema.json_or_python_schema(
+            json_schema=str_schema,
+            python_schema=core_schema.union_schema(
+                [
+                    core_schema.is_instance_schema(ObjectId),
+                    str_schema,
+                ]
+            ),
+            serialization=core_schema.plain_serializer_function_ser_schema(str),
+        )
+
+    @classmethod
+    def validate(cls, v):
+        if not ObjectId.is_valid(v):
+            raise ValueError("Invalid objectid")
+        return ObjectId(v)
 
 
 class BaseDocument(BaseModel):
-    """Common Mongo-style base with string `_id` alias."""
+    """Common Mongo-style base with PyObjectId `_id`."""
 
-    id: Optional[str] = Field(default=None, alias="_id")
+    id: Optional[PyObjectId] = Field(default=None, alias="_id")
 
-    model_config = ConfigDict(populate_by_name=True, from_attributes=True)
+    model_config = ConfigDict(
+        populate_by_name=True,
+        from_attributes=True,
+    )
 
 
 # ===== Enums =====
@@ -108,10 +145,16 @@ class CarCategory(BaseDocument):
 
 # ===== Cars =====
 class CarReview(BaseModel):
-    user_id: str
+    user_id: PyObjectId
     rating: float
     comment: Optional[str] = None
     created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(
+        populate_by_name=True,
+        from_attributes=True,
+        arbitrary_types_allowed=True,
+    )
 
 
 class CarExpense(BaseModel):
@@ -121,12 +164,12 @@ class CarExpense(BaseModel):
 
 
 class Car(BaseDocument):
-    brand: str  # references Brand._id
+    brand: PyObjectId  # references Brand._id
     model: str
-    category_id: str  # references CarCategory._id
+    category_id: PyObjectId  # references CarCategory._id
     year: int
     color: str
-    seller_id: str
+    seller_id: PyObjectId
     fuel_type: FuelType
     transmission: Transmission
     torque: Optional[float] = None
@@ -148,12 +191,12 @@ class Car(BaseDocument):
 
 # ===== Reservations =====
 class Reservation(BaseDocument):
-    user_id: str
-    car_id: str
+    user_id: PyObjectId
+    car_id: PyObjectId
     start_date: date
     end_date: date
-    pickup_location_id: str
-    dropoff_location_id: str
+    pickup_location: str
+    dropoff_location: str
     status: ReservationStatus = ReservationStatus.pending
     total_price: float
     created_at: Optional[datetime] = None

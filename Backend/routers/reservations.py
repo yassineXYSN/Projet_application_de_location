@@ -1,12 +1,13 @@
 import os
 from datetime import date, datetime
 from typing import Optional
-from fastapi import HTTPException, APIRouter, Depends, status
+from fastapi import HTTPException, APIRouter, Depends, status, Body
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt, JWTError
 from database.connection import connect_to_db
 from database.models import ReservationStatus
 from bson import ObjectId
+from pydantic import BaseModel
 
 client = connect_to_db()
 db = client[os.getenv("MONGO_DB", "carrent")]
@@ -72,32 +73,222 @@ def get_current_user_id(credentials: HTTPAuthorizationCredentials | None = Depen
     return user_id
 
 
+def get_current_user_role(user_id: str) -> Optional[str]:
+    """Get the role of the current user."""
+    try:
+        from bson import ObjectId
+        user = users_col.find_one({"_id": ObjectId(user_id)}, {"role": 1})
+        if user:
+            return user.get("role")
+        return None
+    except Exception:
+        return None
+
+
+class StatusUpdateRequest(BaseModel):
+    status: str
+
 @router.patch("/{reservation_id}")
-def update_reservation_status(reservation_id: str, payload: dict, user_id: str = Depends(get_current_user_id)):
+def update_reservation_status(
+    reservation_id: str, 
+    payload: StatusUpdateRequest = Body(...), 
+    user_id: str = Depends(get_current_user_id)
+):
     """Update the status of a reservation."""
     try:
-        status = payload.get("status")
-        if not status:
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"[DEBUG] update_reservation_status called - reservation_id: {reservation_id}, user_id: {user_id}, status: {payload.status}")
+        
+        new_status = payload.status
+        if not new_status:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Missing status")
 
-        reservation = reservations_col.find_one({"_id": ObjectId(reservation_id)})
+        # Validate reservation_id
+        try:
+            reservation_obj_id = ObjectId(reservation_id)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid reservation ID")
+
+        # Find reservation
+        reservation = reservations_col.find_one({"_id": reservation_obj_id})
         if not reservation:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
 
-        car = cars_col.find_one({"_id": reservation["car_id"]})
-        if not car or str(car["seller_id"]) != user_id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not authorized to update this reservation")
+        logger.info(f"[DEBUG] Found reservation - car_id: {reservation.get('car_id')}, user_id: {reservation.get('user_id')}")
 
-        reservations_col.update_one({"_id": ObjectId(reservation_id)}, {"$set": {"status": status}})
-        return {"message": "Reservation status updated successfully"}
+        # Handle car_id - it might be stored as string or ObjectId
+        car_id = reservation.get("car_id")
+        if not car_id:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Reservation has no car_id")
+
+        # Convert car_id to ObjectId if it's a string
+        try:
+            if isinstance(car_id, str):
+                car_obj_id = ObjectId(car_id)
+            else:
+                car_obj_id = car_id
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Invalid car_id in reservation")
+
+        # Find car
+        car = cars_col.find_one({"_id": car_obj_id})
+        if not car:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Car not found for this reservation")
+
+        # Check authorization - user must be the seller of the car or an admin
+        user_role = get_current_user_role(user_id)
+        seller_id = car.get("seller_id")
+        
+        # Convert seller_id to string for comparison
+        seller_id_str = str(seller_id) if seller_id else None
+        
+        logger.info(f"[DEBUG] Authorization check - user_role: {user_role}, seller_id: {seller_id_str}, user_id: {user_id}")
+        
+        if user_role != "admin" and seller_id_str != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, 
+                detail="You are not authorized to update this reservation. Only the car owner or an admin can update reservations."
+            )
+
+        # Update reservation status
+        from datetime import datetime
+        update_result = reservations_col.update_one(
+            {"_id": reservation_obj_id}, 
+            {"$set": {"status": new_status, "updated_at": datetime.utcnow()}}
+        )
+        
+        if update_result.matched_count == 0:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
+        
+        logger.info(f"[DEBUG] Reservation status updated successfully")
+        return {"message": "Reservation status updated successfully", "status": new_status}
+        
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+        import logging
+        import traceback
+        logger = logging.getLogger(__name__)
+        logger.error(f"[DEBUG] Exception in update_reservation_status: {str(e)}")
+        traceback.print_exc()
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"An error occurred while updating reservation status: {str(e)}")
+
+
+@router.delete("/{reservation_id}")
+def delete_reservation(
+    reservation_id: str,
+    user_id: str = Depends(get_current_user_id)
+):
+    """Delete a reservation. Only canceled reservations can be deleted."""
+    try:
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"[DEBUG] delete_reservation called - reservation_id: {reservation_id}, user_id: {user_id}")
+        
+        # Validate reservation_id
+        try:
+            reservation_obj_id = ObjectId(reservation_id)
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid reservation ID")
+
+        # Find reservation
+        reservation = reservations_col.find_one({"_id": reservation_obj_id})
+        if not reservation:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
+
+        logger.info(f"[DEBUG] Found reservation - status: {reservation.get('status')}, car_id: {reservation.get('car_id')}")
+
+        # Only allow deleting canceled reservations
+        if reservation.get("status") != "canceled":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only canceled reservations can be deleted"
+            )
+
+        # Handle car_id - it might be stored as string or ObjectId
+        car_id = reservation.get("car_id")
+        if not car_id:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Reservation has no car_id")
+
+        # Convert car_id to ObjectId if it's a string
+        try:
+            if isinstance(car_id, str):
+                car_obj_id = ObjectId(car_id)
+            else:
+                car_obj_id = car_id
+        except Exception:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Invalid car_id in reservation")
+
+        # Find car
+        car = cars_col.find_one({"_id": car_obj_id})
+        if not car:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Car not found for this reservation")
+
+        # Check authorization - user must be the seller of the car or an admin
+        user_role = get_current_user_role(user_id)
+        seller_id = car.get("seller_id")
+        
+        # Convert seller_id to string for comparison
+        seller_id_str = str(seller_id) if seller_id else None
+        
+        logger.info(f"[DEBUG] Authorization check - user_role: {user_role}, seller_id: {seller_id_str}, user_id: {user_id}")
+        
+        if user_role != "admin" and seller_id_str != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, 
+                detail="You are not authorized to delete this reservation. Only the car owner or an admin can delete reservations."
+            )
+
+        # Delete reservation
+        delete_result = reservations_col.delete_one({"_id": reservation_obj_id})
+        
+        if delete_result.deleted_count == 0:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
+        
+        logger.info(f"[DEBUG] Reservation deleted successfully")
+        return {"message": "Reservation deleted successfully"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        import logging
+        import traceback
+        logger = logging.getLogger(__name__)
+        logger.error(f"[DEBUG] Exception in delete_reservation: {str(e)}")
+        traceback.print_exc()
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"An error occurred while deleting reservation: {str(e)}")
 
 
 @router.get("/seller")
 def get_reservations_for_seller(user_id: str = Depends(get_current_user_id)):
     """Get all reservations for the current seller with car and user details."""
     try:
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"[DEBUG] get_reservations_for_seller called with user_id: {user_id}")
+        
+        # Debug: Count total reservations
+        total_count = reservations_col.count_documents({})
+        logger.info(f"[DEBUG] Total reservations in database: {total_count}")
+        
+        # Debug: Check what car_id format is used in reservations
+        sample_res = list(reservations_col.find({}).limit(5))
+        logger.info(f"[DEBUG] Sample reservation car_id types: {[type(r.get('car_id')).__name__ + ' - ' + str(r.get('car_id')) for r in sample_res]}")
+        
+        # Debug: Get seller's cars
+        seller_cars = list(cars_col.find({"seller_id": ObjectId(user_id)}, {"_id": 1}))
+        seller_car_ids = [car["_id"] for car in seller_cars]
+        logger.info(f"[DEBUG] Seller has {len(seller_car_ids)} cars: {[str(cid) for cid in seller_car_ids]}")
+        
+        # Debug: Check reservations directly for these cars
+        direct_query = {"car_id": {"$in": seller_car_ids}}
+        direct_count = reservations_col.count_documents(direct_query)
+        logger.info(f"[DEBUG] Reservations directly matching seller's car_ids: {direct_count}")
+        
         pipeline = [
             {
                 "$lookup": {
@@ -131,9 +322,24 @@ def get_reservations_for_seller(user_id: str = Depends(get_current_user_id)):
                 }
             }
         ]
+        
+        logger.info(f"[DEBUG] Executing aggregation pipeline...")
         reservations = list(reservations_col.aggregate(pipeline))
-        return [_serialize_doc(res) for res in reservations]
+        logger.info(f"[DEBUG] Found {len(reservations)} reservations after aggregation")
+        
+        if reservations:
+            logger.info(f"[DEBUG] First reservation: ID={reservations[0].get('_id')}, Car={reservations[0].get('car', {}).get('brand', 'N/A')}, Status={reservations[0].get('status')}")
+        
+        serialized = [_serialize_doc(res) for res in reservations]
+        logger.info(f"[DEBUG] Returning {len(serialized)} serialized reservations")
+        
+        return serialized
     except Exception as e:
+        import logging
+        import traceback
+        logger = logging.getLogger(__name__)
+        logger.error(f"[DEBUG] Exception in get_reservations_for_seller: {str(e)}")
+        traceback.print_exc()
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
 
@@ -157,10 +363,25 @@ def get_reservations_by_car(car_id: str):
 def create_reservation(payload: dict, user_id: str = Depends(get_current_user_id)):
     """
     Create a reservation for a car. Status defaults to pending.
+    Only customers can create reservations.
     Expected payload: { car_id, start_date, end_date, pickup_location, dropoff_location }
     Dates as ISO strings YYYY-MM-DD.
     """
     try:
+        # Check user role - only customers can create reservations
+        user_role = get_current_user_role(user_id)
+        if not user_role:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+        
+        if user_role != "customer":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied. Only customers can create reservations."
+            )
+        
         car_id = payload.get("car_id")
         start_date_str = payload.get("start_date")
         end_date_str = payload.get("end_date")
@@ -231,17 +452,22 @@ def get_active_reservations_count(seller_id: Optional[str] = None) -> int:
     try:
         # If seller_id is provided, first get all car IDs for this seller
         if seller_id:
-            car_ids = [str(doc["_id"]) for doc in cars_col.find(
-                {"seller_id": seller_id},
-                {"_id": 1}
-            )]
+            # Convert seller_id to ObjectId
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(seller_id)}, {"_id": 1}))
+            car_ids_obj = [car["_id"] for car in seller_cars]
             
-            if not car_ids:
+            if not car_ids_obj:
                 return 0
+            
+            # Create list of car_ids as strings too
+            car_ids_str = [str(cid) for cid in car_ids_obj]
             
             # Count reservations for these cars with active statuses
             query = {
-                "car_id": {"$in": car_ids},
+                "$or": [
+                    {"car_id": {"$in": car_ids_obj}},
+                    {"car_id": {"$in": car_ids_str}}
+                ],
                 "status": {"$in": [ReservationStatus.confirmed.value, ReservationStatus.pending.value]}
             }
         else:
@@ -261,26 +487,31 @@ def get_active_reservations_count(seller_id: Optional[str] = None) -> int:
 
 def get_total_income(seller_id: Optional[str] = None) -> float:
     """
-    Get total income from completed reservations.
+    Get total income from completed and confirmed reservations.
     If seller_id is provided, only count income from cars belonging to that seller.
     """
     try:
         # If seller_id is provided, first get all car IDs for this seller
         if seller_id:
-            car_ids = [str(doc["_id"]) for doc in cars_col.find(
-                {"seller_id": seller_id},
-                {"_id": 1}
-            )]
+            # Convert seller_id to ObjectId
+            seller_cars = list(cars_col.find({"seller_id": ObjectId(seller_id)}, {"_id": 1}))
+            car_ids_obj = [car["_id"] for car in seller_cars]
             
-            if not car_ids:
+            if not car_ids_obj:
                 return 0.0
             
-            # Sum total_price from completed reservations for these cars
+            # Create list of car_ids as strings too
+            car_ids_str = [str(cid) for cid in car_ids_obj]
+            
+            # Sum total_price from completed/confirmed reservations for these cars
             pipeline = [
                 {
                     "$match": {
-                        "car_id": {"$in": car_ids},
-                        "status": ReservationStatus.completed.value
+                        "$or": [
+                            {"car_id": {"$in": car_ids_obj}},
+                            {"car_id": {"$in": car_ids_str}}
+                        ],
+                        "status": {"$in": [ReservationStatus.completed.value, ReservationStatus.confirmed.value]}
                     }
                 },
                 {
@@ -291,11 +522,11 @@ def get_total_income(seller_id: Optional[str] = None) -> float:
                 }
             ]
         else:
-            # Sum all completed reservations
+            # Sum all completed/confirmed reservations
             pipeline = [
                 {
                     "$match": {
-                        "status": ReservationStatus.completed.value
+                        "status": {"$in": [ReservationStatus.completed.value, ReservationStatus.confirmed.value]}
                     }
                 },
                 {

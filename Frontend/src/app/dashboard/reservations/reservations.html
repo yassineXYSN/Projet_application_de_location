@@ -24,9 +24,7 @@
         </div>
 
         <div class="list-body">
-          <div 
-            class="list-row"
-            *ngFor="let reservation of filteredReservations()">
+          <div class="list-row" *ngFor="let reservation of filteredReservations()">
             <div class="col-car">
               <span class="car-name">{{ getCarDisplay(reservation.car) }}</span>
             </div>
@@ -46,31 +44,37 @@
             </div>
             <div class="col-actions">
               <div class="action-buttons">
-                <button 
-                  class="action-btn detail"
-                  (click)="openCarDetails.emit(reservation.car)"
-                  title="Car Details">
+                <button class="action-btn detail" (click)="handleCarDetails(reservation)" title="Car Details">
                   <i class="fas fa-car"></i>
                 </button>
-                <button 
-                  class="action-btn detail"
-                  (click)="openUserProfile.emit(reservation.customer)"
-                  title="User Profile">
+                <button class="action-btn detail" (click)="handleUserProfile(reservation)" title="User Profile">
                   <i class="fas fa-user-circle"></i>
                 </button>
-                <button 
-                  *ngIf="reservation.status === 'pending'"
-                  class="action-btn confirm"
-                  (click)="updateReservationStatus(reservation._id, 'confirmed')"
-                  title="Accept reservation">
-                  <i class="fas fa-check"></i>
+                <button *ngIf="reservation.status === 'pending'" class="action-btn confirm"
+                  [disabled]="isUpdating(reservation._id)"
+                  (click)="updateReservationStatus(reservation._id, 'confirmed')" title="Accept reservation">
+                  <i class="fas" [ngClass]="isUpdating(reservation._id) ? 'fa-spinner fa-spin' : 'fa-check'"></i>
                 </button>
-                <button 
-                  *ngIf="reservation.status === 'pending'"
-                  class="action-btn refuse"
-                  (click)="updateReservationStatus(reservation._id, 'canceled')"
-                  title="Refuse reservation">
-                  <i class="fas fa-times"></i>
+                <button *ngIf="reservation.status === 'pending'" class="action-btn refuse"
+                  [disabled]="isUpdating(reservation._id)"
+                  (click)="updateReservationStatus(reservation._id, 'canceled')" title="Refuse reservation">
+                  <i class="fas" [ngClass]="isUpdating(reservation._id) ? 'fa-spinner fa-spin' : 'fa-times'"></i>
+                </button>
+                <button *ngIf="reservation.status === 'confirmed'" class="action-btn refuse"
+                  [disabled]="isUpdating(reservation._id) || !canCancelReservation(reservation)"
+                  (click)="updateReservationStatus(reservation._id, 'canceled')" 
+                  [title]="canCancelReservation(reservation) ? 'Cancel confirmed reservation' : getCancelDisabledReason(reservation)">
+                  <i class="fas" [ngClass]="isUpdating(reservation._id) ? 'fa-spinner fa-spin' : 'fa-ban'"></i>
+                </button>
+                <button *ngIf="reservation.status === 'canceled'" class="action-btn confirm"
+                  [disabled]="isUpdating(reservation._id)"
+                  (click)="updateReservationStatus(reservation._id, 'confirmed')" title="Re-confirm reservation">
+                  <i class="fas" [ngClass]="isUpdating(reservation._id) ? 'fa-spinner fa-spin' : 'fa-redo'"></i>
+                </button>
+                <button *ngIf="reservation.status !== 'pending'" class="action-btn delete"
+                  [disabled]="isDeleting(reservation._id)" (click)="deleteReservation(reservation._id)"
+                  title="Delete reservation">
+                  <i class="fas" [ngClass]="isDeleting(reservation._id) ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
                 </button>
               </div>
             </div>
@@ -87,18 +91,12 @@
     <!-- Right column for toggle and stats -->
     <div class="right-sidebar">
       <div class="view-toggle">
-        <button 
-          class="toggle-btn" 
-          [class.active]="viewMode() === 'calendar'"
-          (click)="toggleViewMode('calendar')"
+        <button class="toggle-btn" [class.active]="viewMode() === 'calendar'" (click)="toggleViewMode('calendar')"
           title="Calendar View">
           <i class="fas fa-calendar-grid"></i>
           Calendar
         </button>
-        <button 
-          class="toggle-btn" 
-          [class.active]="viewMode() === 'list'"
-          (click)="toggleViewMode('list')"
+        <button class="toggle-btn" [class.active]="viewMode() === 'list'" (click)="toggleViewMode('list')"
           title="List View">
           <i class="fas fa-list"></i>
           List

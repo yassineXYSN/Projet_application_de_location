@@ -1,6 +1,0 @@
-{
-    "_id": ObjectId,
-    "name": String,
-    "country": String
-  }
-  

@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { finalize } from 'rxjs/operators';
+import { finalize, catchError } from 'rxjs/operators';
+import { of } from 'rxjs';
 
 // Stronger nominal typing for National ID (8 digits, Tunisia format)
 type NationalId = string & { __brand: 'NationalId' };
@@ -172,6 +173,34 @@ export class SignupComponent {
             });
     }
 
+    signUpWithGoogle() {
+        if (this.isLoading) { return; }
+        this.isLoading = true;
+        this.error = '';
+
+        // Get Google OAuth URL from backend and redirect
+        this.auth.getGoogleAuthUrl().pipe(
+            catchError((err) => {
+                const errorDetail = err?.error?.detail || err?.message || 'Failed to initialize Google sign-up';
+                if (errorDetail.includes('not configured') || errorDetail.includes('GOOGLE_CLIENT_ID')) {
+                    this.error = 'Google sign-up is not configured on the server. Please use email and password to sign up.';
+                } else {
+                    this.error = errorDetail;
+                }
+                this.isLoading = false;
+                return of(null);
+            })
+        ).subscribe({
+            next: (response) => {
+                if (response?.auth_url) {
+                    window.location.href = response.auth_url;
+                } else {
+                    this.isLoading = false;
+                    this.error = 'Failed to get Google authorization URL';
+                }
+            }
+        });
+    }
 }
 
 

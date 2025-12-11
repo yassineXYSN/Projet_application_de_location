@@ -2,51 +2,70 @@ import { Component, OnInit, OnDestroy, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { DashboardService, DashboardStats, Reservation } from '../services/dashboard.service';
+import { DashboardService, DashboardStats, Reservation, AnalyticsData } from '../services/dashboard.service';
 import { ToastService } from '../services/toast.service';
 import { CarsService, Car } from '../services/cars.service';
 import { AddCarModalComponent } from '../components/add-car-modal/add-car-modal';
 import { FleetManagementComponent } from './fleet-management/fleet-management';
 import { DashboardMainComponent } from './dashboard-main/dashboard-main';
 import { ReservationsComponent } from './reservations/reservations';
+import { AnalysisComponent } from './analysis/analysis';
+import { SettingsComponent } from './settings/settings';
 import { catchError, of, finalize } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, AddCarModalComponent, FleetManagementComponent, DashboardMainComponent, ReservationsComponent],
+  imports: [CommonModule, AddCarModalComponent, FleetManagementComponent, DashboardMainComponent, ReservationsComponent, AnalysisComponent, SettingsComponent],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css']
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   user: any = null;
-  
+  userProfile = signal<any>(null); // Full user profile with profile_picture
+
   // Dashboard statistics
   stats: DashboardStats = {
     total_cars: 0,
     available_cars: 0,
+    reserved_cars: 0,
     active_reservations: 0,
     total_income: 0
   };
-  
+
   // Current reservations
   reservations: Reservation[] = [];
   reservationsLoading = signal(false);
-  
+
+  // All reservations for analytics
+  allReservations: Reservation[] = [];
+  allReservationsLoading = signal(false);
+
+  // Analytics data from backend
+  analyticsData: AnalyticsData | null = null;
+  analyticsLoading = signal(false);
+
   // Use signals for reactive properties with zoneless change detection
   loading = signal(true);
   error = signal<string | null>(null);
-  
+
+  // Track if profile picture failed to load
+  profilePictureError = signal(false);
+  avatarImageError = signal(false);
+
   // Add Car Modal
   showAddCarModal = signal(false);
   @ViewChild(AddCarModalComponent) addCarModal: any;
-  
+
   // Fleet Management
   fleetCars: Car[] = [];
   fleetLoading = signal(false);
   showFleetManagement = signal(false);
   showReservations = signal(false);
-  availabilityUpdatingIds = new Set<string>();
+  showAnalysis = signal(false);
+  showSettings = signal(false);
+  availabilityUpdatingIds = signal<Set<string>>(new Set<string>());
 
   constructor(
     private auth: AuthService,
@@ -54,7 +73,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private dashboardService: DashboardService,
     private toastService: ToastService,
     private carsService: CarsService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     // Set dark theme on body (matching dashboard theme)
@@ -62,10 +81,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
       document.body.style.backgroundColor = '#1a1f2e';
       document.body.style.color = '#f7f7f7';
     }
-    
+
     // Auth guard handles authentication check - get user data
     this.user = this.auth.user();
-    
+
+    // Load full user profile to get profile picture
+    this.loadUserProfile();
+
     // If user is not available yet (shouldn't happen after guard, but just in case)
     if (!this.user) {
       // Wait a bit for signal to update if guard just restored session
@@ -83,7 +105,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       }
     }
   }
-  
+
   ngOnDestroy(): void {
     // Reset body styles when leaving dashboard (optional - if you want to restore original)
     // if (typeof document !== 'undefined') {
@@ -112,12 +134,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // Option 1: Fetch all stats from a single endpoint
     this.dashboardService.getDashboardStats().pipe(
       catchError((error) => {
-        
+
         this.error.set('Failed to load dashboard data. Please try again later.');
         // Return default values on error
         return of<DashboardStats>({
           total_cars: 0,
           available_cars: 0,
+          reserved_cars: 0,
           active_reservations: 0,
           total_income: 0
         });
@@ -139,7 +162,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     // Load current reservations
     this.loadCurrentReservations();
-    
+
     // Load fleet cars
     this.loadFleetCars();
 
@@ -157,7 +180,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
    */
   loadFleetCars(): void {
     this.fleetLoading.set(true);
-    
+
     this.carsService.getSellerCars().pipe(
       catchError((error) => {
         return of<Car[]>([]);
@@ -176,10 +199,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * Load current active reservations
    */
   loadCurrentReservations(): void {
+    console.log('[DEBUG] loadCurrentReservations called');
     this.reservationsLoading.set(true);
-    
+
     this.dashboardService.getCurrentReservations().pipe(
       catchError((error) => {
+        console.error('[DEBUG] Error loading reservations:', error);
+        console.error('[DEBUG] Error details:', {
+          status: error?.status,
+          statusText: error?.statusText,
+          message: error?.message,
+          error: error?.error
+        });
         return of<Reservation[]>([]);
       }),
       finalize(() => {
@@ -187,7 +218,61 @@ export class DashboardComponent implements OnInit, OnDestroy {
       })
     ).subscribe({
       next: (reservations) => {
+        console.log('[DEBUG] Received reservations from API:', reservations);
+        console.log('[DEBUG] Number of reservations:', reservations?.length || 0);
+        if (reservations && reservations.length > 0) {
+          console.log('[DEBUG] First reservation sample:', {
+            id: reservations[0]._id,
+            car: reservations[0].car,
+            customer: reservations[0].customer,
+            status: reservations[0].status,
+            start_date: reservations[0].start_date,
+            end_date: reservations[0].end_date
+          });
+        }
         this.reservations = reservations;
+        console.log('[DEBUG] this.reservations after assignment:', this.reservations);
+        console.log('[DEBUG] this.reservations.length:', this.reservations.length);
+      }
+    });
+  }
+
+  /**
+   * Load all reservations for analytics
+   */
+  loadAllReservations(): void {
+    // Refresh dashboard stats as well
+    this.loadDashboardData();
+
+    this.allReservationsLoading.set(true);
+    this.analyticsLoading.set(true);
+
+    // Load both all reservations and analytics data
+    this.dashboardService.getAllReservations().pipe(
+      catchError((error) => {
+        return of<Reservation[]>([]);
+      }),
+      finalize(() => {
+        this.allReservationsLoading.set(false);
+      })
+    ).subscribe({
+      next: (reservations) => {
+        this.allReservations = reservations;
+      }
+    });
+
+    // Load analytics data from backend
+    this.dashboardService.getAnalytics().pipe(
+      catchError((error) => {
+        console.error('Error loading analytics:', error);
+        return of<AnalyticsData | null>(null);
+      }),
+      finalize(() => {
+        this.analyticsLoading.set(false);
+      })
+    ).subscribe({
+      next: (analytics) => {
+        this.analyticsData = analytics;
       }
     });
   }
@@ -198,10 +283,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   formatDate(dateString: string): string {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-      year: 'numeric', 
-      month: 'short', 
-      day: 'numeric' 
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
     });
   }
 
@@ -318,6 +403,72 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Load full user profile to get profile picture
+   */
+  loadUserProfile(): void {
+    this.auth.getMe().pipe(
+      catchError(() => of(null))
+    ).subscribe({
+      next: (profile) => {
+        console.log('[Dashboard] User profile loaded:', {
+          hasProfile: !!profile,
+          hasProfilePicture: !!profile?.profile_picture,
+          profilePicture: profile?.profile_picture ? (typeof profile.profile_picture === 'string' ? profile.profile_picture.substring(0, 50) + '...' : String(profile.profile_picture)) : null
+        });
+        this.userProfile.set(profile);
+        // Reset error states when profile is loaded
+        this.profilePictureError.set(false);
+        this.avatarImageError.set(false);
+      }
+    });
+  }
+
+  /**
+   * Get user profile picture URL - rebuilt from scratch
+   */
+  getUserProfilePictureUrl(): string | null {
+    const profile = this.userProfile();
+    if (!profile || !profile.profile_picture) {
+      return null;
+    }
+
+    const picture = profile.profile_picture;
+
+    // If already a full URL, return as-is
+    if (typeof picture === 'string' && (picture.startsWith('http://') || picture.startsWith('https://'))) {
+      return picture;
+    }
+
+    // Build full URL for relative paths
+    if (typeof picture === 'string' && picture.trim() !== '') {
+      const cleanPath = picture.startsWith('/') ? picture.substring(1) : picture;
+      const baseUrl = environment.apiUrl;
+      const normalizedBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+      const url = `${normalizedBase}/${cleanPath}`;
+      return url.replace(/([^:]\/)\/+/g, '$1');
+    }
+
+    return null;
+  }
+
+  /**
+   * Handle avatar image load error
+   */
+  handleAvatarError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    console.warn('[Dashboard] Avatar image failed to load:', img.src);
+    this.avatarImageError.set(true);
+    img.style.display = 'none';
+  }
+
+  /**
+   * Handle avatar image load success
+   */
+  handleAvatarLoad(event: Event): void {
+    this.avatarImageError.set(false);
+  }
+
+  /**
    * Get first name from full name
    */
   getFirstName(): string {
@@ -352,41 +503,84 @@ export class DashboardComponent implements OnInit, OnDestroy {
   closeAddCarModal(): void {
     this.showAddCarModal.set(false);
   }
-  
+
   /**
    * View car details
    */
   viewCarDetails(carId: string): void {
     // Navigate to car details page
-    this.router.navigate(['/car', carId]);
+    this.router.navigate(['/dashboard/cars', carId]);
+  }
+
+  openReservationCarDetails(reservation: Reservation): void {
+    const carId = reservation.car?._id || reservation.car_id;
+    if (!carId) {
+      this.toastService.error('Car details are unavailable for this reservation');
+      return;
+    }
+    this.viewCarDetails(carId);
+  }
+
+  openReservationUserProfile(reservation: Reservation): void {
+    const userId = reservation.user_id || reservation.customer?._id;
+    if (!userId) {
+      this.toastService.error('User details are unavailable for this reservation');
+      return;
+    }
+    this.router.navigate(['/dashboard/users', userId]);
   }
 
   /**
    * Toggle car availability with optimistic UI update
    */
   toggleCarAvailability(car: Car): void {
-    if (this.availabilityUpdatingIds.has(car._id)) return;
-    
-    this.availabilityUpdatingIds.add(car._id);
+    const updatingIds = this.availabilityUpdatingIds();
+    if (updatingIds.has(car._id)) return;
+
+    // Create new Set to trigger change detection
+    const newSet = new Set(updatingIds);
+    newSet.add(car._id);
+    this.availabilityUpdatingIds.set(newSet);
+
     const newAvailability = !car.is_available;
-    
-    this.carsService.setCarAvailability(car._id, newAvailability)
+    const carId = car._id;
+
+    // Optimistically update the UI
+    const carIndex = this.fleetCars.findIndex(c => c._id === carId);
+    if (carIndex !== -1) {
+      this.fleetCars[carIndex].is_available = newAvailability;
+    }
+
+    this.carsService.setCarAvailability(carId, newAvailability)
       .pipe(
         finalize(() => {
-          this.availabilityUpdatingIds.delete(car._id);
+          // Create new Set to trigger change detection
+          const currentSet = this.availabilityUpdatingIds();
+          const updatedSet = new Set(currentSet);
+          updatedSet.delete(carId);
+          this.availabilityUpdatingIds.set(updatedSet);
         })
       )
       .subscribe({
-        next: () => {
-          car.is_available = newAvailability;
-          this.toastService.success(`Car ${newAvailability ? 'available' : 'unavailable'} for booking`);
+        next: (updatedCar) => {
+          // Update with the response from server to ensure consistency
+          const index = this.fleetCars.findIndex(c => c._id === carId);
+          if (index !== -1) {
+            this.fleetCars[index].is_available = updatedCar.is_available;
+          }
+          this.toastService.success(`Car ${updatedCar.is_available ? 'available' : 'unavailable'} for booking`);
         },
         error: (err) => {
+          // Revert optimistic update on error
+          const index = this.fleetCars.findIndex(c => c._id === carId);
+          if (index !== -1) {
+            this.fleetCars[index].is_available = !newAvailability;
+          }
           this.toastService.error('Failed to update car availability');
         }
       });
   }
-  
+
   /**
    * Handle car form submission from modal
    */

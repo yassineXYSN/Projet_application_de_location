@@ -1,0 +1,225 @@
+<div class="settings-container">
+    <div class="settings-header">
+        <p class="subtitle">Manage your account information and preferences</p>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading()" class="loading-container">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Loading profile data...</p>
+    </div>
+
+    <!-- Settings Form -->
+    <div *ngIf="!loading() && user" class="settings-form">
+        <form (ngSubmit)="saveProfile()" #profileForm="ngForm">
+            <!-- Profile Picture Section -->
+            <div class="form-section">
+                <h3><i class="fas fa-image"></i> Profile Picture</h3>
+                <div class="form-group">
+                    <label>Profile Picture</label>
+                    <input type="file" #fileInput id="profilePicture" name="profilePicture" accept="image/*"
+                        (change)="onFileSelected($event)" class="file-input-hidden">
+
+                    <!-- Upload Area -->
+                    <div class="file-upload-container">
+                        <div class="file-upload-area" *ngIf="!profilePicturePreview" (click)="triggerFileInput()"
+                            (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)"
+                            [class.drag-over]="isDragOver">
+                            <div class="file-upload-content">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p class="upload-text">
+                                    <span class="upload-link">Click to upload</span> or drag and drop
+                                </p>
+                                <p class="upload-hint">PNG, JPG, GIF up to 5MB</p>
+                            </div>
+                        </div>
+
+                        <!-- Preview Section -->
+                        <div class="profile-picture-preview" *ngIf="profilePicturePreview">
+                            <div class="preview-wrapper">
+                                <img [src]="profilePicturePreview" alt="Profile picture preview">
+                                <div class="preview-overlay">
+                                    <button type="button" class="preview-btn" (click)="triggerFileInput()"
+                                        title="Change picture">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button type="button" class="preview-btn remove" (click)="removeProfilePicture()"
+                                        title="Remove picture">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personal Information Section -->
+            <div class="form-section">
+                <h3><i class="fas fa-user"></i> Personal Information</h3>
+
+                <!-- Email (Read-only) -->
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" [(ngModel)]="email" readonly disabled
+                        class="form-input readonly">
+                    <small class="form-hint">Email cannot be changed</small>
+                </div>
+
+                <!-- Customer Fields -->
+                <div *ngIf="isCustomer()" class="form-row">
+                    <div class="form-group">
+                        <label for="firstName">First Name</label>
+                        <input type="text" id="firstName" name="firstName" [(ngModel)]="firstName"
+                            placeholder="Enter your first name" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="lastName">Last Name</label>
+                        <input type="text" id="lastName" name="lastName" [(ngModel)]="lastName"
+                            placeholder="Enter your last name" class="form-input">
+                    </div>
+                </div>
+
+                <!-- Seller Field -->
+                <div *ngIf="isSeller()" class="form-group">
+                    <label for="companyName">Company Name</label>
+                    <input type="text" id="companyName" name="companyName" [(ngModel)]="companyName"
+                        placeholder="Enter your company name" class="form-input">
+                </div>
+
+                <!-- Phone Number -->
+                <div class="form-group">
+                    <label for="phoneNumber">Phone Number</label>
+                    <input type="tel" id="phoneNumber" name="phoneNumber" [(ngModel)]="phoneNumber"
+                        placeholder="Enter your phone number" class="form-input">
+                </div>
+
+                <!-- Address -->
+                <div class="form-group">
+                    <label for="address">Address</label>
+                    <textarea id="address" name="address" [(ngModel)]="address" placeholder="Enter your address"
+                        rows="3" class="form-input form-textarea"></textarea>
+                </div>
+            </div>
+
+            <!-- Identity Documents Section (Customer Only) -->
+            <div *ngIf="isCustomer()" class="form-section">
+                <h3><i class="fas fa-id-card"></i> Identity Documents</h3>
+
+                <div class="form-row">
+                    <!-- Front ID -->
+                    <div class="form-group">
+                        <label>National ID (Front)</label>
+                        <input type="file" #frontIdInput id="frontId" accept="image/*"
+                            (change)="onFrontIdSelected($event)" class="file-input-hidden">
+
+                        <div class="file-upload-container">
+                            <div class="file-upload-area" *ngIf="!nationalIdFrontPreview"
+                                (click)="frontIdInput.click()">
+                                <div class="file-upload-content">
+                                    <i class="fas fa-id-card"></i>
+                                    <p class="upload-text">Upload Front Side</p>
+                                </div>
+                            </div>
+
+                            <div class="profile-picture-preview" *ngIf="nationalIdFrontPreview">
+                                <div class="preview-wrapper id-card-preview">
+                                    <img [src]="nationalIdFrontPreview" alt="Front ID preview">
+                                    <div class="preview-overlay">
+                                        <button type="button" class="preview-btn" (click)="frontIdInput.click()"
+                                            title="Change image">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button type="button" class="preview-btn remove"
+                                            (click)="removeIdImage('front')" title="Remove image">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back ID -->
+                    <div class="form-group">
+                        <label>National ID (Back)</label>
+                        <input type="file" #backIdInput id="backId" accept="image/*" (change)="onBackIdSelected($event)"
+                            class="file-input-hidden">
+
+                        <div class="file-upload-container">
+                            <div class="file-upload-area" *ngIf="!nationalIdBackPreview" (click)="backIdInput.click()">
+                                <div class="file-upload-content">
+                                    <i class="fas fa-id-card"></i>
+                                    <p class="upload-text">Upload Back Side</p>
+                                </div>
+                            </div>
+
+                            <div class="profile-picture-preview" *ngIf="nationalIdBackPreview">
+                                <div class="preview-wrapper id-card-preview">
+                                    <img [src]="nationalIdBackPreview" alt="Back ID preview">
+                                    <div class="preview-overlay">
+                                        <button type="button" class="preview-btn" (click)="backIdInput.click()"
+                                            title="Change image">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button type="button" class="preview-btn remove" (click)="removeIdImage('back')"
+                                            title="Remove image">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Change Password Section -->
+            <div class="form-section">
+                <h3><i class="fas fa-lock"></i> Change Password</h3>
+
+                <div class="form-group">
+                    <label for="currentPassword">Current Password</label>
+                    <input type="password" id="currentPassword" name="currentPassword" [(ngModel)]="currentPassword"
+                        placeholder="Enter your current password" class="form-input">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="newPassword">New Password</label>
+                        <input type="password" id="newPassword" name="newPassword" [(ngModel)]="newPassword"
+                            placeholder="Enter new password" class="form-input">
+                        <small class="form-hint">Must be at least 6 characters</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm New Password</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword" [(ngModel)]="confirmPassword"
+                            placeholder="Confirm new password" class="form-input">
+                    </div>
+                </div>
+
+                <div class="form-actions-inline">
+                    <button type="button" class="btn-change-password" (click)="changePassword()"
+                        [disabled]="changingPassword()">
+                        <i class="fas fa-key" *ngIf="!changingPassword()"></i>
+                        <i class="fas fa-spinner fa-spin" *ngIf="changingPassword()"></i>
+                        {{ changingPassword() ? 'Changing...' : 'Change Password' }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="form-actions">
+                <button type="button" class="btn-cancel" (click)="loadUserProfile()">
+                    <i class="fas fa-times"></i>
+                    Cancel
+                </button>
+                <button type="submit" class="btn-save" [disabled]="saving()">
+                    <i class="fas fa-save" *ngIf="!saving()"></i>
+                    <i class="fas fa-spinner fa-spin" *ngIf="saving()"></i>
+                    {{ saving() ? 'Saving...' : 'Save Changes' }}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

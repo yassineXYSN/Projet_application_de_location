@@ -11,27 +11,23 @@
           </div>
       </div>
       <ul class="nav-menu">
-          <li class="nav-item" [class.active]="!showFleetManagement() && !showReservations()" (click)="showFleetManagement.set(false); showReservations.set(false)">
+          <li class="nav-item" [class.active]="!showFleetManagement() && !showReservations() && !showAnalysis() && !showSettings()" (click)="showFleetManagement.set(false); showReservations.set(false); showAnalysis.set(false); showSettings.set(false)">
               <i class="fas fa-tachometer-alt"></i>
               <span>Dashboard</span>
           </li>
-          <li class="nav-item" [class.active]="showFleetManagement()" (click)="showFleetManagement.set(true); showReservations.set(false)">
+          <li class="nav-item" [class.active]="showFleetManagement()" (click)="showFleetManagement.set(true); showReservations.set(false); showAnalysis.set(false); showSettings.set(false)">
               <i class="fas fa-car"></i>
               <span>Fleet Management</span>
           </li>
-          <li class="nav-item" [class.active]="showReservations()" (click)="showReservations.set(true); showFleetManagement.set(false)">
+          <li class="nav-item" [class.active]="showReservations()" (click)="showReservations.set(true); showFleetManagement.set(false); showAnalysis.set(false); showSettings.set(false)">
               <i class="fas fa-calendar-alt"></i>
               <span>Reservations</span>
           </li>
-          <li class="nav-item">
+          <li class="nav-item" [class.active]="showAnalysis()" (click)="showAnalysis.set(true); showFleetManagement.set(false); showReservations.set(false); showSettings.set(false); loadAllReservations()">
               <i class="fas fa-chart-line"></i>
               <span>Analytics</span>
           </li>
-          <li class="nav-item">
-              <i class="fas fa-users"></i>
-              <span>Customers</span>
-          </li>
-          <li class="nav-item">
+          <li class="nav-item" [class.active]="showSettings()" (click)="showSettings.set(true); showFleetManagement.set(false); showReservations.set(false); showAnalysis.set(false)">
               <i class="fas fa-cog"></i>
               <span>Settings</span>
           </li>
@@ -44,9 +40,11 @@
     <header class="dashboard-header">
       <div class="header-content">
         <div class="header-title">
-          <h1 *ngIf="!showFleetManagement() && !showReservations()">Dashboard Overview</h1>
+          <h1 *ngIf="!showFleetManagement() && !showReservations() && !showAnalysis() && !showSettings()">Dashboard Overview</h1>
           <h1 *ngIf="showFleetManagement()">Fleet Management</h1>
           <h1 *ngIf="showReservations()">Reservations</h1>
+          <h1 *ngIf="showAnalysis()">Analytics</h1>
+          <h1 *ngIf="showSettings()">Settings</h1>
         </div>
         <div class="header-actions">
           <div class="quick-actions-header">
@@ -60,7 +58,18 @@
             </button>
           </div>
           <div class="user-info">
-            <div class="user-avatar">{{ getUserInitials() }}</div>
+            <div class="user-avatar-container">
+              <img 
+                *ngIf="getUserProfilePictureUrl()" 
+                [src]="getUserProfilePictureUrl()" 
+                [alt]="getUserName()" 
+                class="user-avatar-image"
+                (error)="handleAvatarError($event)"
+                (load)="handleAvatarLoad($event)">
+              <div class="user-avatar-initials" *ngIf="!getUserProfilePictureUrl() || avatarImageError()">
+                {{ getUserInitials() }}
+              </div>
+            </div>
             <span>{{ getUserName() }}</span>
           </div>
           <button class="btn-logout" (click)="logout()">
@@ -86,7 +95,7 @@
       </div>
 
       <!-- Dashboard Content -->
-      <div *ngIf="!loading() && !error() && !showFleetManagement() && !showReservations()">
+      <div *ngIf="!loading() && !error() && !showFleetManagement() && !showReservations() && !showAnalysis() && !showSettings()">
         <app-dashboard-main 
           [stats]="stats" 
           [reservations]="reservations" 
@@ -102,93 +111,40 @@
           [fleetLoading]="fleetLoading" 
           (addCarRequest)="openAddCarModal()" 
           (viewCarDetailsRequest)="viewCarDetails($event)" 
-          (toggleAvailabilityRequest)="toggleCarAvailability($event)">
+          (toggleAvailabilityRequest)="toggleCarAvailability($event)"
+          [availabilityUpdatingIds]="availabilityUpdatingIds">
         </app-fleet-management>
       </div>
 
       <!-- Reservations Section -->
       <div *ngIf="!loading() && !error() && showReservations()">
-        <app-reservations [reservations]="reservations" (reservationsChanged)="loadCurrentReservations()"></app-reservations>
+        <app-reservations
+          [reservations]="reservations"
+          (reservationsChanged)="loadCurrentReservations()"
+          (openCarDetails)="openReservationCarDetails($event)"
+          (openUserProfile)="openReservationUserProfile($event)"
+        ></app-reservations>
       </div>
 
-      <!-- Current Reserved Cars Section with futuristic styling -->
-      <div class="content-section reservations-section" *ngIf="!loading() && !error() && !showFleetManagement() && !showReservations()">
-        <div class="section-header">
-          <h3><i class="fas fa-calendar-check"></i>Current Reserved Cars</h3>
-          <button class="btn-view-all">View All</button>
-        </div>
-        
-        <!-- Loading reservations -->
-        <div *ngIf="reservationsLoading()" class="loading-container">
+      <!-- Analytics Section -->
+      <div *ngIf="!loading() && !error() && showAnalysis()">
+        <div *ngIf="allReservationsLoading() || analyticsLoading()" class="loading-container">
           <i class="fas fa-spinner fa-spin"></i>
-          <p>Loading reservations...</p>
+          <p>Loading analytics data...</p>
         </div>
-        
-        <!-- Reservations list -->
-        <div *ngIf="!reservationsLoading() && reservations.length > 0" class="reservations-list">
-          <div class="reservation-card" *ngFor="let reservation of reservations">
-            <div class="reservation-card-header">
-              <div class="car-info-mini">
-                <div class="car-image-mini">
-                  <img *ngIf="hasCarPictures(reservation)" 
-                       [src]="getCarPicture(reservation)" 
-                       [alt]="getCarBrand(reservation) + ' ' + getCarModel(reservation)"
-                       onerror="this.src='/aboutus/CarFleet.jpg'">
-                  <i *ngIf="!hasCarPictures(reservation)" class="fas fa-car"></i>
-                </div>
-                <div class="car-details-mini">
-                  <h4>{{ getCarBrand(reservation) }} {{ getCarModel(reservation) }}</h4>
-                  <p class="car-year-color">{{ reservation.car?.year || 'N/A' }} • {{ reservation.car?.color || 'N/A' }}</p>
-                </div>
-              </div>
-              <span class="status-badge" [ngClass]="getStatusClass(reservation.status)">
-                {{ getStatusLabel(reservation.status) }}
-              </span>
-            </div>
-            
-            <div class="reservation-card-body">
-              <div class="reservation-info-row">
-                <div class="info-item">
-                  <i class="fas fa-user"></i>
-                  <span>{{ reservation.customer?.name || 'N/A' }}</span>
-                </div>
-                <div class="info-item">
-                  <i class="fas fa-calendar-alt"></i>
-                  <span>{{ formatDate(reservation.start_date) }} - {{ formatDate(reservation.end_date) }}</span>
-                </div>
-              </div>
-
-              <div class="reservation-info-row">
-                <div class="info-item">
-                  <i class="fas fa-map-marker-alt"></i>
-                  <span>{{ reservation.pickup_location || 'TBA' }}</span>
-                </div>
-                <div class="info-item">
-                  <i class="fas fa-money-bill-wave"></i>
-                  <span class="price">{{ formatCurrency(reservation.total_price) }}</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="reservation-card-footer">
-              <button class="btn-view-details">
-                <i class="fas fa-eye"></i>
-                View Details
-              </button>
-              <button class="btn-action" *ngIf="reservation.status === 'pending'">
-                <i class="fas fa-check"></i>
-                Confirm
-              </button>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Empty state -->
-        <div *ngIf="!reservationsLoading() && reservations.length === 0" class="empty-reservations">
-          <i class="fas fa-calendar-times"></i>
-          <p>No active reservations at the moment</p>
-        </div>
+        <app-analysis 
+          *ngIf="!allReservationsLoading() && !analyticsLoading()"
+          [stats]="stats" 
+          [reservations]="allReservations"
+          [analytics]="analyticsData">
+        </app-analysis>
       </div>
+
+      <!-- Settings Section -->
+      <div *ngIf="!loading() && !error() && showSettings()">
+        <app-settings></app-settings>
+      </div>
+
     </div>
   </div>
 

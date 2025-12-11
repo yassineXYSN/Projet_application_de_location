@@ -1,285 +1,719 @@
-.booking .container {
-	max-width: 1100px;
-	margin: 0 auto;
-	padding: 2rem 1rem;
+/* ============================================================================
+   🎨 BOOKING PAGE - Compact Futuristic Design with Enhanced Glow Effects
+   ============================================================================ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
+:root {
+  --bg-dark: #0a0e27;
+  --bg-secondary: #1a1f3a;
+  --bg-tertiary: #242d4a;
+  --text-primary: #ffffff;
+  --text-secondary: #b0b8d4;
+  --accent-cyan: #68c2d9;
+  --accent-red: #d92a2a;
+  --accent-dark: #1d3557;
+  --glow-cyan: 0 0 20px rgba(104, 194, 217, 0.4);
+  --glow-red: 0 0 20px rgba(217, 42, 42, 0.4);
+  --glass: rgba(26, 31, 58, 0.8);
+  --glass-border: rgba(104, 194, 217, 0.2);
+}
+
+html,
+body {
+  height: 100%;
+  background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-secondary) 100%);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ============================================================================
+   🌌 HERO SECTION - Enhanced animated grid with stronger glowing effects
+   ============================================================================ */
 .hero {
-	background: linear-gradient(135deg, #1d3557 0%, #0f1f2e 100%);
-	color: white;
-    padding: 2.5rem 1.5rem;
-	text-align: center;
-	position: relative;
-	overflow: hidden;
+  position: relative;
+  overflow: hidden;
+  padding: 6rem 2rem 4rem;
+  text-align: center;
+  background: linear-gradient(135deg, var(--bg-dark), var(--bg-secondary));
+  border-bottom: 2px solid var(--accent-cyan);
 }
 
-.hero .hero-content h1 {
-    font-size: 2.4rem;
-	margin-bottom: 1rem;
-	font-weight: 700;
-	color: white;
+.hero-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: linear-gradient(rgba(104, 194, 217, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(104, 194, 217, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.5;
+  animation: gridScroll 30s linear infinite;
 }
 
-.hero .hero-content p {
-	font-size: 1.2rem;
-	opacity: 0.9;
+@keyframes gridScroll {
+  0% {
+    transform: translateY(0);
+  }
+
+  100% {
+    transform: translateY(40px);
+  }
 }
 
+/* Enhanced glow orb with stronger animation and visibility */
+.hero-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(104, 194, 217, 0.2) 0%, transparent 70%);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: pulse 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes pulse {
+
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.4;
+  }
+
+  50% {
+    transform: translate(-50%, -50%) scale(1.2);
+    opacity: 0.6;
+  }
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* Enhanced h1 with stronger text-shadow glow and animated glow effect */
+.hero h1 {
+  font-size: 2.5rem;
+  font-weight: 900;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.5px;
+  text-shadow: 0 0 20px var(--accent-cyan);
+  animation: textGlow 2s ease-in-out infinite;
+}
+
+@keyframes textGlow {
+
+  0%,
+  100% {
+    text-shadow: 0 0 20px var(--accent-cyan);
+  }
+
+  50% {
+    text-shadow: 0 0 40px var(--accent-cyan);
+  }
+}
+
+.hero h1 .highlight {
+  color: var(--accent-cyan);
+}
+
+.hero p {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+}
+
+/* ============================================================================
+   📦 BOOKING SECTION - Compact Layout
+   ============================================================================ */
 .booking-section {
-	padding: 4rem 0;
-	background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 100%);
+  padding: 3rem 2rem;
+  min-height: calc(100vh - 300px);
 }
 
-.booking-wrapper {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 2rem;
-    align-items: start;
-    background: white;
-    border-radius: 16px;
-    padding: 2rem;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-    border: 1px solid rgba(0, 0, 0, 0.05);
+.booking-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 2rem;
+  align-items: start;
 }
 
-.car-summary {
-	border: 1px solid #eee;
-	border-radius: 12px;
-	padding: 1rem;
-	text-align: center;
-	background: #fff;
+/* ============================================================================
+   🚗 CAR CARD - Enhanced with glowing effects
+   ============================================================================ */
+.car-card {
+  background: var(--glass);
+  backdrop-filter: blur(15px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  transition: all 0.4s ease;
+  height: fit-content;
+  position: sticky;
+  top: 2rem;
 }
 
-.car-summary img {
-	width: 100%;
-	height: 220px;
-	object-fit: cover;
-	border-radius: 8px;
+/* Enhanced hover state with stronger glow and multiple box shadows */
+.car-card:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 25px rgba(104, 194, 217, 0.5), 0 0 40px rgba(104, 194, 217, 0.2), 0 8px 32px rgba(0, 0, 0, 0.4);
+  transform: translateY(-5px);
 }
 
-.car-summary h2 {
-	margin: 0.75rem 0 0.25rem 0;
+.car-image {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  display: block;
 }
 
-.car-summary .price {
-	color: #0b8b2c;
-	font-weight: 600;
+.car-info {
+  padding: 1.5rem;
 }
 
-.booking-form {
-	border: 1px solid #eee;
-	border-radius: 12px;
-	padding: 1rem;
-	background: #fff;
+.car-info h2 {
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
-.booking-form h3 {
-	margin-top: 0;
+/* Price with enhanced glow text-shadow */
+.price {
+  font-size: 2rem;
+  color: var(--accent-cyan);
+  text-shadow: 0 0 20px rgba(104, 194, 217, 0.6);
+  margin-bottom: 1rem;
+  font-weight: 700;
 }
 
-.form-grid {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 1rem;
+.price span {
+  font-size: 1.2rem;
 }
 
-.form-grid label {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
+.per-day {
+  font-size: 0.9rem;
+  opacity: 0.8;
 }
 
-.form-grid input {
-	padding: 0.5rem 0.75rem;
-	border: 1px solid #ccc;
-	border-radius: 8px;
+.car-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--glass-border);
 }
 
-.form-grid select {
-	padding: 0.5rem 0.75rem;
-	border: 1px solid #ccc;
-	border-radius: 8px;
-	background: #fff;
+.feature {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.summary {
-	margin-top: 1rem;
-	padding: 0.75rem;
-	background: #f9fafb;
-	border-radius: 8px;
+.feature .icon {
+  font-size: 1.5rem;
+}
+
+.feature small {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.back-btn {
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  margin-top: 1.5rem;
+}
+
+.back-btn:hover {
+  background: var(--accent-dark);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  box-shadow: 0 0 15px rgba(104, 194, 217, 0.3);
+}
+
+/* ============================================================================
+   📝 FORM CARD - Enhanced with glowing title
+   ============================================================================ */
+.form-card {
+  background: var(--glass);
+  backdrop-filter: blur(15px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* Form title with animated text glow */
+.form-card h3 {
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  text-shadow: 0 0 20px var(--accent-cyan);
+  animation: textGlow 2s ease-in-out infinite;
+}
+
+.form-section {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.form-section:last-of-type {
+  border-bottom: none;
+}
+
+.form-section h4 {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-group label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.form-group input,
+.form-group select {
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+}
+
+/* Style for select dropdown options for better visibility */
+.form-group select option {
+  background: white;
+  color: black;
+}
+
+.form-group input::placeholder {
+  color: rgba(176, 184, 212, 0.4);
+}
+
+/* Enhanced input focus with stronger glow */
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 20px rgba(104, 194, 217, 0.5), 0 0 10px rgba(104, 194, 217, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ============================================================================
+   📅 COMPACT CALENDAR - Enhanced glow effects
+   ============================================================================ */
+.calendar-compact {
+  margin: 1rem 0;
+}
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: var(--bg-tertiary);
+  border-radius: 10px;
+}
+
+.nav-btn {
+  background: none;
+  border: 1px solid var(--glass-border);
+  color: var(--accent-cyan);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+/* Enhanced nav button hover with glow */
+.nav-btn:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 15px rgba(104, 194, 217, 0.4);
+}
+
+.calendar-month {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-primary);
+  font-weight: 700;
 }
 
 .calendar-grid {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 1.5rem;
-	margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0;
 }
 
-.calendar-grid.single {
-	grid-template-columns: 1fr;
-}
-
-.calendar-panel {
-	border: 1px solid #eee;
-	border-radius: 8px;
-	padding: 0.75rem;
-	background: #fff;
-}
-
-.cal-header {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	margin-bottom: 0.5rem;
-}
-
-.cal-header button {
-	background: #e5e7eb;
-	border: none;
-	border-radius: 6px;
-	padding: 0.25rem 0.5rem;
-	cursor: pointer;
-}
-
-.cal-title {
-	font-weight: 600;
-}
-
-.cal-weekdays, .cal-days {
-	display: grid;
-	grid-template-columns: repeat(7, 1fr);
-	gap: 0.25rem;
-}
-
-.wd {
-	text-align: center;
-	font-size: 0.85rem;
-	color: #6b7280;
+.weekday {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.5rem 0;
 }
 
 .day {
-	height: 2.25rem;
-	border-radius: 6px;
-	border: 1px solid #e5e7eb;
-	background: #fff;
-	cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  height: 2rem;
 }
 
-.day:disabled {
-	background: transparent;
-	border: none;
-	cursor: default;
+/* Enhanced day hover with stronger glow */
+.day:hover:not(.empty) {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 12px rgba(104, 194, 217, 0.4);
 }
 
+.day.empty {
+  background: transparent;
+  border: none;
+  cursor: default;
+}
+
+/* Enhanced selected day with stronger glow */
 .day.selected-start,
 .day.selected-end {
-	background: #1d3557;
-	color: #fff;
-	border-color: #1d3557;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-dark));
+  color: white;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 15px rgba(104, 194, 217, 0.5);
 }
 
 .day.in-range {
-	background: #F1F7FD;
-	border-color: #F1F7FD;
+  background: rgba(104, 194, 217, 0.15);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
 }
 
-.day.reserved {
-	background: #f3f4f6;
-	color: #9ca3af;
-	cursor: not-allowed;
-	text-decoration: line-through;
+.day:disabled {
+  background: rgba(217, 42, 42, 0.2);
+  color: rgba(255, 255, 255, 0.4);
+  cursor: not-allowed;
+  text-decoration: line-through;
 }
 
-.time-row {
-	display: flex;
-	gap: 0.75rem;
-	margin-top: 0.5rem;
-	align-items: center;
+.day:disabled:hover {
+  border-color: var(--glass-border);
+  box-shadow: none;
 }
 
-.time-row label {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
+.day.past {
+  background: rgba(100, 100, 100, 0.15);
+  color: rgba(255, 255, 255, 0.3);
+  cursor: not-allowed;
+  opacity: 0.5;
+  position: relative;
 }
 
-.time-col {
-	flex: 1;
+.day.past::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.3);
+  transform: rotate(-45deg);
 }
 
-.time-row input[type="time"] {
-	padding: 0.5rem 0.75rem;
-	border: 1px solid #ccc;
-	border-radius: 8px;
+/* ============================================================================
+   ⏰ TIME SELECTION - Enhanced with glow effects
+   ============================================================================ */
+.time-selection {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1.5rem 0;
 }
 
-.presets {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
-	margin-top: 0.5rem;
+.time-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.presets button {
-	background: #e5e7eb;
-	border: none;
-	border-radius: 999px;
-	padding: 0.35rem 0.75rem;
-	cursor: pointer;
-	font-size: 0.85rem;
+.time-group label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
-.presets button:hover {
-	background: #d1d5db;
+.time-group input {
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
 }
 
-.actions {
-	display: flex;
-	justify-content: space-between;
-	margin-top: 1rem;
+/* Enhanced time input focus with glow */
+.time-group input:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 20px rgba(104, 194, 217, 0.5);
 }
 
-.actions .back,
-.actions .submit {
-	padding: 0.6rem 1rem;
-	border-radius: 8px;
-	border: none;
-	cursor: pointer;
+.time-presets {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
-.actions .back {
-	background: #1d3557;
-	color: #fff;
+.preset {
+  flex: 1;
+  min-width: 70px;
+  padding: 0.5rem;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.15), rgba(104, 194, 217, 0.05));
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  color: var(--accent-cyan);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
-.actions .submit {
-	background: #e63946;
-	color: #fff;
+/* Enhanced preset hover with stronger glow */
+.preset:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 15px rgba(104, 194, 217, 0.4);
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.3), rgba(104, 194, 217, 0.15));
 }
 
-.confirmation {
-	margin-top: 1rem;
-	padding: 0.75rem;
-	border: 1px solid #16a34a;
-	background: #f0fdf4;
-	color: #166534;
-	border-radius: 8px;
+/* ============================================================================
+   💰 PRICE SUMMARY - Enhanced with glow gradient
+   ============================================================================ */
+.price-summary {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.15), rgba(217, 42, 42, 0.08));
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 20px rgba(104, 194, 217, 0.1);
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+  color: var(--text-primary);
+}
+
+/* Enhanced strong text with glow */
+.summary-row strong {
+  color: var(--accent-cyan);
+  font-weight: 700;
+  text-shadow: 0 0 15px rgba(104, 194, 217, 0.4);
+}
+
+.summary-divider {
+  height: 1px;
+  background: var(--glass-border);
+  margin: 1rem 0;
+}
+
+.summary-row.total {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+/* ============================================================================
+   🎯 ACTION BUTTONS - Enhanced with stronger glow effects
+   ============================================================================ */
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+/* Confirm button with enhanced glowing effects and animation */
+.btn-confirm {
+  flex: 1;
+  padding: 1rem;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-red));
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-weight: 700;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.4s ease;
+  box-shadow: 0 0 30px rgba(217, 42, 42, 0.5), 0 0 15px rgba(104, 194, 217, 0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-confirm:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 50px rgba(104, 194, 217, 0.6), 0 0 35px rgba(217, 42, 42, 0.6);
+}
+
+.btn-confirm:active {
+  transform: translateY(-1px);
+}
+
+/* ============================================================================
+   📱 RESPONSIVE DESIGN
+   ============================================================================ */
+@media (max-width: 1024px) {
+  .booking-container {
+    grid-template-columns: 1fr;
+  }
+
+  .car-card {
+    position: static;
+  }
+
+  .time-selection {
+    grid-template-columns: 1fr;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hero h1 {
+    font-size: 2rem;
+  }
 }
 
 @media (max-width: 768px) {
-	.booking-wrapper {
-		grid-template-columns: 1fr;
-	}
-	.form-grid {
-		grid-template-columns: 1fr;
-	}
-	.calendar-grid {
-		grid-template-columns: 1fr;
-	}
-	.hero .hero-content h1 {
-		font-size: 2.2rem;
-	}
+  .booking-section {
+    padding: 2rem 1rem;
+  }
+
+  .form-card {
+    padding: 1.5rem;
+  }
+
+  .hero {
+    padding: 4rem 1rem 3rem;
+  }
+
+  .hero h1 {
+    font-size: 1.5rem;
+  }
+
+  .calendar-grid {
+    gap: 0;
+  }
+
+  .day {
+    font-size: 0.8rem;
+  }
 }
 
+@media (max-width: 480px) {
+  .booking-section {
+    padding: 1.5rem 1rem;
+  }
 
+  .form-card {
+    padding: 1rem;
+  }
+
+  .booking-container {
+    gap: 1rem;
+  }
+
+  .car-card {
+    display: none;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .time-selection {
+    grid-template-columns: 1fr;
+  }
+
+  .car-features {
+    grid-template-columns: 1fr;
+  }
+
+  .hero h1 {
+    font-size: 1.2rem;
+  }
+
+  .hero p {
+    font-size: 0.9rem;
+  }
+}

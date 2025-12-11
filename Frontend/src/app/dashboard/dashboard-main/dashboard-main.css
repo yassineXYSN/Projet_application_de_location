@@ -1,221 +1,615 @@
-/* Dashboard Main Component Styles */
-.welcome-section {
-  margin-bottom: 25px;
+/* Modern Reservations Section - Complete Redesign */
+
+.reservations-container {
+  width: 100%;
+  height: 100%;
 }
 
-.welcome-section h2 {
-  margin: 0;
-  font-size: 1.8rem;
-  color: var(--text-primary, #e5e7eb);
-}
-
-.subtitle {
-  color: var(--text-secondary, #9ca3af);
-  margin-top: 5px;
-}
-
-.stats-grid {
+/* Stats Badges */
+.stats-badges-container {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 20px;
-  margin-bottom: 30px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
 }
 
-.stat-card {
-  background: var(--bg-secondary, #1f2937);
-  border-radius: 8px;
-  padding: 20px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+.stat-badge {
+  background: linear-gradient(135deg, rgba(31, 41, 55, 0.95) 0%, rgba(17, 24, 39, 0.98) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 16px;
+  padding: 1.5rem;
+  border: 1px solid rgba(104, 194, 217, 0.15);
+  box-shadow: 
+    0 8px 30px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(104, 194, 217, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   display: flex;
   align-items: center;
+  gap: 1.25rem;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
 }
 
-.stat-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: #1a1e24;
+.stat-badge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.stat-badge:hover {
+  transform: translateY(-4px);
+  border-color: rgba(104, 194, 217, 0.3);
+  box-shadow: 
+    0 12px 40px rgba(0, 0, 0, 0.4),
+    0 0 30px rgba(104, 194, 217, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.stat-badge:hover::before {
+  transform: scaleX(1);
+}
+
+.stat-badge.available-cars::before {
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+}
+
+.stat-badge.reserved-cars::before {
+  background: linear-gradient(90deg, #3b82f6, #2563eb);
+}
+
+.stat-badge.monthly-income::before {
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
+
+.badge-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 15px;
   font-size: 1.5rem;
-  color: #60a5fa;
+  flex-shrink: 0;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
 }
 
-.stat-content h3 {
-  margin: 0;
-  font-size: 1.5rem;
-  color: var(--text-primary, #e5e7eb);
+.stat-badge:hover .badge-icon {
+  transform: scale(1.1) rotate(5deg);
 }
 
-.stat-content p {
-  margin: 5px 0 0;
-  color: var(--text-secondary, #9ca3af);
-  font-size: 0.9rem;
+.stat-badge.available-cars .badge-icon {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(22, 163, 74, 0.2));
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #22c55e;
 }
 
-/* Reservations Section */
+.stat-badge.reserved-cars .badge-icon {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(37, 99, 235, 0.2));
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #3b82f6;
+}
+
+.stat-badge.monthly-income .badge-icon {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.2));
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #f59e0b;
+}
+
+.badge-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.badge-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.stat-badge.available-cars .badge-value {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.stat-badge.reserved-cars .badge-value {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.stat-badge.monthly-income .badge-value {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.badge-label {
+  font-size: 0.85rem;
+  color: rgba(156, 163, 175, 0.8);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
 .reservations-section {
-  background: var(--bg-secondary, #1f2937);
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-  padding: 20px;
-  margin-top: 20px;
+  background: linear-gradient(135deg, rgba(31, 41, 55, 0.95) 0%, rgba(17, 24, 39, 0.98) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 20px;
+  padding: 2.5rem;
+  box-shadow: 
+    0 20px 60px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(104, 194, 217, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  position: relative;
+  overflow: hidden;
 }
 
+.reservations-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, 
+    transparent 0%,
+    rgba(104, 194, 217, 0.8) 25%,
+    rgba(220, 38, 38, 0.8) 50%,
+    rgba(104, 194, 217, 0.8) 75%,
+    transparent 100%
+  );
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* Section Header */
 .section-header {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(104, 194, 217, 0.15);
+}
+
+.header-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
 }
 
-.section-header h3 {
+.title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.icon-wrapper {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.2), rgba(220, 38, 38, 0.2));
+  border: 1px solid rgba(104, 194, 217, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(104, 194, 217, 0.2);
+}
+
+.icon-wrapper i {
+  font-size: 1.5rem;
+  background: linear-gradient(135deg, #68c2d9, #dc2626);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.title-wrapper h2 {
   margin: 0;
-  font-size: 1.2rem;
-  color: var(--text-primary, #e5e7eb);
-  display: flex;
-  align-items: center;
+  font-size: 1.75rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #e5e7eb, #9ca3af);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
 }
 
-.section-header h3 i {
-  margin-right: 10px;
-  color: #2196F3;
-}
-
-.btn-view-all {
-  background: none;
-  border: none;
-  color: #2196F3;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  padding: 5px 10px;
-  border-radius: 4px;
-  transition: background 0.2s;
-}
-
-.btn-view-all:hover {
-  background: #f0f7ff;
-}
-
-.btn-view-all i {
-  margin-right: 5px;
-}
-
-.reservations-table-container {
-  overflow-x: auto;
-}
-
-.reservations-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.reservations-table th {
-  text-align: left;
-  padding: 12px 15px;
-  border-bottom: 1px solid #eee;
-  color: #666;
-  font-weight: 600;
+.subtitle {
+  margin: 0.25rem 0 0;
+  color: rgba(156, 163, 175, 0.8);
   font-size: 0.9rem;
+  font-weight: 500;
 }
 
-.reservations-table td {
-  padding: 12px 15px;
-  border-bottom: 1px solid #eee;
-  color: #333;
-  font-size: 0.9rem;
-}
-
-.car-cell {
-  width: 25%;
-}
-
-.car-info {
+/* Loading State */
+.loading-state {
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  color: rgba(156, 163, 175, 0.8);
 }
 
-.car-thumbnail {
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
+.spinner-wrapper {
+  margin-bottom: 1.5rem;
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 3px solid rgba(104, 194, 217, 0.2);
+  border-top-color: #68c2d9;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-state p {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+/* Reservations Grid */
+.reservations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 1.5rem;
+}
+
+/* Reservation Card */
+.reservation-card {
+  background: linear-gradient(135deg, rgba(31, 41, 55, 0.8), rgba(17, 24, 39, 0.9));
+  border-radius: 16px;
+  border: 1px solid rgba(104, 194, 217, 0.15);
   overflow: hidden;
-  margin-right: 10px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
-.car-thumbnail img {
+.reservation-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #68c2d9, #dc2626);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.reservation-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(104, 194, 217, 0.4);
+  box-shadow: 
+    0 12px 40px rgba(0, 0, 0, 0.4),
+    0 0 30px rgba(104, 194, 217, 0.2);
+}
+
+.reservation-card:hover::before {
+  transform: scaleX(1);
+}
+
+/* Card Header */
+.card-header {
+  position: relative;
+  padding: 1.25rem;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.05), rgba(220, 38, 38, 0.05));
+  border-bottom: 1px solid rgba(104, 194, 217, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.car-image-wrapper {
+  width: 80px;
+  height: 60px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid rgba(104, 194, 217, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+}
+
+.reservation-card:hover .car-image-wrapper {
+  border-color: rgba(104, 194, 217, 0.5);
+  box-shadow: 0 6px 20px rgba(104, 194, 217, 0.3);
+}
+
+.car-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s ease;
 }
 
-.no-image-small {
+.reservation-card:hover .car-image {
+  transform: scale(1.1);
+}
+
+.car-image-placeholder {
   width: 100%;
   height: 100%;
-  background: #f0f0f0;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.2), rgba(220, 38, 38, 0.2));
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
-}
-
-.car-details {
-  display: flex;
-  flex-direction: column;
-}
-
-.car-name {
-  font-weight: 600;
-}
-
-.car-category {
-  font-size: 0.8rem;
-  color: #666;
+  color: rgba(104, 194, 217, 0.6);
+  font-size: 1.5rem;
 }
 
 .status-badge {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 50px;
   font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.status-badge.confirmed {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(22, 163, 74, 0.2));
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.status-badge i {
+  font-size: 0.75rem;
+}
+
+/* Card Body */
+.card-body {
+  padding: 1.5rem;
+}
+
+.car-info {
+  margin-bottom: 1.5rem;
+}
+
+.car-name {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #e5e7eb;
+  letter-spacing: -0.3px;
+}
+
+.car-year {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(156, 163, 175, 0.8);
+  font-weight: 500;
+}
+
+.reservation-details {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  background: rgba(104, 194, 217, 0.05);
+  border-radius: 10px;
+  border: 1px solid rgba(104, 194, 217, 0.1);
+  transition: all 0.2s ease;
+}
+
+.detail-item:hover {
+  background: rgba(104, 194, 217, 0.1);
+  border-color: rgba(104, 194, 217, 0.2);
+  transform: translateX(4px);
+}
+
+.customer-button {
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  position: relative;
+}
+
+.customer-button:hover {
+  background: rgba(104, 194, 217, 0.15);
+  border-color: rgba(104, 194, 217, 0.3);
+  transform: translateX(4px);
+}
+
+.detail-arrow {
+  margin-left: auto;
+  color: rgba(104, 194, 217, 0.6);
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+}
+
+.customer-button:hover .detail-arrow {
+  color: #68c2d9;
+  transform: translateX(4px);
+}
+
+.detail-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.2), rgba(220, 38, 38, 0.2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #68c2d9;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.detail-label {
+  font-size: 0.75rem;
+  color: rgba(156, 163, 175, 0.7);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.detail-value {
+  font-size: 0.95rem;
+  color: #e5e7eb;
   font-weight: 600;
 }
 
-.active {
-  background: #E3F2FD;
-  color: #2196F3;
+/* Card Footer */
+.card-footer {
+  padding: 1.25rem 1.5rem;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.08), rgba(220, 38, 38, 0.08));
+  border-top: 1px solid rgba(104, 194, 217, 0.15);
 }
 
-.completed {
-  background: #E8F5E9;
-  color: #4CAF50;
+.price-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.cancelled {
-  background: #FFEBEE;
-  color: #F44336;
-}
-
-.total-cell {
+.price-label {
+  font-size: 0.85rem;
+  color: rgba(156, 163, 175, 0.8);
   font-weight: 600;
-  color: #2196F3;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
-.reservations-loading, .empty-reservations {
+.price-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #68c2d9, #dc2626);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+
+/* Empty State */
+.empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 30px 0;
-  color: #666;
+  padding: 4rem 2rem;
+  text-align: center;
 }
 
-.reservations-loading i, .empty-reservations i {
-  font-size: 2rem;
-  margin-bottom: 10px;
-  color: #999;
+.empty-icon {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(104, 194, 217, 0.1), rgba(220, 38, 38, 0.1));
+  border: 2px solid rgba(104, 194, 217, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+}
+
+.empty-icon i {
+  font-size: 3rem;
+  background: linear-gradient(135deg, #68c2d9, #dc2626);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.empty-state h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #e5e7eb;
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgba(156, 163, 175, 0.8);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .stats-badges-container {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .stat-badge {
+    padding: 1.25rem;
+  }
+  
+  .badge-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 1.25rem;
+  }
+  
+  .badge-value {
+    font-size: 1.5rem;
+  }
+  
+  .reservations-section {
+    padding: 1.5rem;
+    border-radius: 16px;
+  }
+  
+  .reservations-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .title-wrapper {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  
+  .icon-wrapper {
+    width: 48px;
+    height: 48px;
+  }
+  
+  .title-wrapper h2 {
+    font-size: 1.5rem;
+  }
 }

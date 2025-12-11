@@ -526,6 +526,33 @@
   box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
 }
 
+.action-btn.delete {
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.action-btn.delete:hover {
+  background-color: rgba(220, 38, 38, 0.2);
+  border-color: #dc2626;
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.4);
+}
+
+.action-btn.disabled,
+.action-btn[aria-disabled="true"],
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none;
+  transform: none;
+  filter: grayscale(0.5);
+}
+
+.action-btn:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;
