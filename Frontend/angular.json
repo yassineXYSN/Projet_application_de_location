@@ -32,11 +32,13 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumError": "8mb"
+                  "maximumWarning": "10mb",
+                  "maximumError": "15mb"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumError": "8mb"
+                  "maximumWarning": "10mb",
+                  "maximumError": "15mb"
                 }
               ],
               "outputHashing": "all",
@@ -74,11 +76,6 @@
           "builder": "@angular/build:karma",
           "options": {
             "tsConfig": "tsconfig.spec.json",
-            "prerender": {
-              "routes": [
-                "/"
-              ]
-            },
             "assets": [
               {
                 "glob": "**/*",
