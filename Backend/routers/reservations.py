@@ -1,7 +1,8 @@
 import os
 from datetime import date, datetime
 from typing import Optional
-from fastapi import HTTPException, APIRouter, Depends, status, Body
+from fastapi import HTTPException, APIRouter, Depends, status, Body, BackgroundTasks
+from routers.auth import send_email
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt, JWTError
 from database.connection import connect_to_db
@@ -15,7 +16,11 @@ reservations_col = db["reservations"]
 cars_col = db["cars"]
 users_col = db["users"]
 
-# Router setup
+# Router setup (defined later, we need to ensure the variable exists if used later, but here we define it)
+# Wait, 'router' was defined at line 19 in original.
+# The previous edit kept 'router = ...' ? No, I replaced it.
+# Let's put 'router' definition here.
+
 router = APIRouter(prefix="/reservations", tags=["reservations"])
 auth_scheme = HTTPBearer(auto_error=False)
 
@@ -88,11 +93,57 @@ def get_current_user_role(user_id: str) -> Optional[str]:
 class StatusUpdateRequest(BaseModel):
     status: str
 
+# Helper for email template
+def create_reservation_status_email(user_name: str, status: str, car_model: str, start_date: str, end_date: str) -> str:
+    color = "#28a745" if status == "confirmed" else "#dc3545"
+    status_display = status.capitalize()
+    
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <style>
+            body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+            .container {{ max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 5px; }}
+            .header {{ background-color: {color}; color: white; padding: 15px; text-align: center; border-radius: 5px 5px 0 0; }}
+            .content {{ padding: 20px; }}
+            .footer {{ text-align: center; font-size: 12px; color: #777; margin-top: 20px; }}
+            .details {{ background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin: 15px 0; }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h2>Reservation {status_display}</h2>
+            </div>
+            <div class="content">
+                <p>Hello {user_name},</p>
+                <p>Your reservation for <strong>{car_model}</strong> has been <strong>{status}</strong>.</p>
+                
+                <div class="details">
+                    <p><strong>Car:</strong> {car_model}</p>
+                    <p><strong>Status:</strong> <span style="color: {color}; font-weight: bold;">{status_display}</span></p>
+                    <p><strong>From:</strong> {start_date}</p>
+                    <p><strong>To:</strong> {end_date}</p>
+                </div>
+                
+                <p>Thank you for choosing us!</p>
+            </div>
+            <div class="footer">
+                <p>&copy; 2025 CarRent. All rights reserved.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+
 @router.patch("/{reservation_id}")
 def update_reservation_status(
     reservation_id: str, 
     payload: StatusUpdateRequest = Body(...), 
-    user_id: str = Depends(get_current_user_id)
+    user_id: str = Depends(get_current_user_id),
+    background_tasks: BackgroundTasks = BackgroundTasks() # Add BackgroundTasks
 ):
     """Update the status of a reservation."""
     try:
@@ -161,6 +212,62 @@ def update_reservation_status(
         
         if update_result.matched_count == 0:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reservation not found")
+        
+        # Send Email Notification
+        if new_status in ["confirmed", "refused", "canceled"]:
+            try:
+                # Get User Details
+                res_user_id = reservation.get("user_id")
+                res_user = users_col.find_one({"_id": ObjectId(res_user_id)})
+                
+                if res_user and res_user.get("email"):
+                    user_email = res_user.get("email")
+                    user_name = res_user.get("first_name", "Customer")
+                    # Car is already fetched as 'car' variable above
+                    car_doc_email = car 
+                    
+                    # Handle brand which might be ObjectId or string (if populated)
+                    # In this function, 'car' comes from find_one, so fields are raw. 
+                    # Brand is likely ObjectId reference unless we looked it up, 
+                    # but database/models.py says brand: PyObjectId.
+                    # Ideally we should resolve brand name, but for now we'll use what we have
+                    # or try to look it up if it's an ID.
+                    
+                    brand_val = car_doc_email.get('brand', '')
+                    
+                    # Try to resolve brand name if it looks like an ObjectId
+                    try:
+                        # If brand_val is likely an ObjectId or string repr of it
+                        if isinstance(brand_val, ObjectId) or (isinstance(brand_val, str) and len(brand_val) == 24):
+                            brand_doc = db["brands"].find_one({"_id": ObjectId(brand_val)})
+                            if brand_doc:
+                                brand_val = brand_doc.get("name", brand_val)
+                    except Exception as e:
+                        logger.warning(f"[DEBUG] Failed to resolve brand name: {e}")
+
+                    model_val = car_doc_email.get('model', '')
+                    car_model_str = f"{brand_val} {model_val}"
+                    
+                    # Format dates
+                    start_date = reservation.get("start_date")
+                    end_date = reservation.get("end_date")
+                    if isinstance(start_date, datetime): start_date = start_date.date()
+                    if isinstance(end_date, datetime): end_date = end_date.date()
+                    
+                    subject = f"Reservation Status Update: {new_status.capitalize()}"
+                    html_content = create_reservation_status_email(
+                        user_name=str(user_name),
+                        status=new_status,
+                        car_model=str(car_model_str),
+                        start_date=str(start_date),
+                        end_date=str(end_date)
+                    )
+                    
+                    background_tasks.add_task(send_email, user_email, subject, html_content)
+                    logger.info(f"[DEBUG] Queued email notification for {user_email}")
+            except Exception as e:
+                logger.error(f"[ERROR] Failed to queue email notification: {str(e)}")
+                # Don't fail the request if email fails
         
         logger.info(f"[DEBUG] Reservation status updated successfully")
         return {"message": "Reservation status updated successfully", "status": new_status}
