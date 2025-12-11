@@ -5,6 +5,7 @@ import { Router } from "@angular/router"
 import { AuthService } from "../services/auth.service"
 import { CarsService, type Car } from "../services/cars.service"
 import { DashboardService } from "../services/dashboard.service"
+import { environment } from "../../environments/environment"
 import { catchError, of } from "rxjs"
 
 interface CarDisplay extends Car {
@@ -80,6 +81,14 @@ export class Catalogue implements OnInit {
     return category ? category.name : "Unknown"
   }
 
+  getImageUrl(imagePath: string): string {
+    if (!imagePath) return ""
+    if (imagePath.startsWith("data:") || imagePath.startsWith("http") || imagePath.startsWith("/")) {
+      return imagePath
+    }
+    return `${environment.apiUrl}/${imagePath}`
+  }
+
   loadCars() {
     this.carsService
       .getAllCars()
@@ -96,11 +105,15 @@ export class Catalogue implements OnInit {
             const categoryName = this.getCategoryName(String(car.category_id))
             const categoryLower = categoryName.toLowerCase()
 
+            // Sanitize seller profile picture
+            const sellerPic = car.seller_profile_picture ? this.getImageUrl(car.seller_profile_picture) : undefined
+
             const displayCar: CarDisplay = {
               ...car,
               id: index + 1, // Create sequential ID for compatibility
               price: car.price_per_day,
-              image: car.pictures && car.pictures.length > 0 ? car.pictures[0] : "/aboutus/CarFleet.jpg",
+              image: car.pictures && car.pictures.length > 0 ? this.getImageUrl(car.pictures[0]) : "/aboutus/CarFleet.jpg",
+              seller_profile_picture: sellerPic, // Explicitly set sanitized URL
               fuelType: this.capitalizeFirst(car.fuel_type),
               seats: this.getSeatingCapacity(categoryLower),
               bags: this.getLuggageCapacity(categoryLower),

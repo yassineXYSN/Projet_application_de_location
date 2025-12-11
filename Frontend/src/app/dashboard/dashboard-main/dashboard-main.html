@@ -10,7 +10,7 @@
                 <span class="badge-label">Available Cars</span>
             </div>
         </div>
-        
+
         <div class="stat-badge reserved-cars">
             <div class="badge-icon">
                 <i class="fas fa-calendar-check"></i>
@@ -20,7 +20,7 @@
                 <span class="badge-label">Reserved Cars</span>
             </div>
         </div>
-        
+
         <div class="stat-badge monthly-income">
             <div class="badge-icon">
                 <i class="fas fa-money-bill-wave"></i>
@@ -42,12 +42,13 @@
                     </div>
                     <div>
                         <h2>Confirmed Reservations</h2>
-                        <p class="subtitle">{{ getConfirmedReservations().length }} active booking{{ getConfirmedReservations().length !== 1 ? 's' : '' }}</p>
+                        <p class="subtitle">{{ getConfirmedReservations().length }} active booking{{
+                            getConfirmedReservations().length !== 1 ? 's' : '' }}</p>
                     </div>
                 </div>
             </div>
         </div>
-        
+
         <!-- Loading State -->
         <div *ngIf="reservationsLoading" class="loading-state">
             <div class="spinner-wrapper">
@@ -55,19 +56,18 @@
             </div>
             <p>Loading reservations...</p>
         </div>
-        
+
         <!-- Reservations Grid -->
         <div *ngIf="!reservationsLoading && getConfirmedReservations().length > 0" class="reservations-grid">
             <div *ngFor="let reservation of getConfirmedReservations()" class="reservation-card">
                 <div class="card-header">
                     <div class="car-image-wrapper">
-                        <img 
-                            *ngIf="reservation.car && reservation.car.pictures && reservation.car.pictures.length > 0" 
-                            [src]="reservation.car.pictures[0]" 
-                            [alt]="(reservation.car.brand || '') + ' ' + (reservation.car.model || '')" 
-                            class="car-image"
-                            onerror="this.src='/aboutus/CarFleet.jpg'">
-                        <div *ngIf="!reservation.car || !reservation.car.pictures || reservation.car.pictures.length === 0" class="car-image-placeholder">
+                        <img *ngIf="reservation.car && reservation.car.pictures && reservation.car.pictures.length > 0"
+                            [src]="getImageUrl(reservation.car.pictures[0])"
+                            [alt]="(reservation.car.brand || '') + ' ' + (reservation.car.model || '')"
+                            class="car-image" onerror="this.src='/aboutus/CarFleet.jpg'">
+                        <div *ngIf="!reservation.car || !reservation.car.pictures || reservation.car.pictures.length === 0"
+                            class="car-image-placeholder">
                             <i class="fas fa-car"></i>
                         </div>
                     </div>
@@ -76,13 +76,14 @@
                         <span>Confirmed</span>
                     </div>
                 </div>
-                
+
                 <div class="card-body">
                     <div class="car-info">
                         <h3 class="car-name">{{ getBrandName(reservation) }} {{ reservation.car?.model || '' }}</h3>
-                        <p class="car-year">{{ reservation.car?.year || 'N/A' }} • {{ reservation.car?.color || 'N/A' }}</p>
+                        <p class="car-year">{{ reservation.car?.year || 'N/A' }} • {{ reservation.car?.color || 'N/A' }}
+                        </p>
                     </div>
-                    
+
                     <div class="reservation-details">
                         <button class="detail-item customer-button" (click)="navigateToUserProfile(reservation)">
                             <div class="detail-icon">
@@ -94,7 +95,7 @@
                             </div>
                             <i class="fas fa-arrow-right detail-arrow"></i>
                         </button>
-                        
+
                         <div class="detail-item">
                             <div class="detail-icon">
                                 <i class="fas fa-calendar-alt"></i>
@@ -104,7 +105,7 @@
                                 <span class="detail-value">{{ formatDate(reservation.start_date) }}</span>
                             </div>
                         </div>
-                        
+
                         <div class="detail-item">
                             <div class="detail-icon">
                                 <i class="fas fa-calendar-check"></i>
@@ -116,7 +117,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <div class="card-footer">
                     <div class="price-section">
                         <span class="price-label">Total Amount</span>
@@ -125,7 +126,7 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- Empty State -->
         <div *ngIf="!reservationsLoading && getConfirmedReservations().length === 0" class="empty-state">
             <div class="empty-icon">

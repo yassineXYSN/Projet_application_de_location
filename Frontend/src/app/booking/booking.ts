@@ -215,6 +215,13 @@ export class BookingComponent implements OnInit {
 				}
 			}
 		}
+
+		// Update calendar to show the month of the selected pickup date
+		// This ensures the selected dates are visible when coming from query params or restored state
+		if (this.booking.pickupDateTime) {
+			this.calendarMonth = this.booking.pickupDateTime.getMonth();
+			this.calendarYear = this.booking.pickupDateTime.getFullYear();
+		}
 	}
 
 	onImageError(): void {

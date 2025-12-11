@@ -10,7 +10,7 @@
     <div *ngIf="!fleetLoading() && fleetCars.length > 0" class="fleet-grid">
         <div class="fleet-card" *ngFor="let car of fleetCars">
             <div class="fleet-card-image">
-                <img *ngIf="car.pictures && car.pictures.length > 0" [src]="car.pictures[0]"
+                <img *ngIf="car.pictures && car.pictures.length > 0" [src]="getImageUrl(car.pictures[0])"
                     [alt]="car.brand + ' ' + car.model" onerror="this.src='/aboutus/CarFleet.jpg'">
                 <div *ngIf="!car.pictures || car.pictures.length === 0" class="no-image">
                     <i class="fas fa-car"></i>

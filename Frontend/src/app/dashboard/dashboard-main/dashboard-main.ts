@@ -2,6 +2,7 @@ import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { DashboardStats, Reservation } from '../../services/dashboard.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-dashboard-main',
@@ -22,7 +23,15 @@ export class DashboardMainComponent {
   @Input() reservationsLoading = false;
   @Input() firstName: string = '';
 
-  constructor(private router: Router) {}
+  constructor(private router: Router) { }
+
+  getImageUrl(imagePath: string): string {
+    if (!imagePath) return '/aboutus/CarFleet.jpg';
+    if (imagePath.startsWith('data:') || imagePath.startsWith('http') || imagePath.startsWith('/')) {
+      return imagePath;
+    }
+    return `${environment.apiUrl}/${imagePath}`;
+  }
 
   formatCurrency(amount: number): string {
     return amount.toLocaleString('fr-TN', { style: 'currency', currency: 'TND' });
@@ -30,9 +39,9 @@ export class DashboardMainComponent {
 
   formatDate(dateString: string): string {
     const date = new Date(dateString);
-    return date.toLocaleDateString('fr-TN', { 
-      day: 'numeric', 
-      month: 'short', 
+    return date.toLocaleDateString('fr-TN', {
+      day: 'numeric',
+      month: 'short',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit'
@@ -79,12 +88,12 @@ export class DashboardMainComponent {
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
-    
+
     return this.getConfirmedReservations()
       .filter(reservation => {
         const startDate = new Date(reservation.start_date);
-        return startDate.getMonth() === currentMonth && 
-               startDate.getFullYear() === currentYear;
+        return startDate.getMonth() === currentMonth &&
+          startDate.getFullYear() === currentYear;
       })
       .reduce((total, reservation) => total + (reservation.total_price || 0), 0);
   }

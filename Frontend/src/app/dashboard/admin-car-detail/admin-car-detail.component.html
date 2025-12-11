@@ -165,7 +165,7 @@
         </div>
       </div>
       <div class="hero-visual">
-        <img [src]="heroImage()" alt="Car photo" (error)="onHeroError()" />
+        <img [src]="getImageUrl(heroImage())" alt="Car photo" (error)="onHeroError()" />
         <div class="hero-overlay"></div>
         <div class="price-tag" *ngIf="!isEditing()">
           <span class="label">Daily Rate</span>
@@ -280,17 +280,14 @@
           </button>
         </div>
       </div>
-      
+
       <!-- Hidden file input -->
       <input type="file" #photoUploadInput id="photo-upload-input" accept="image/*" multiple
         (change)="onPhotoFileSelected($event)" class="file-input-hidden">
 
       <!-- Upload Area -->
-      <div class="photo-upload-area" *ngIf="showUploadArea() && !uploadingPhotos()"
-        (dragover)="onPhotoDragOver($event)"
-        (dragleave)="onPhotoDragLeave($event)"
-        (drop)="onPhotoDrop($event)"
-        [class.drag-over]="isDragOver()"
+      <div class="photo-upload-area" *ngIf="showUploadArea() && !uploadingPhotos()" (dragover)="onPhotoDragOver($event)"
+        (dragleave)="onPhotoDragLeave($event)" (drop)="onPhotoDrop($event)" [class.drag-over]="isDragOver()"
         (click)="triggerPhotoUpload()">
         <div class="upload-area-content">
           <i class="fas fa-cloud-upload-alt"></i>
@@ -317,7 +314,7 @@
           (click)="handleThumbClick(picture)">
           <span class="thumb-index">#{{ idx + 1 }}</span>
           <div class="thumb-media">
-            <img [src]="picture" alt="Car thumbnail" (error)="onThumbnailError($event)" />
+            <img [src]="getImageUrl(picture)" alt="Car thumbnail" (error)="onThumbnailError($event)" />
             <span class="drag-handle" title="Drag to reorder">
               <i class="fas fa-grip-lines"></i>
             </span>
@@ -344,11 +341,8 @@
       </div>
 
       <!-- Upload Area -->
-      <div class="photo-upload-area" *ngIf="showUploadArea() && !uploadingPhotos()"
-        (dragover)="onPhotoDragOver($event)"
-        (dragleave)="onPhotoDragLeave($event)"
-        (drop)="onPhotoDrop($event)"
-        [class.drag-over]="isDragOver()"
+      <div class="photo-upload-area" *ngIf="showUploadArea() && !uploadingPhotos()" (dragover)="onPhotoDragOver($event)"
+        (dragleave)="onPhotoDragLeave($event)" (drop)="onPhotoDrop($event)" [class.drag-over]="isDragOver()"
         (click)="triggerPhotoUpload()">
         <div class="upload-area-content">
           <i class="fas fa-cloud-upload-alt"></i>

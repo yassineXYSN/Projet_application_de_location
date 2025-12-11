@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AiHelperService, CarMapping } from '../services/ai-helper.service';
 import { CarsService, Car } from '../services/cars.service';
+import { environment } from '../../environments/environment';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { of, forkJoin } from 'rxjs';
 
@@ -44,7 +45,7 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
     private carsService: CarsService,
     private router: Router,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.initializeChat();
@@ -63,7 +64,7 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
 
   private initializeChat(): void {
     this.isInitializing = true;
-    
+
     // Add initial bot message
     this.messages.push({
       text: "Hello! I'm Samsar. How can I help you find the perfect car today? You can ask me about:\n• Car recommendations based on your needs\n• Pricing and availability\n• Features and specifications\n• Booking assistance",
@@ -132,7 +133,7 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
   private parseCarRecommendations(responseText: string): CarRecommendation[] | null {
     try {
       let cleanedText = responseText.trim();
-      
+
       // Extract output field if present
       if (cleanedText.includes('"output"') || cleanedText.includes("'output'")) {
         try {
@@ -152,7 +153,7 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
       // Fix unquoted keys in JSON (car_id and reason)
       // Replace {car_id: with {"car_id":
       cleanedText = cleanedText.replace(/([{,]\s*)(car_id|reason)\s*:/g, '$1"$2":');
-      
+
       // Try to find JSON array in the text
       const arrayMatch = cleanedText.match(/\[.*\]/s);
       if (!arrayMatch) {
@@ -160,7 +161,7 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
       }
 
       let arrayText = arrayMatch[0];
-      
+
       // Try to parse as JSON array
       let recommendations: any[] = [];
       try {
@@ -203,7 +204,7 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
     }
 
     // Load car details for all recommended cars
-    const carObservables = carIds.map(id => 
+    const carObservables = carIds.map(id =>
       this.carsService.getCarById(id).pipe(
         catchError(() => of(null))
       )
@@ -212,12 +213,29 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
     forkJoin(carObservables).subscribe((cars) => {
       cars.forEach((car, index) => {
         if (car && recommendations[index]) {
+          // Sanitize car images
+          if (car.pictures) {
+            car.pictures = car.pictures.map(p => this.getImageUrl(p));
+          }
+          // Also check deprecated 'image' field if it exists
+          if (car.image) {
+            car.image = this.getImageUrl(car.image);
+          }
+
           recommendations[index].car = car;
           recommendations[index].mongo_id = car._id;
         }
       });
       this.cdr.detectChanges();
     });
+  }
+
+  private getImageUrl(imagePath: string): string {
+    if (!imagePath) return '';
+    if (imagePath.startsWith('data:') || imagePath.startsWith('http') || imagePath.startsWith('/')) {
+      return imagePath;
+    }
+    return `${environment.apiUrl}/${imagePath}`;
   }
 
   viewCarDetails(mongoId: string): void {
@@ -265,13 +283,13 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
       })
     ).subscribe((response) => {
       console.log('AI Response received:', response);
-      
+
       let botResponse = '';
       let carRecommendations: CarRecommendation[] | null = null;
-      
+
       if (response && response.success !== false) {
         const responseData = response.response || response;
-        
+
         // Handle different response formats from the webhook
         let responseText = '';
         if (typeof responseData === 'string') {
@@ -315,7 +333,7 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
 
         // Try to parse car recommendations
         carRecommendations = this.parseCarRecommendations(responseText);
-        
+
         if (carRecommendations && carRecommendations.length > 0) {
           console.log('Found car recommendations:', carRecommendations);
           // Show a friendly message instead of the raw JSON
@@ -330,7 +348,7 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
             .replace(/^\[/, '')
             .replace(/\]$/, '')
             .trim();
-          
+
           // If it still looks like JSON, try to clean it up
           if (botResponse.startsWith('{') || botResponse.startsWith('[')) {
             try {
@@ -356,11 +374,11 @@ export class AiHelper implements OnInit, OnDestroy, AfterViewChecked {
           isBot: true,
           timestamp: new Date()
         };
-        
+
         if (carRecommendations && carRecommendations.length > 0) {
           message.carRecommendations = carRecommendations;
         }
-        
+
         this.messages.push(message);
         this.shouldScrollToBottom = true;
         this.cdr.detectChanges();

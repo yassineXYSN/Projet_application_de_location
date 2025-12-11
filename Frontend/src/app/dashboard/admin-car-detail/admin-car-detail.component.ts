@@ -6,6 +6,7 @@ import { Subscription, catchError, finalize, of } from 'rxjs';
 import { CarsService, Car } from '../../services/cars.service';
 import { ToastService } from '../../services/toast.service';
 import { DashboardService } from '../../services/dashboard.service';
+import { environment } from '../../../environments/environment';
 
 interface DetailMetric {
   icon: string;
@@ -56,7 +57,7 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
   readonly editTorque = signal<number | undefined>(undefined);
   readonly editFuelConsumption = signal<number | undefined>(undefined);
   readonly editPurchasePrice = signal<number | undefined>(undefined);
-  
+
   // Category dropdown state
   readonly categoryDropdownOpen = signal(false);
 
@@ -113,7 +114,7 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
     // Calculate actual reservations count and lifetime income from reservations
     const reservations = this.carReservations();
     const actualReservationsCount = reservations.length;
-    
+
     // Calculate lifetime income from completed/confirmed reservations
     const lifetimeIncome = reservations
       .filter(res => res.status === 'completed' || res.status === 'confirmed')
@@ -159,6 +160,14 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
     private readonly toastService: ToastService,
     private readonly dashboardService: DashboardService
   ) { }
+
+  getImageUrl(imagePath: string): string {
+    if (!imagePath) return '/aboutus/CarFleet.jpg';
+    if (imagePath.startsWith('data:') || imagePath.startsWith('http') || imagePath.startsWith('/')) {
+      return imagePath;
+    }
+    return `${environment.apiUrl}/${imagePath}`;
+  }
 
   ngOnInit(): void {
     this.loadDropdownData();
@@ -294,7 +303,7 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
       this.heroImage.set(nextHero);
       this.loading.set(false);
       this.refreshDragulaContainers();
-      
+
       // Load reservations for this car
       this.loadCarReservations(carId);
     });
@@ -460,7 +469,7 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
         categoryIds.push(String(current.category_id));
       } else if (current.category) {
         // Try to find by category name
-      const categoryMatch = this.categories().find(c => c.name === current.category);
+        const categoryMatch = this.categories().find(c => c.name === current.category);
         if (categoryMatch) {
           categoryIds.push(categoryMatch._id);
         }
@@ -588,15 +597,15 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
         return category ? category.name : '';
       })
       .filter((name: string) => name !== '');
-    
+
     if (selectedNames.length === 0) {
       return 'Select Categories';
     }
-    
+
     if (selectedNames.length <= 2) {
       return selectedNames.join(', ');
     }
-    
+
     return `${selectedNames.slice(0, 2).join(', ')} +${selectedNames.length - 2} more`;
   }
 
@@ -766,12 +775,12 @@ export class AdminCarDetailComponent implements OnInit, AfterViewInit, OnDestroy
         )
         .subscribe(updatedCar => {
           if (!updatedCar) return;
-          
+
           // Update local state
           this.car.set(updatedCar);
           const pictures = [...(updatedCar.pictures ?? [])];
           this.picturesOrder.set(pictures);
-          
+
           // Update hero image if it's the first image
           if (pictures.length > 0 && currentPictures.length === 0) {
             this.heroImage.set(pictures[0]);

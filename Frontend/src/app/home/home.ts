@@ -1,6 +1,7 @@
 import { Component, OnInit, signal, computed } from "@angular/core"
 import { Router, RouterLink } from "@angular/router"
 import { AuthService } from "../services/auth.service"
+import { environment } from "../../environments/environment"
 import { CarsService, Car } from "../services/cars.service"
 import { DashboardService } from "../services/dashboard.service"
 import { CommonModule } from "@angular/common"
@@ -181,5 +182,13 @@ export class Home implements OnInit {
       return pickup.toISOString().split('T')[0]
     }
     return this.getMinDate()
+  }
+
+  getImageUrl(imagePath: string): string {
+    if (!imagePath) return '/aboutus/CarFleet.jpg'
+    if (imagePath.startsWith('data:') || imagePath.startsWith('http')) {
+      return imagePath
+    }
+    return `${environment.apiUrl}/${imagePath}`
   }
 }

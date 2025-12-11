@@ -1,9 +1,10 @@
-import { Component, OnInit, signal, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, signal, ElementRef, ViewChild, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService, PublicUser } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { catchError, finalize, of, firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-settings',
@@ -48,7 +49,8 @@ export class SettingsComponent implements OnInit {
 
   constructor(
     private authService: AuthService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit(): void {
@@ -77,12 +79,20 @@ export class SettingsComponent implements OnInit {
           this.phoneNumber = user.phone_number || '';
 
           // Set preview images - always update from user data
-          this.profilePicturePreview = user.profile_picture || null;
-          this.nationalIdFrontPreview = user.national_id_front_image || null;
-          this.nationalIdBackPreview = user.national_id_back_image || null;
+          this.profilePicturePreview = this.getImageUrl(user.profile_picture);
+          this.nationalIdFrontPreview = this.getImageUrl(user.national_id_front_image);
+          this.nationalIdBackPreview = this.getImageUrl(user.national_id_back_image);
         }
       }
     });
+  }
+
+  getImageUrl(imagePath: string | null | undefined): string | null {
+    if (!imagePath) return null;
+    if (imagePath.startsWith('data:') || imagePath.startsWith('http') || imagePath.startsWith('/')) {
+      return imagePath;
+    }
+    return `${environment.apiUrl}/${imagePath}`;
   }
 
   onFileSelected(event: Event): void {
@@ -137,6 +147,7 @@ export class SettingsComponent implements OnInit {
     const reader = new FileReader();
     reader.onload = (e: any) => {
       this.profilePicturePreview = e.target.result;
+      this.cdr.detectChanges(); // Force update
     };
     reader.readAsDataURL(file);
   }
@@ -177,6 +188,7 @@ export class SettingsComponent implements OnInit {
         this.nationalIdBackFile = file;
         this.nationalIdBackPreview = e.target.result;
       }
+      this.cdr.detectChanges(); // Force update
     };
     reader.readAsDataURL(file);
   }
@@ -279,6 +291,12 @@ export class SettingsComponent implements OnInit {
             this.profilePictureFile = null;
             this.nationalIdFrontFile = null;
             this.nationalIdBackFile = null;
+
+            // Refresh previews from updated user data
+            this.profilePicturePreview = this.getImageUrl(updatedUser.profile_picture);
+            this.nationalIdFrontPreview = this.getImageUrl(updatedUser.national_id_front_image);
+            this.nationalIdBackPreview = this.getImageUrl(updatedUser.national_id_back_image);
+
             this.toastService.success('Profile updated successfully!');
           }
         }

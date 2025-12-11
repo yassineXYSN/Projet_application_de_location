@@ -23,9 +23,9 @@
                     <div *ngIf="!loading()" class="cars-grid">
                         <div class="car-card" *ngFor="let car of bestCars()" [routerLink]="['/car-detail', car._id]">
                             <div class="car-image">
-                                <img *ngIf="car.pictures && car.pictures.length > 0" [src]="car.pictures[0]"
-                                    [alt]="car.brand + ' ' + car.model" onerror="this.src='/aboutus/CarFleet.jpg'"
-                                    loading="lazy">
+                                <img *ngIf="car.pictures && car.pictures.length > 0"
+                                    [src]="getImageUrl(car.pictures[0])" [alt]="car.brand + ' ' + car.model"
+                                    onerror="this.src='/aboutus/CarFleet.jpg'" loading="lazy">
                                 <img *ngIf="!car.pictures || car.pictures.length === 0" src="/aboutus/CarFleet.jpg"
                                     [alt]="car.brand + ' ' + car.model" loading="lazy">
                             </div>
@@ -44,14 +44,14 @@
                     <form class="reservation-form" (submit)="quickReserve(); $event.preventDefault()">
                         <div class="form-group">
                             <label for="pickup-date">Pickup Date</label>
-                            <input type="date" id="pickup-date" [(ngModel)]="pickupDate" name="pickupDate" 
-                                   [min]="getMinDate()" required>
+                            <input type="date" id="pickup-date" [(ngModel)]="pickupDate" name="pickupDate"
+                                [min]="getMinDate()" required>
                         </div>
 
                         <div class="form-group">
                             <label for="return-date">Return Date</label>
-                            <input type="date" id="return-date" [(ngModel)]="returnDate" name="returnDate" 
-                                   [min]="getMinReturnDate()" required>
+                            <input type="date" id="return-date" [(ngModel)]="returnDate" name="returnDate"
+                                [min]="getMinReturnDate()" required>
                         </div>
 
                         <div class="form-group">
@@ -104,7 +104,7 @@
             <div *ngIf="!loading()" class="offers-scroll">
                 <div class="offer-card" *ngFor="let car of monthlyOffers()" [routerLink]="['/car-detail', car._id]">
                     <div class="offer-badge">Best Deal</div>
-                    <img *ngIf="car.pictures && car.pictures.length > 0" [src]="car.pictures[0]"
+                    <img *ngIf="car.pictures && car.pictures.length > 0" [src]="getImageUrl(car.pictures[0])"
                         [alt]="car.brand + ' ' + car.model" onerror="this.src='/aboutus/CarFleet.jpg'" loading="lazy">
                     <img *ngIf="!car.pictures || car.pictures.length === 0" src="/aboutus/CarFleet.jpg"
                         [alt]="car.brand + ' ' + car.model" loading="lazy">

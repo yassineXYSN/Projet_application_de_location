@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { CarsService, Car } from '../services/cars.service';
 import { DashboardService } from '../services/dashboard.service';
+import { environment } from '../../environments/environment';
 import { catchError, of } from 'rxjs';
 
 interface Review {
@@ -35,7 +36,7 @@ export class CarDetailComponent implements OnInit {
   loading = signal(true);
   error = signal<string | null>(null);
   currentMainPhoto: string = '';
-  
+
   // Lightbox state
   lightboxOpen = signal(false);
   lightboxCurrentIndex = signal(0);
@@ -46,9 +47,17 @@ export class CarDetailComponent implements OnInit {
     private carsService: CarsService,
     private auth: AuthService,
     private dashboardService: DashboardService
-  ) {}
+  ) { }
 
   private categoriesData: { _id: string; name: string }[] = [];
+
+  private getImageUrl(imagePath: string): string {
+    if (!imagePath) return '';
+    if (imagePath.startsWith('data:') || imagePath.startsWith('http') || imagePath.startsWith('/')) {
+      return imagePath;
+    }
+    return `${environment.apiUrl}/${imagePath}`;
+  }
 
   ngOnInit() {
     this.loading.set(true);
@@ -68,11 +77,11 @@ export class CarDetailComponent implements OnInit {
     const category = this.categoriesData.find((c) => c._id === categoryId);
     return category ? category.name : 'Unknown';
   }
-  
+
   loadCar(carId: string) {
     this.loading.set(true);
     this.error.set(null);
-    
+
     this.carsService.getCarById(carId).pipe(
       catchError((error) => {
         console.error('[CarDetail] Error loading car:', error);
@@ -87,6 +96,15 @@ export class CarDetailComponent implements OnInit {
             categoryName: this.getCategoryName(String(car.category_id!)),
             category: car.category_id!, // Assign category_id to category with non-null assertion
           };
+
+          // Sanitize image URLs
+          if (carDetailDisplay.pictures) {
+            carDetailDisplay.pictures = carDetailDisplay.pictures.map(p => this.getImageUrl(p));
+          }
+          if (carDetailDisplay.seller_profile_picture) {
+            carDetailDisplay.seller_profile_picture = this.getImageUrl(carDetailDisplay.seller_profile_picture);
+          }
+
           this.car = carDetailDisplay;
           // Set first picture as main photo or use placeholder
           if (this.car.pictures && this.car.pictures.length > 0) {
@@ -104,7 +122,7 @@ export class CarDetailComponent implements OnInit {
 
   getCarPhotos(): string[] {
     if (!this.car || !this.car.pictures) return [];
-    
+
     // Return actual pictures from the car
     return this.car.pictures;
   }
@@ -144,7 +162,7 @@ export class CarDetailComponent implements OnInit {
   getCategoryBadgeClass(category: string): string {
     return category.toLowerCase();
   }
-  
+
   /**
    * Get seating capacity based on car category
    */
@@ -164,7 +182,7 @@ export class CarDetailComponent implements OnInit {
     };
     return seatingMap[categoryLower] || 5; // Default to 5
   }
-  
+
   /**
    * Get luggage capacity based on car category
    */
@@ -204,22 +222,30 @@ export class CarDetailComponent implements OnInit {
     }
     if (!this.auth.isAuthenticated()) {
       const returnUrl = '/booking/' + this.car._id;
-      this.router.navigate(['/login'], { queryParams: { returnUrl }, state: { carSummary: {
-        _id: this.car._id,
-        brand: this.car.brand,
-        model: this.car.model,
-        price: this.car.price_per_day,
-        image: this.car.pictures && this.car.pictures.length > 0 ? this.car.pictures[0] : '/aboutus/CarFleet.jpg'
-      } } });
+      this.router.navigate(['/login'], {
+        queryParams: { returnUrl }, state: {
+          carSummary: {
+            _id: this.car._id,
+            brand: this.car.brand,
+            model: this.car.model,
+            price: this.car.price_per_day,
+            image: this.car.pictures && this.car.pictures.length > 0 ? this.car.pictures[0] : '/aboutus/CarFleet.jpg'
+          }
+        }
+      });
       return;
     }
-    this.router.navigate(['/booking', this.car._id], { state: { carSummary: {
-      _id: this.car._id,
-      brand: this.car.brand,
-      model: this.car.model,
-      price: this.car.price_per_day,
-      image: this.car.pictures && this.car.pictures.length > 0 ? this.car.pictures[0] : '/aboutus/CarFleet.jpg'
-    } } });
+    this.router.navigate(['/booking', this.car._id], {
+      state: {
+        carSummary: {
+          _id: this.car._id,
+          brand: this.car.brand,
+          model: this.car.model,
+          price: this.car.price_per_day,
+          image: this.car.pictures && this.car.pictures.length > 0 ? this.car.pictures[0] : '/aboutus/CarFleet.jpg'
+        }
+      }
+    });
   }
 
   goBack(): void {
@@ -283,7 +309,7 @@ export class CarDetailComponent implements OnInit {
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
     if (!this.lightboxOpen()) return;
-    
+
     switch (event.key) {
       case 'Escape':
         this.closeLightbox();
