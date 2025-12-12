@@ -4,10 +4,13 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "build": "ng build --configuration production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:Frontend": "node dist/Frontend/server/server.mjs"
+  },
+  "engines": {
+    "node": ">=18 <=20"
   },
   "prettier": {
     "printWidth": 100,
