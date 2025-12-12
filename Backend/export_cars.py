@@ -137,6 +137,7 @@ def export_cars():
         
         # Create car dictionary
         car_dict = {
+            "id": str(car["_id"]),
             "brand": brand,
             "model": car.get("model", "Unknown"),
             "year": car.get("year", 0),
