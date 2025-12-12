@@ -24,31 +24,35 @@ export class Home implements OnInit {
   // Computed: Best cars (cheapest car from each category, max 4)
   readonly bestCars = computed(() => {
     const allCars = this.cars()
-    const allCategories = this.categories()
+    if (allCars.length === 0) return []
 
-    if (allCars.length === 0 || allCategories.length === 0) {
-      return []
-    }
+    // Only available cars are eligible
+    const availableCars = allCars.filter(car => car.is_available)
+    if (availableCars.length === 0) return []
 
-    // Group cars by category and find cheapest in each
+    // Group by category (or fall back to a stable key) to avoid empty results when categories are missing
     const categoryMap = new Map<string, Car>()
-
-    allCars.forEach(car => {
-      if (!car.is_available) return // Only show available cars
-
-      const categoryId = car.category_id || car.category
-      if (!categoryId) return
-
-      const existing = categoryMap.get(categoryId)
+    availableCars.forEach(car => {
+      const categoryKey = car.category_id || car.category || `car-${car._id}`
+      const existing = categoryMap.get(categoryKey)
       if (!existing || car.price_per_day < existing.price_per_day) {
-        categoryMap.set(categoryId, car)
+        categoryMap.set(categoryKey, car)
       }
     })
 
-    // Return up to 4 cheapest cars from different categories
-    return Array.from(categoryMap.values())
+    const groupedCars = Array.from(categoryMap.values())
       .sort((a, b) => a.price_per_day - b.price_per_day)
-      .slice(0, 4)
+
+    // If we still have fewer than 4 cars (e.g., all same category), pad with next cheapest available cars
+    if (groupedCars.length < 4) {
+      const usedIds = new Set(groupedCars.map(car => car._id))
+      const fillers = availableCars
+        .filter(car => !usedIds.has(car._id))
+        .sort((a, b) => a.price_per_day - b.price_per_day)
+      groupedCars.push(...fillers)
+    }
+
+    return groupedCars.slice(0, 4)
   })
 
   // Computed: Monthly offers (4 cheapest available cars overall)
