@@ -1,166 +1,65 @@
-# Car Rental App - Multi-Page Frontend & Backend Integration
+# Car rental platform
 
-This is a comprehensive multi-page car rental application demonstrating how to connect an Angular frontend with a FastAPI backend using modern routing and component architecture.
+A full-stack car rental application: customers browse and book, sellers manage their fleet, and a super admin runs the catalogue. Angular 20 on the front, FastAPI and MongoDB behind it.
 
-## Project Structure
+## Features
+
+**Customers**
+- Catalogue, car detail pages, quick booking and full booking
+- Email and password accounts with email verification, or Google sign-in
+- Reservation history, profile and settings
+- AI helper that answers questions about the available cars
+
+**Sellers**
+- Fleet management: add, edit, reorder pictures, change availability
+- Reservations and customer pages
+- Dashboard with revenue trend, reservation status and fleet utilisation charts
+
+**Super admin**
+- Seller accounts, brands, models and categories
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["Angular 20<br/>route guards per role"] -- REST --> B["FastAPI"]
+    B --> C[("MongoDB")]
+    B --> D["Google OAuth"]
+    B --> E["SMTP<br/>email verification"]
+    B -- webhook --> F["AI chat workflow"]
+```
 
 ```
-CarRent/
-├── Backend/                    # FastAPI backend
-│   └── main.py                # Main API server
-└── frontend/                  # Angular frontend
-    └── src/app/
-        ├── components/        # Page components
-        │   ├── navigation.component.ts
-        │   ├── home.component.ts
-        │   ├── cars.component.ts
-        │   ├── car-details.component.ts
-        │   └── about.component.ts
-        ├── car.service.ts     # HTTP service
-        ├── app.routes.ts      # Routing configuration
-        ├── app.ts            # Main app component
-        ├── app.html          # Main app template
-        └── app.css           # Global styles
+Backend/
+  main.py         application entry point
+  routers/        auth, cars, brands, models, categories, reservations, dashboard, super admin, AI helper
+  database/       MongoDB connection and models
+Frontend/src/app/
+  catalogue, car-detail, booking, my-reservations ...   customer pages
+  dashboard/      seller area
+  super-admin/    platform administration
+  services/       API clients and route guards
 ```
 
-## ✅ Fixed Issues
+## Run it
 
-The application has been updated to resolve template compilation errors:
-
-- **Template Syntax**: Moved from inline templates to separate `.html` files for better compilation
-- **Pipe Imports**: Added `DecimalPipe` import for the `number` pipe to work correctly
-- **Server Routes**: Configured proper rendering modes for static and dynamic routes
-- **Build Process**: Application now builds successfully without errors
-
-## Component Structure
-
-Each page component now uses separate files:
-- `component.ts` - Component logic and configuration
-- `component.html` - Template markup
-- `component.css` - Component-specific styles
-
-## How to Run
-
-### 1. Start the Backend (FastAPI)
+Backend, from `Backend/`:
 
 ```bash
-# Navigate to backend directory
-cd Backend
-
-# Activate virtual environment (if using one)
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
-
-# Install dependencies (if not already installed)
-pip install fastapi uvicorn
-
-# Start the server
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
 ```
 
-The backend will be available at: `http://localhost:8000`
+It reads its settings from `Backend/.env`: MongoDB (`DB_USER`, `MONGO_DB`), JWT (`JWT_SECRET`, `JWT_ALGORITHM`, `JWT_EXPIRE_MINUTES`), SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`), and the two public addresses (`BACKEND_BASE_URL`, `FRONTEND_BASE_URL`). Google sign-in is covered in [GOOGLE_OAUTH_SETUP.md](GOOGLE_OAUTH_SETUP.md), and the AI helper needs `CHATBOT_WEBHOOK`.
 
-### 2. Start the Frontend (Angular)
+Frontend, from `Frontend/`:
 
 ```bash
-# Navigate to frontend directory
-cd frontend
-
-# Install dependencies (if not already installed)
 npm install
-
-# Start the development server
-npm start
+npm start          # http://localhost:4200
 ```
 
-The frontend will be available at: `http://localhost:4200`
+## Stack
 
-## API Endpoints
-
-- `GET /` - Basic hello world endpoint
-- `GET /api/cars` - Get all available cars
-- `GET /api/cars/{car_id}` - Get a specific car by ID
-
-## How It Works
-
-1. **Backend**: FastAPI server provides REST API endpoints with CORS enabled
-2. **Frontend**: Angular service (`CarService`) makes HTTP requests to the backend
-3. **Communication**: Frontend calls backend APIs to fetch car data and display it
-4. **Error Handling**: Frontend handles connection errors gracefully
-
-## Key Integration Points
-
-### Backend CORS Configuration
-```python
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:4200"],  # Angular dev server
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-```
-
-### Frontend Service
-```typescript
-@Injectable({
-  providedIn: 'root'
-})
-export class CarService {
-  private apiUrl = 'http://localhost:8000/api';
-  
-  constructor(private http: HttpClient) { }
-  
-  getCars(): Observable<CarsResponse> {
-    return this.http.get<CarsResponse>(`${this.apiUrl}/cars`);
-  }
-}
-```
-
-## Pages Overview
-
-### 🏠 Home Page (`/`)
-- Hero section with call-to-action buttons
-- Features showcase
-- Company statistics
-- Responsive design with gradient backgrounds
-
-### 🚗 Cars Page (`/cars`)
-- Grid layout of all available cars
-- Individual car cards with images and details
-- "View Details" and "Rent Now" buttons
-- Loading states and error handling
-
-### 🔍 Car Details Page (`/car/:id`)
-- Detailed car information
-- Specifications grid
-- Features list
-- Action buttons for renting
-- Dynamic routing with car ID parameter
-
-### ℹ️ About Page (`/about`)
-- Company story and mission
-- Core values with icons
-- Benefits list
-- Contact information
-- Professional layout with sections
-
-## Testing the Integration
-
-1. Start both servers (backend on port 8000, frontend on port 4200)
-2. Open `http://localhost:4200` in your browser
-3. Navigate between pages using the navigation menu
-4. On the Cars page, you should see cars loaded from the backend
-5. Click "View Details" on any car to see the detailed page
-6. If the backend is not running, you'll see error messages with retry buttons
-
-## Troubleshooting
-
-- **CORS Errors**: Make sure the backend is running and CORS is properly configured
-- **Connection Refused**: Ensure the backend server is running on port 8000
-- **No Data**: Check browser console for any HTTP errors
-- **Port Conflicts**: Make sure ports 8000 and 4200 are available
-
-This example demonstrates the basic pattern for connecting any frontend framework with any backend API framework.
+Angular, TypeScript, Tailwind CSS, Chart.js, Python, FastAPI, MongoDB, JWT, Google OAuth
