@@ -1,3 +1,7 @@
 __pycache__
 venv
 .env
+mongo/collections/carrent.users.json
+mongo/collections/carrent.reservations.json
+mongo/connection/
+Backend/static/uploads/profile_pictures/
